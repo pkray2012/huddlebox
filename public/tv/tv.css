@@ -50,11 +50,19 @@ canvas {
   left: 50%; top: 50%; transform: translate(-50%, -50%);
   min-width: 36vw; padding: 3vw 4vw; text-align: center;
 }
-#winner { margin: 0 0 1em; font-size: clamp(28px, 3vw, 60px); }
+#winner { margin: .2em 0 1em; font-size: clamp(32px, 3.6vw, 72px); letter-spacing: .02em; }
+#trophy { width: clamp(60px, 6vw, 120px); height: auto; filter: drop-shadow(0 0 20px currentColor); animation: trophy-in .6s cubic-bezier(.2, 1.6, .4, 1); }
+@keyframes trophy-in { from { transform: scale(0) rotate(-20deg); } }
+.reason { margin: 0 0 1em; color: #ffd23f; font-size: clamp(14px, 1.2vw, 24px); }
+.reason:empty { display: none; }
+#board tr.first td { font-size: 1.25em; }
+#board tr.gone { opacity: .5; }
+#board td.rank { color: #8a93b8; width: 2em; }
+#board small { font-size: .6em; color: #8a93b8; font-weight: 500; }
 #board { width: 100%; border-collapse: collapse; font-size: clamp(16px, 1.5vw, 30px); }
 #board th { color: #8a93b8; font-weight: 500; font-size: .7em; text-transform: uppercase; letter-spacing: .1em; padding-bottom: .6em; }
 #board td { padding: .4em .6em; }
-#board td:first-child { text-align: left; font-weight: 700; }
+#board td:nth-child(2) { text-align: left; font-weight: 700; }
 
 /* Join / leave notices */
 #toasts {

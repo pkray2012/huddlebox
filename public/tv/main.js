@@ -65,22 +65,60 @@ function startCountdown() {
   timeLeft = MATCH.seconds;
   countdown = 3.999;
   killFeed.length = 0;
+  departed.clear();
+  startedWith = game.players.size;
   setPhase('countdown');
 }
 
-function endMatch() {
-  const ranked = [...game.players.values()].sort((a, b) => b.kills - a.kills || a.deaths - b.deaths);
+/** Scores of players who left mid-match, so they still appear on the results. */
+const departed = new Map();
+let startedWith = 0;
+
+function endMatch(reason = '') {
+  if (phase === 'end') return;
+  const here = (p) => (game.players.has(p.slot) ? 1 : 0);
+  const everyone = [...game.players.values(), ...[...departed.values()].filter((d) => !game.players.has(d.slot))];
+  // Most kills wins; on equal kills, players still here beat those who left, then fewer deaths.
+  const ranked = everyone.sort((a, b) => b.kills - a.kills || here(b) - here(a) || a.deaths - b.deaths);
   const top = ranked[0];
-  const tie = ranked[1] && ranked[1].kills === top.kills;
+  const tie = ranked[1] && ranked[1].kills === top.kills && here(ranked[1]) === here(top) && ranked[1].deaths === top.deaths;
   const text = !top ? 'Match over' : tie ? "It's a draw!" : `${top.name} wins!`;
+
+  $('results-reason').textContent = reason;
   $('winner').textContent = text;
-  $('winner').style.color = tie ? '#e8ecff' : top.color;
-  $('board').innerHTML = '<tr><th></th><th>Kills</th><th>Deaths</th></tr>' + ranked.map((p) =>
-    `<tr><td style="color:${p.color}">${escapeHtml(p.name)}</td><td>${p.kills}</td><td>${p.deaths}</td></tr>`).join('');
+  $('winner').style.color = tie || !top ? '#e8ecff' : top.color;
+  $('winner').style.textShadow = tie || !top ? 'none' : `0 0 30px ${top.color}`;
+  $('trophy').style.color = tie || !top ? '#8a93b8' : top.color;
+  $('board').innerHTML = '<tr><th></th><th></th><th>Kills</th><th>Deaths</th></tr>' + ranked.map((p, i) => {
+    const gone = departed.has(p.slot) && !game.players.has(p.slot);
+    return `<tr class="${i === 0 && !tie ? 'first' : ''}${gone ? ' gone' : ''}">
+      <td class="rank">${i + 1}</td>
+      <td style="color:${p.color}">${escapeHtml(p.name)}${gone ? ' <small>(left)</small>' : ''}</td>
+      <td>${p.kills}</td><td>${p.deaths}</td></tr>`;
+  }).join('');
   game.scoring = false;
   const upcoming = MAPS[nextMap];
   $('next-arena').innerHTML = `Next arena: <b style="color:${upcoming.theme.edge}">${upcoming.name}</b>`;
   setPhase('end', { text });
+  playEvent({ type: 'countdown', go: true });
+
+  // Nobody left to press Rematch: go back to the lobby so new players can scan in.
+  if (game.players.size === 0) setTimeout(() => { if (phase === 'end' && game.players.size === 0) backToLobby(); }, 12000);
+}
+
+function backToLobby() {
+  departed.clear();
+  game.scoring = false;
+  setPhase('lobby');
+  renderSlots();
+}
+
+/** End early when there's nobody left to play against. */
+function checkEnoughPlayers() {
+  if (phase !== 'play' && phase !== 'countdown') return;
+  const present = game.players.size; // a dropped phone still counts until its 20s grace runs out
+  if (present === 0) endMatch('Everyone left the arena');
+  else if (startedWith >= 2 && present === 1) endMatch('Everyone else left the arena');
 }
 
 // ---- Hub events -----------------------------------------------------------------
@@ -88,7 +126,7 @@ function endMatch() {
 function onJoin(p, again) {
   const existing = game.players.get(p.slot);
   if (existing) { existing.name = p.name; existing.connected = true; existing.lostAt = null; existing.lastActive = game.time; }
-  else game.addPlayer(p.slot, p.name, p.color);
+  else { game.addPlayer(p.slot, p.name, p.color); departed.delete(p.slot); }
   toast(again ? `${p.name} is back` : `${p.name} joined`, p.color);
   hub.send(p.slot, { t: 'phase', phase: phase === 'countdown' ? 'play' : phase, text: $('winner').textContent });
   renderSlots();
@@ -106,7 +144,14 @@ hub.on('lost', (p) => {
 
 // Pressed Exit, or removed for being idle / not coming back.
 hub.on('leave', (p, reason) => {
+  const gp = game.players.get(p.slot);
+  if (gp && (phase === 'play' || phase === 'countdown' || phase === 'end')) {
+    departed.set(p.slot, { slot: gp.slot, name: gp.name, color: gp.color, kills: gp.kills, deaths: gp.deaths });
+  }
   game.removePlayer(p.slot);
+  checkEnoughPlayers();
+  // Results screen with nobody left: go back to the lobby so new players can scan in.
+  if (phase === 'end' && game.players.size === 0) setTimeout(() => { if (phase === 'end' && game.players.size === 0) backToLobby(); }, 8000);
   const why = { quit: 'left the game', idle: 'was removed (inactive)', timeout: 'was removed (disconnected)' }[reason] || 'left';
   toast(`${p.name} ${why}`, p.color);
   renderSlots();
