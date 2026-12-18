@@ -1,0 +1,10 @@
+{
+  "id": "range",
+  "title": "Holo Range",
+  "tagline": "Point your phone at the TV and blast drones, jets and holo targets.",
+  "minPlayers": 1,
+  "maxPlayers": 8,
+  "color": "#7dff6a",
+  "card": "card.svg",
+  "orientation": "portrait"
+}
