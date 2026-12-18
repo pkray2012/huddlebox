@@ -1,0 +1,27 @@
+html, body { touch-action: manipulation; }
+#pad { position: fixed; inset: 48px 0 0; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 10px 14px 16px; overflow: auto; }
+#title { margin: 6px 0 0; font-size: 26px; font-weight: 900; text-align: center; letter-spacing: .06em; }
+#sub { margin: 0; color: var(--muted); font-weight: 700; text-align: center; font-family: ui-monospace, monospace; font-size: 20px; }
+#pick { display: grid; gap: 12px; width: 100%; max-width: 360px; margin-top: 10px; }
+#pick button { font-size: 22px; padding: 18px; text-transform: capitalize; }
+#draw { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+#canvas { width: 100%; max-width: 70vh; aspect-ratio: 4 / 3; background: #0c1020; border-radius: 14px; border: 2px solid var(--me); touch-action: none; }
+#palette { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+#palette button { width: 38px; height: 38px; padding: 0; border-radius: 50%; border: 3px solid transparent; }
+#palette button.sel { border-color: #fff; transform: scale(1.12); }
+#palette button.eraser { background: #0c1020 !important; border: 2px dashed #ffffff66; }
+#palette button.eraser.sel { border: 3px solid #fff; }
+#tools { display: flex; gap: 8px; }
+#tools button { padding: 8px 12px; font-size: 14px; display: flex; align-items: center; justify-content: center; min-width: 44px; }
+#tools .size i { display: block; border-radius: 50%; background: var(--text); }
+#tools .size.sel { border-color: var(--me); }
+#guess { display: flex; gap: 8px; width: 100%; max-width: 420px; margin-top: 10px; }
+#guess input {
+  flex: 1; min-width: 0; font: inherit; font-size: 20px; padding: 14px; border-radius: 14px;
+  border: 2px solid var(--line); background: var(--panel); color: var(--text); outline: none;
+}
+#guess input:focus { border-color: var(--me); }
+#mine { list-style: none; padding: 0; margin: 0; width: 100%; max-width: 420px; color: var(--muted); display: grid; gap: 4px; }
+#mine li { padding: 6px 10px; border-radius: 8px; background: #ffffff08; }
+#mine li.close { color: #ff8a3d; }
+#mine li.right { color: #7dff6a; font-weight: 800; }

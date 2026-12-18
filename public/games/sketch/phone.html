@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
+<title>Sketch Clash controller</title>
+<link rel="stylesheet" href="../kit/phone.css">
+<link rel="stylesheet" href="phone.css">
+</head>
+<body>
+  <main id="pad">
+    <p id="title"></p>
+    <p id="sub"></p>
+
+    <!-- Drawer picks a word -->
+    <div id="pick" class="hidden"></div>
+
+    <!-- Drawer draws -->
+    <section id="draw" class="hidden">
+      <canvas id="canvas" width="1000" height="750"></canvas>
+      <div id="palette"></div>
+      <div id="tools">
+        <button data-size="6" class="ghost size sel"><i style="width:6px;height:6px"></i></button>
+        <button data-size="16" class="ghost size"><i style="width:12px;height:12px"></i></button>
+        <button data-size="40" class="ghost size"><i style="width:20px;height:20px"></i></button>
+        <button id="undo" class="ghost">Undo</button>
+        <button id="clear" class="ghost">Clear</button>
+      </div>
+    </section>
+
+    <!-- Everyone else guesses -->
+    <form id="guess" class="hidden" autocomplete="off">
+      <input id="guess-text" maxlength="30" placeholder="Type your guess" enterkeyhint="send" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <button type="submit">Guess</button>
+    </form>
+    <ul id="mine"></ul>
+  </main>
+  <script type="module" src="phone.js"></script>
+</body>
+</html>
