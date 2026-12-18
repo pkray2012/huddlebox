@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Tilt Rally controller</title>
+<link rel="stylesheet" href="../kit/phone.css">
+<link rel="stylesheet" href="phone.css">
+</head>
+<body>
+  <button id="brake" class="pedal">BRAKE</button>
+  <section id="dash">
+    <div id="place"><b id="pos">–</b><span id="lap"></span></div>
+    <div id="wheel"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="none" stroke="currentColor" stroke-width="9"/><path d="M8 52 H34 L44 64 H56 L66 52 H92" fill="none" stroke="currentColor" stroke-width="9" stroke-linejoin="round"/><circle cx="50" cy="52" r="9" fill="currentColor"/><rect x="47" y="8" width="6" height="12" rx="2" fill="#fff"/></svg></div>
+    <p id="mode">Tilt to steer</p>
+    <button id="touch-mode" class="ghost">Use touch steering</button>
+  </section>
+  <button id="boost" class="pedal"><span>BOOST</span><i id="charge"></i></button>
+  <script type="module" src="phone.js"></script>
+</body>
+</html>
