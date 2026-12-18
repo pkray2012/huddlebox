@@ -84,11 +84,13 @@ export class Renderer {
   draw(game, dt, overlay) {
     const { ctx } = this;
     const s = this.scale;
+    this.frameDt = dt;
     this.#syncMap(game.map);
 
-    // Camera shake.
-    this.shake = Math.max(0, this.shake - dt * 40);
-    const sx = (Math.random() - 0.5) * this.shake, sy = (Math.random() - 0.5) * this.shake;
+    // Camera shake: a quick decaying wobble instead of random jumps.
+    this.shake = Math.max(0, this.shake - dt * 45);
+    this.shakeT = (this.shakeT || 0) + dt;
+    const sx = Math.sin(this.shakeT * 70) * this.shake * 0.6, sy = Math.cos(this.shakeT * 55) * this.shake * 0.6;
     ctx.setTransform(s, 0, 0, s, sx * s, sy * s);
     ctx.drawImage(this.arena, 0, 0, WORLD.w, WORLD.h);
 
@@ -221,7 +223,9 @@ export class Renderer {
   #drawPlayer(p, time) {
     if (!p.alive) return;
     const { ctx } = this;
-    if (p.shield > 0 && Math.floor(time * 12) % 2 === 0) ctx.globalAlpha = 0.4;
+    // Spawn protection: a soft pulse rather than a hard flicker.
+    const baseAlpha = p.shield > 0 ? 0.55 + 0.35 * Math.sin(time * 18) : 1;
+    ctx.globalAlpha = baseAlpha;
     if (!p.connected) ctx.globalAlpha = 0.3; // phone dropped: shown faded until they return
 
     const cx = p.x + p.w / 2, cy = p.y + p.h / 2;
@@ -237,8 +241,21 @@ export class Renderer {
         ctx.globalAlpha = 0.6 - i * 0.15;
         ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x0 + dir * (26 + i * 8), y); ctx.stroke();
       }
-      ctx.globalAlpha = p.shield > 0 && Math.floor(time * 12) % 2 === 0 ? 0.4 : 1;
+      ctx.globalAlpha = baseAlpha;
     }
+
+    // Smooth the aim and add a slight lean into the movement, so motion reads fluidly
+    // even though phones only send input 30 times a second.
+    const dtR = this.frameDt || 1 / 60;
+    let da = p.aim - (p.drawAim ?? p.aim);
+    da = Math.atan2(Math.sin(da), Math.cos(da));
+    p.drawAim = (p.drawAim ?? p.aim) + da * Math.min(1, dtR * 25);
+    const targetLean = Math.max(-1, Math.min(1, p.vx / 430)) * 0.14;
+    p.drawLean = (p.drawLean ?? 0) + (targetLean - (p.drawLean ?? 0)) * Math.min(1, dtR * 12);
+    ctx.save();
+    ctx.translate(cx, p.y + p.h);
+    ctx.rotate(p.drawLean);
+    ctx.translate(-cx, -(p.y + p.h));
 
     // Jetpack on the back.
     const back = p.facing > 0 ? p.x - 8 : p.x + p.w - 2;
@@ -261,8 +278,10 @@ export class Renderer {
     ctx.strokeStyle = '#e8ecff';
     ctx.lineWidth = 6;
     ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(gx, gy); ctx.lineTo(gx + Math.cos(p.aim) * 28, gy + Math.sin(p.aim) * 28); ctx.stroke();
+    const ga = p.drawAim - p.drawLean; // undo the lean so the gun points where the player aims
+    ctx.beginPath(); ctx.moveTo(gx, gy); ctx.lineTo(gx + Math.cos(ga) * 28, gy + Math.sin(ga) * 28); ctx.stroke();
     ctx.lineCap = 'butt';
+    ctx.restore();
 
     // Shield bubble.
     if (p.armor > 0) {

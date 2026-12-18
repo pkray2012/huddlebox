@@ -15,7 +15,6 @@ canvas {
   border: 1px solid rgba(57, 240, 255, 0.25);
   border-radius: 24px;
   box-shadow: 0 0 60px rgba(57, 240, 255, 0.12);
-  backdrop-filter: blur(6px);
 }
 
 /* Lobby sits at the left so warm-up play stays visible. */

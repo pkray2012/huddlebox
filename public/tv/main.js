@@ -10,10 +10,10 @@ import { playEvent, unlockAudio } from '/games/jetpack/sound.js';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
-const STEP = 1 / 60;
+const MAX_STEP = 1 / 60; // physics never steps more than this at once
 const IDLE_KICK = Number(params.get('idle')) || 60; // seconds without touching the controls before removal
 const IDLE_WARN = IDLE_KICK - 15;                     // ...and before a warning
-const LOST_KICK = 20;   // seconds a dropped phone has to reconnect
+const LOST_KICK = 30;   // seconds a dropped phone has to reconnect (Wi-Fi glitches)
 
 document.title = GAME_TITLE;
 $('title').textContent = GAME_TITLE;
@@ -229,10 +229,10 @@ function toast(text, color = '#e8ecff') {
 
 // ---- Main loop ---------------------------------------------------------------------------
 
-let last = performance.now(), acc = 0;
+let last = performance.now();
 
 function frame(now) {
-  const dt = Math.min(0.1, (now - last) / 1000);
+  const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
   last = now;
 
   if (phase === 'countdown') {
@@ -245,10 +245,11 @@ function frame(now) {
     if (timeLeft <= 0) { timeLeft = 0; endMatch(); }
   }
 
+  // Step the game by exactly the time since the last frame (split into small steps),
+  // so motion stays smooth on 50, 60, 120 or 144 Hz screens with no judder.
   if (phase !== 'countdown') {
-    acc += dt;
-    let steps = 0;
-    while (acc >= STEP && steps++ < 5) { game.update(STEP); acc -= STEP; }
+    const steps = Math.ceil(dt / MAX_STEP);
+    for (let i = 0; i < steps; i++) game.update(dt / steps);
   }
   for (const k of killFeed) k.t -= dt;
   while (killFeed.length && killFeed[0].t <= 0) killFeed.shift();

@@ -13,7 +13,7 @@ A party jetpack shooter for up to 8 players for the living-room TV. Everyone pla
 - **Grenade / Swap buttons:** Throw a grenade where you aim, or switch between your blaster and a picked-up gun.
 - **Weapon pickups:** shotgun, railgun, extra grenades.
 - **Power-ups:** health, shield (soaks 50 damage for up to 10 seconds), speed boost, double damage and endless jetpack fuel (8 seconds each). Nothing lasts forever: pickups vanish after 12 seconds if nobody grabs them (their ring empties and they blink near the end), and everyone always has the default blaster: a picked-up gun lasts 15 seconds or until its ammo runs out, then you're back to the blaster.
-- **Leaving:** tap ✕ on the phone. Everyone on the TV sees who joined, left or dropped out. A player whose phone disconnects has 20 seconds to come back with their score. Anyone who doesn't touch the controls for a minute is removed and can rejoin with one tap.
+- **Leaving:** tap ✕ on the phone. Everyone on the TV sees who joined, left or dropped out. A player whose phone disconnects has 30 seconds to come back with their score. Anyone who doesn't touch the controls for a minute is removed and can rejoin with one tap.
 - **Winning:** First to 10 kills, or the most kills after 3 minutes. The match also ends early if everyone else leaves. The winner screen ranks every player, including those who left. If nobody is left, the TV goes back to the QR lobby. Your phone buzzes when you're hit.
 
 ## Arenas
