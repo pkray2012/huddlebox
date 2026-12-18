@@ -301,3 +301,52 @@ export function renderLobby(show, players, { max = 8, hint = '', note } = {}) {
   $('roster').innerHTML = rosterHtml(players, { max, note });
   $('lobby-hint').innerHTML = hint;
 }
+
+// ---- Dice on the TV ------------------------------------------------------------------
+
+const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+
+/** A neon die centred at (x, y). `spin` (0..1) tilts and blurs it while rolling. */
+export function drawDie(ctx, x, y, size, n, color = NEON.text, spin = 0) {
+  ctx.save();
+  ctx.translate(x, y);
+  if (spin) ctx.rotate(spin * Math.PI * 2);
+  glow(ctx, 0, 0, color, size * 1.1);
+  roundRect(ctx, -size / 2, -size / 2, size, size, size * 0.2);
+  ctx.fillStyle = '#121a33';
+  ctx.fill();
+  ctx.lineWidth = Math.max(3, size * 0.04);
+  ctx.strokeStyle = color;
+  ctx.stroke();
+  const step = size * 0.28, r = size * 0.085;
+  ctx.fillStyle = color;
+  for (const i of PIPS[n] || []) {
+    const cx = ((i % 3) - 1) * step, cy = (Math.floor(i / 3) - 1) * step;
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+}
+
+/**
+ * Turn order for board games: who's up, and a timer that auto-plays for
+ * players who wander off so the game never stalls.
+ */
+export class Turns {
+  constructor({ limit = 25 } = {}) { this.order = []; this.i = 0; this.limit = limit; this.left = limit; }
+  get current() { return this.order[this.i] ?? null; }
+  add(slot) { if (!this.order.includes(slot)) this.order.push(slot); }
+  /** Remove a player; returns true if it was their turn. */
+  remove(slot) {
+    const k = this.order.indexOf(slot);
+    if (k === -1) return false;
+    const wasCurrent = k === this.i;
+    this.order.splice(k, 1);
+    if (k < this.i) this.i--;
+    if (this.i >= this.order.length) this.i = 0;
+    return wasCurrent;
+  }
+  next() { this.i = this.order.length ? (this.i + 1) % this.order.length : 0; this.left = this.limit; return this.current; }
+  reset(order) { this.order = [...order]; this.i = 0; this.left = this.limit; }
+  /** Count down; returns true once when the time runs out. */
+  tick(dt) { const before = this.left; this.left -= dt; return before > 0 && this.left <= 0; }
+}
