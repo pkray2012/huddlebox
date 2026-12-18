@@ -8,6 +8,12 @@ const BASE = 'http://localhost:8080';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const key = (k) => execSync(`adb shell input keyevent ${k}`);
 let failures = 0;
+/** Polls a TV expression until it's true (the emulator renders slowly). */
+async function until(tv, expr, ms = 20000) {
+  const end = Date.now() + ms;
+  while (Date.now() < end) { if (await tv.eval(expr).catch(() => false)) return true; await sleep(500); }
+  return false;
+}
 const check = (name, ok, detail = '') => {
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? `  (${detail})` : ''}`);
   if (!ok) failures++;
@@ -69,20 +75,18 @@ const FPS = `new Promise((res) => { const w = document.getElementById('game').co
     phones.push(p);
   }
   await phones[0].waitForSelector('#games button', { timeout: 15000 });
-  await sleep(1500);
-  check('TV lists 3 players', (await tv.eval(`document.querySelectorAll('#players li:not(.empty)').length`)) === 3);
+  check('TV lists 3 players', await until(tv, `document.querySelectorAll('#players li:not(.empty)').length === 3`));
   check('Only the host gets Play buttons', (await phones[1].locator('#games button').count()) === 0);
   await tv.shot('2-tv-players');
   await phones[0].screenshot({ path: 'out/2-host-phone.png' });
 
   await phones[0].click('#games button');
-  await sleep(5000);
-  check('TV runs Jetstorm', await tv.eval(`!document.getElementById('game').classList.contains('hidden') && document.getElementById('game').contentDocument.querySelectorAll('#slots li:not(.empty)').length === 3`));
+  check('TV runs Jetstorm', await until(tv, `!document.getElementById('game').classList.contains('hidden') && document.getElementById('game').contentDocument?.querySelectorAll('#slots li:not(.empty)').length === 3`));
   check('Guest controller loaded', await phones[1].frameLocator('#game').locator('#pad').isVisible());
   console.log('Guest lag:', await phones[1].frameLocator('#game').locator('#ping').textContent());
 
   key('KEYCODE_DPAD_CENTER'); // OK on the remote starts the match
-  await sleep(5000);
+  await until(tv, `document.getElementById('game').contentDocument.getElementById('lobby').classList.contains('hidden')`, 10000);
   const moving = setInterval(() => { for (const p of phones) p.frameLocator('#game').locator('body').press(Math.random() < 0.5 ? 'a' : 'd').catch(() => {}); }, 400);
   check('Match started from the remote', await tv.eval(`document.getElementById('game').contentDocument.getElementById('lobby').classList.contains('hidden')`));
   console.log('TV frames per second during play (software-rendered emulator):', await tv.eval(FPS));
@@ -94,8 +98,7 @@ const FPS = `new Promise((res) => { const w = document.getElementById('game').co
   await sleep(800);
   check('First Back shows a hint', await tv.eval(`!document.getElementById('notice').classList.contains('hidden')`));
   key('KEYCODE_BACK');
-  await sleep(2000);
-  check('Second Back returns to the menu', await tv.eval(`!document.getElementById('menu').classList.contains('hidden')`));
+  check('Second Back returns to the menu', await until(tv, `!document.getElementById('menu').classList.contains('hidden')`, 8000));
   check('Phones return to the menu', await phones[0].locator('#menu').isVisible());
   await tv.shot('4-tv-back-in-menu');
 
