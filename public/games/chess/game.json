@@ -1,0 +1,10 @@
+{
+  "id": "chess",
+  "title": "Chess",
+  "tagline": "Classic chess for two. Move on your phone, the whole room watches the TV.",
+  "minPlayers": 2,
+  "maxPlayers": 8,
+  "color": "#39f0ff",
+  "card": "card.svg",
+  "orientation": "portrait"
+}
