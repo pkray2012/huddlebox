@@ -45,14 +45,12 @@ button {
   pointer-events: auto; background: #ffffff12; color: var(--muted); border: 1px solid #ffffff22;
   width: 34px; height: 34px; padding: 0; border-radius: 10px; font-size: 15px; flex: none;
 }
-#buffs { display: flex; gap: 6px; }
-.chip { padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 800; color: var(--bg); }
 .tip { max-width: 360px; font-size: 14px; line-height: 1.5; background: var(--panel); border: 1px solid #2a3557; border-radius: 12px; padding: 10px 14px; }
 .tip b { color: var(--text); }
 .share { display: inline-block; padding: 0 6px; border: 1px solid var(--muted); border-radius: 6px; font-size: 12px; }
 
 #notice {
-  position: absolute; z-index: 4; top: 56px; left: 50%; transform: translateX(-50%);
+  position: absolute; z-index: 4; top: 110px; left: 50%; transform: translateX(-50%);
   padding: 8px 18px; border-radius: 999px; background: var(--panel); border: 1px solid #2a3557;
   font-weight: 800; font-size: 16px; pointer-events: none; white-space: nowrap;
 }
@@ -76,14 +74,53 @@ button.ghost { background: var(--panel); color: var(--text); border: 1px solid #
 button.danger { background: #ff4f6a; color: #fff; }
 #me { display: flex; align-items: center; gap: 8px; font-weight: 700; }
 #swatch { width: 14px; height: 14px; border-radius: 50%; background: var(--me); box-shadow: 0 0 10px var(--me); }
-.bar { width: 90px; height: 8px; border-radius: 4px; background: #ffffff1a; overflow: hidden; }
-.bar { position: relative; }
-.bar i { position: absolute; left: 0; top: 0; display: block; height: 100%; width: 100%; background: #5dff8f; transition: width .1s; }
-.bar #armor { background: #4f8bff; width: 0; opacity: .9; }
-.bar.fuel i { background: #ffb547; }
-#weapon { color: var(--accent); font-weight: 700; }
-#ping { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
-#score { color: var(--muted); }
+.bar { position: relative; height: 8px; border-radius: 4px; background: #ffffff1a; overflow: hidden; }
+.bar i { position: absolute; left: 0; top: 0; display: block; height: 100%; width: 100%; background: currentColor; transition: width .15s linear; }
+#ping { color: var(--muted); font-variant-numeric: tabular-nums; }
+#score { margin-left: auto; font-weight: 800; }
+
+.ic { display: inline-flex; width: 20px; height: 20px; flex: none; }
+.ic svg { width: 100%; height: 100%; }
+
+/* Status meters (top left, under the header) */
+#stats {
+  position: absolute; z-index: 3; top: 48px; left: max(16px, env(safe-area-inset-left));
+  display: grid; gap: 6px; pointer-events: none; width: 200px;
+}
+.meter { display: flex; align-items: center; gap: 8px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.meter .bar { flex: 1; }
+.meter b { width: 30px; text-align: right; }
+#m-hp { color: #5dff8f; }
+#m-hp.low { color: #ff5d7a; animation: pulse .6s infinite alternate; }
+#m-shield { color: #4f8bff; }
+#m-fuel { color: #ffb547; }
+@keyframes pulse { to { opacity: .45; } }
+
+/* Power-ups (top center) */
+#powers {
+  position: absolute; z-index: 3; top: 50px; left: 50%; transform: translateX(-50%);
+  display: flex; gap: 8px; pointer-events: none;
+}
+.power {
+  display: grid; grid-template-columns: 20px auto; align-items: center; column-gap: 6px;
+  padding: 6px 10px; border-radius: 12px; background: #0b0f1acc; border: 1px solid currentColor;
+  font-size: 12px; font-weight: 800; letter-spacing: .5px; min-width: 110px;
+}
+.power .bar { grid-column: 1 / 3; margin-top: 5px; height: 4px; }
+.power.ending { animation: pulse .3s infinite alternate; }
+
+/* Gun card (right side, under the buttons) */
+#gun {
+  position: absolute; z-index: 3; right: max(16px, env(safe-area-inset-right)); top: 140px;
+  display: grid; grid-template-columns: 34px 1fr; align-items: center; column-gap: 10px;
+  padding: 8px 12px; border-radius: 12px; background: #0b0f1acc; border: 1px solid #2a3557;
+  width: 210px; pointer-events: none; color: var(--accent);
+}
+#gun .ic { width: 34px; height: 34px; }
+#gun b { display: block; font-size: 15px; }
+#gun small { display: block; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+#gun .bar { grid-column: 1 / 3; margin-top: 6px; height: 4px; }
+#gun.special { border-color: currentColor; }
 
 .zone { position: absolute; top: 0; bottom: 0; width: 50%; }
 #left-zone { left: 0; border-right: 1px solid #ffffff0d; }

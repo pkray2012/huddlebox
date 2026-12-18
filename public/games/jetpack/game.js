@@ -458,15 +458,16 @@ export class JetpackGame {
 
   statusFor(p) {
     const id = p.weapons[p.current];
-    const ammo = p.ammo[id];
+    const extra = p.weapons[1]; // picked-up gun, if any
+    const max = { speed: BUFF_TIME, power: BUFF_TIME, fuel: BUFF_TIME, shield: SHIELD_TIME };
     return {
-      hp: Math.max(0, Math.round(p.hp)), fuel: +p.fuel.toFixed(2),
-      weapon: WEAPONS[id].name + (ammo === Infinity ? '' : ` (${ammo})`),
-      // Seconds left on the picked-up gun, whichever weapon is in hand.
-      gunTime: p.weapons.length > 1 ? Math.ceil(p.gunTime) : 0,
-      nades: p.nades, kills: p.kills, alive: p.alive, armor: p.armor,
+      hp: Math.max(0, Math.round(p.hp)), armor: Math.round(p.armor), fuel: +p.fuel.toFixed(2),
+      weaponId: id, weapon: WEAPONS[id].name,
+      // The picked-up gun's ammo and time left, whichever weapon is in hand.
+      extra: extra ? { id: extra, name: WEAPONS[extra].name, ammo: p.ammo[extra], maxAmmo: WEAPONS[extra].ammo, time: +p.gunTime.toFixed(1), maxTime: GUN_TIME } : null,
+      nades: p.nades, kills: p.kills, alive: p.alive,
       respawnIn: p.alive ? 0 : Math.ceil(p.respawnIn),
-      buffs: Object.entries(p.buffs).filter(([, t]) => t > 0).map(([k, t]) => [k, Math.ceil(t)]),
+      buffs: Object.entries(p.buffs).filter(([, t]) => t > 0).map(([k, t]) => [k, +t.toFixed(1), max[k]]),
     };
   }
 

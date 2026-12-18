@@ -34,13 +34,26 @@
     <header id="hud">
       <button id="btn-exit" aria-label="Exit game">✕</button>
       <span id="me"><i id="swatch"></i><b id="me-name"></b></span>
-      <span class="bar"><i id="hp"></i><i id="armor"></i></span>
-      <span class="bar fuel"><i id="fuel"></i></span>
-      <span id="weapon">Blaster</span>
-      <span id="buffs"></span>
-      <span id="score">0 kills</span>
+      <span id="score"></span>
       <span id="ping">-- ms</span>
     </header>
+
+    <!-- Your status: health, shield, fuel -->
+    <div id="stats">
+      <div class="meter" id="m-hp"><span class="ic" data-icon="health"></span><span class="bar"><i></i></span><b>100</b></div>
+      <div class="meter hidden" id="m-shield"><span class="ic" data-icon="shield"></span><span class="bar"><i></i></span><b></b></div>
+      <div class="meter" id="m-fuel"><span class="ic" data-icon="fuel"></span><span class="bar"><i></i></span><b></b></div>
+    </div>
+
+    <!-- Active power-ups with countdowns -->
+    <div id="powers"></div>
+
+    <!-- Gun in hand -->
+    <div id="gun">
+      <span class="ic" id="gun-icon" data-icon="blaster"></span>
+      <div><b id="gun-name">Blaster</b><small id="gun-info">Default gun · unlimited</small></div>
+      <span class="bar"><i id="gun-time"></i></span>
+    </div>
 
     <div id="left-zone" class="zone"><div class="hint">MOVE<br>push up to fly</div></div>
     <div id="right-zone" class="zone"><div class="hint">AIM<br>push far to fire</div></div>

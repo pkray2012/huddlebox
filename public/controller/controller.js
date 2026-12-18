@@ -67,15 +67,7 @@ function handle(msg) {
       $('me-name').textContent = msg.name;
       break;
     case 'status':
-      $('hp').style.width = `${Math.max(0, msg.hp)}%`;
-      $('armor').style.width = `${msg.armor * 2}%`;
-      $('buffs').innerHTML = msg.buffs.map(([k, t]) => `<span class="chip" style="background:${BUFF[k].color}">${BUFF[k].label} ${t}</span>`).join('');
-      $('dead').classList.toggle('hidden', msg.alive);
-      if (!msg.alive) $('dead-timer').textContent = `back in ${msg.respawnIn}`;
-      $('fuel').style.width = `${Math.round(msg.fuel * 100)}%`;
-      $('weapon').textContent = msg.weapon + (msg.gunTime ? ` · ${msg.gunTime}s` : '');
-      $('nades').textContent = `x${msg.nades}`;
-      $('score').textContent = `${msg.kills} kill${msg.kills === 1 ? '' : 's'}`;
+      renderStatus(msg);
       break;
     case 'hit':
       navigator.vibrate?.(msg.big ? 120 : 35);
@@ -91,12 +83,76 @@ function handle(msg) {
   }
 }
 
-const BUFF = {
-  speed: { label: 'SPEED', color: '#f2f5ff' },
-  power: { label: '2x DMG', color: '#ff4f4f' },
-  fuel: { label: 'FUEL', color: '#ffb547' },
-  shield: { label: 'SHIELD', color: '#4f8bff' },
+// ---- Status display ------------------------------------------------------------
+
+// Small icons, matching the pickups on the TV.
+const ICONS = {
+  health: '<path d="M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7z"/>',
+  shield: '<path d="M12 2l8 3.5v6c0 5-3.6 9-8 10.5C7.6 20.5 4 16.5 4 11.5v-6z"/>',
+  fuel: '<path d="M12 2c4 5 7 8.6 7 12a7 7 0 0 1-14 0c0-3.4 3-7 7-12z"/>',
+  speed: '<path d="M14 1L4 14h7l-2 9 11-14h-7z"/>',
+  power: '<text x="12" y="17" text-anchor="middle" font-size="14" font-weight="900" font-family="system-ui">2x</text>',
+  blaster: '<path d="M3 9h13l3-2h2v6h-2l-3-1H10l-1 5H6l1-5H3z"/>',
+  shotgun: '<path d="M1 8h15v2H1zm0 3h15v2H1zm15-3l7 2v7h-4l-3-4z"/><path d="M8 13h3v4H8z"/>',
+  sniper: '<path d="M1 11h17v2H1zM8 7h7v3H8zm10 4l5 1v6h-4l-1-5z"/>',
 };
+const icon = (name) => `<svg viewBox="0 0 24 24" fill="currentColor">${ICONS[name] || ''}</svg>`;
+document.querySelectorAll('[data-icon]').forEach((el) => { el.innerHTML = icon(el.dataset.icon); });
+
+const POWER = {
+  speed: { label: 'SPEED', color: '#f2f5ff' },
+  power: { label: 'DOUBLE DMG', color: '#ff4f4f' },
+  fuel: { label: 'ENDLESS FUEL', color: '#ffb547' },
+};
+const GUN_COLOR = { blaster: '#39f0ff', shotgun: '#ff4fd8', sniper: '#39f0ff' };
+
+function meter(id, value, max, text) {
+  const el = $(id);
+  el.querySelector('i').style.width = `${Math.max(0, Math.min(1, value / max)) * 100}%`;
+  el.querySelector('b').textContent = text;
+}
+
+function renderStatus(m) {
+  // Health, shield, fuel
+  meter('m-hp', m.hp, 100, m.hp);
+  $('m-hp').classList.toggle('low', m.alive && m.hp <= 30);
+  const shield = m.buffs.find(([k]) => k === 'shield');
+  $('m-shield').classList.toggle('hidden', !shield);
+  if (shield) meter('m-shield', m.armor, 50, `${Math.ceil(shield[1])}s`);
+  const endless = m.buffs.some(([k]) => k === 'fuel');
+  meter('m-fuel', endless ? 1 : m.fuel, 1, endless ? '∞' : `${Math.round(m.fuel * 100)}`);
+
+  // Power-ups with a bar that runs down
+  $('powers').innerHTML = m.buffs.filter(([k]) => POWER[k]).map(([k, t, max]) =>
+    `<div class="power${t < 2.5 ? ' ending' : ''}" style="color:${POWER[k].color}">
+       <span class="ic">${icon(k)}</span><span>${POWER[k].label} ${Math.ceil(t)}s</span>
+       <span class="bar"><i style="width:${(t / max) * 100}%"></i></span>
+     </div>`).join('');
+
+  // Gun card: what's in hand, plus the picked-up gun's ammo and time left
+  const gun = $('gun');
+  gun.style.color = GUN_COLOR[m.weaponId] || 'var(--accent)';
+  $('gun-icon').innerHTML = icon(m.weaponId);
+  $('gun-name').textContent = m.weapon;
+  if (m.extra) {
+    const inHand = m.weaponId === m.extra.id;
+    $('gun-info').textContent = inHand
+      ? `${m.extra.ammo} shots · ${Math.ceil(m.extra.time)}s left`
+      : `SWAP for ${m.extra.name} (${Math.ceil(m.extra.time)}s)`;
+    $('gun-time').style.width = `${(m.extra.time / m.extra.maxTime) * 100}%`;
+    $('gun-time').parentElement.classList.remove('hidden');
+    gun.classList.add('special');
+  } else {
+    $('gun-info').textContent = 'Default gun · unlimited';
+    $('gun-time').parentElement.classList.add('hidden');
+    gun.classList.remove('special');
+  }
+
+  $('nades').textContent = `x${m.nades}`;
+  $('score').textContent = `${m.kills} kill${m.kills === 1 ? '' : 's'}`;
+  $('dead').classList.toggle('hidden', m.alive);
+  if (!m.alive) $('dead-timer').textContent = `back in ${m.respawnIn}`;
+}
 
 let noticeTimer = 0;
 function showNotice(text, color = '#e8ecff', ms = 1600) {
