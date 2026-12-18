@@ -1,16 +1,19 @@
 # Jetstorm
 
-A 4-player jetpack party shooter for the living-room TV. Everyone plays on one shared screen, and each player's phone becomes the controller: scan a QR code, type your name, and you're in. No app to install, no gamepads to buy.
+A party jetpack shooter for up to 8 players for the living-room TV. Everyone plays on one shared screen, and each player's phone becomes the controller: scan a QR code, type your name, and you're in. No app to install, no gamepads to buy.
 
 ![Gameplay](docs/gameplay.png)
 
 ## How to play
 
-- **Join:** Scan the QR code on the TV with your phone (same Wi-Fi), enter a name, turn the phone sideways.
+- **Join:** Scan the QR code on the TV with your phone (same Wi-Fi), enter a name, turn the phone sideways. Up to 8 players.
+- **iPhone:** Safari can't hide its bars on a web page, so for full screen tap Share, then Add to Home Screen, and open Jetstorm from there.
 - **Left thumb:** Run left and right. Push up to fire the jetpack. Fuel refills when you land. Hold down to drop through a platform.
 - **Right thumb:** Aim. Push it far to shoot.
 - **Grenade / Swap buttons:** Throw a grenade where you aim, or switch between your blaster and a picked-up gun.
-- **Pickups:** `SG` shotgun, `RG` railgun, `GR` grenades, `+` health.
+- **Weapon pickups:** shotgun, railgun, extra grenades.
+- **Power-ups:** health, shield (soaks 50 damage), speed boost, double damage and endless jetpack fuel (8 seconds each).
+- **Leaving:** tap ✕ on the phone. Everyone on the TV sees who joined, left or dropped out. A player whose phone disconnects has 20 seconds to come back with their score. Anyone who doesn't touch the controls for a minute is removed and can rejoin with one tap.
 - **Winning:** First to 10 kills, or the most kills after 3 minutes. Your phone buzzes when you're hit.
 
 | TV lobby | Phone controller |
@@ -34,7 +37,7 @@ Phones join: http://192.168.1.20:8080/play
 ```
 
 1. Open the **TV screen** address on the big screen: a laptop connected over HDMI, or the TV's own browser.
-2. Scan the QR code with up to 4 phones.
+2. Scan the QR code with up to 8 phones.
 3. Move around to warm up, then press **Start match** on any phone (or Enter / OK on the TV).
 
 The lobby shows each phone's round-trip lag in milliseconds. Green (under 60 ms) feels instant.
@@ -43,6 +46,8 @@ Options:
 
 - `http://…:8080/?low` renders at 720p for slower TVs.
 - `PORT=9000 npm start` uses another port.
+- `MAX_PLAYERS=4 npm start` limits the room (default and maximum is 8).
+- `http://…:8080/?idle=120` changes how long a player can stand still before being removed (seconds).
 - `PUBLIC_HOST=my-pc.local npm start` puts a different address in the QR code if the detected one is wrong.
 - On a laptop the controller page also works with the keyboard: WASD to move and fly, arrow keys to aim and fire, Q to swap, E for a grenade.
 
@@ -54,7 +59,7 @@ Options:
  │ twin sticks  │ ───────► │ serves the pages  │ ─────────► │ game simulation  │
  │ + buttons    │ ◄─────── │ relays WebSocket  │ ◄───────── │ + rendering      │
  └──────────────┘  status, │ messages, assigns │  status,   │ (source of truth)│
-   x4              buzz    │ player slots      │  hits      └──────────────────┘
+   up to 8         buzz    │ player slots      │  hits      └──────────────────┘
                            └───────────────────┘
 ```
 
@@ -87,7 +92,8 @@ Weapon stats, jetpack strength, fuel and match length are constants at the top o
 
 - [x] Lag test: phones join by QR, live lag shown per player
 - [x] Playable core: jetpack, 3 guns, grenades, pickups, respawn, scoring, rematch
-- [ ] Play-test with 4 real phones and tune the feel
+- [x] Up to 8 players, power-ups, exit button, idle and disconnect handling
+- [ ] Play-test with real phones and tune the feel
 - [ ] Original character art and a second arena
 - [ ] Android TV app (WebView with the server built in, no laptop needed)
 - [ ] Google Play release

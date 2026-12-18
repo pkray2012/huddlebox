@@ -6,6 +6,10 @@
 <meta name="theme-color" content="#0b0f1a">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Jetstorm">
+<link rel="manifest" href="/controller/manifest.json">
+<link rel="apple-touch-icon" href="/controller/icon.svg">
 <title>Controller</title>
 <link rel="stylesheet" href="/controller/controller.css">
 </head>
@@ -19,15 +23,21 @@
       <button type="submit">Join</button>
     </form>
     <p id="join-error" class="error"></p>
+    <p id="ios-tip" class="tip hidden">
+      <b>Full screen on iPhone:</b> tap <span class="share">Share</span> then <b>Add to Home Screen</b>,
+      and open Jetstorm from your home screen.
+    </p>
   </section>
 
   <!-- Gamepad screen -->
   <section id="pad" class="screen hidden">
     <header id="hud">
+      <button id="btn-exit" aria-label="Exit game">✕</button>
       <span id="me"><i id="swatch"></i><b id="me-name"></b></span>
-      <span class="bar"><i id="hp"></i></span>
+      <span class="bar"><i id="hp"></i><i id="armor"></i></span>
       <span class="bar fuel"><i id="fuel"></i></span>
       <span id="weapon">Blaster</span>
+      <span id="buffs"></span>
       <span id="score">0 kills</span>
       <span id="ping">-- ms</span>
     </header>
@@ -36,12 +46,26 @@
     <div id="right-zone" class="zone"><div class="hint">AIM<br>push far to fire</div></div>
 
     <div id="buttons">
-      <button id="btn-swap" class="pad-btn">SWAP</button>
-      <button id="btn-nade" class="pad-btn">GRENADE<small id="nades">x2</small></button>
+      <button id="btn-swap" class="pad-btn">
+        <svg viewBox="0 0 24 24"><path d="M4 8h13l-3-3M20 16H7l3 3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        SWAP
+      </button>
+      <button id="btn-nade" class="pad-btn">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="14" r="7" fill="currentColor"/><rect x="10" y="3" width="5" height="4" fill="currentColor"/><circle cx="7.5" cy="5" r="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+        GRENADE <small id="nades">x2</small>
+      </button>
     </div>
 
     <div id="stick-l" class="stick hidden"><i></i></div>
     <div id="stick-r" class="stick hidden"><i></i></div>
+
+    <div id="notice" class="hidden"></div>
+    <div id="dead" class="hidden"><b>Taken out</b><span id="dead-by"></span><span id="dead-timer"></span></div>
+
+    <div id="confirm-exit" class="hidden">
+      <p>Leave the game?</p>
+      <div><button id="exit-no" class="ghost">Keep playing</button><button id="exit-yes" class="danger">Leave</button></div>
+    </div>
 
     <div id="overlay" class="hidden">
       <p id="overlay-text"></p>

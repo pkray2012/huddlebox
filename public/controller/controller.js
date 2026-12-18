@@ -24,10 +24,11 @@ function connect(name) {
   ws = new WebSocket(`ws://${location.host}/?role=phone`);
   ws.onopen = () => ws.send(JSON.stringify({ t: 'hello', token, name }));
   ws.onmessage = (e) => handle(JSON.parse(e.data));
-  ws.onclose = () => {
-    if (!joined) return;
+  ws.onclose = (e) => {
+    // 4001 another tab took over, 4002 removed by the TV, 4003 pressed Exit
+    if (!joined || e.code >= 4001) return;
     showOverlay('Reconnecting...', false);
-    setTimeout(() => connect(name), 1000);
+    setTimeout(() => { if (joined) connect(name); }, 1000);
   };
 }
 
@@ -42,7 +43,21 @@ function handle(msg) {
       document.body.classList.add('playing');
       break;
     case 'full':
-      $('join-error').textContent = 'The game is full (4 players).';
+      $('join-error').textContent = 'The game is full right now. Try again in a moment.';
+      break;
+    case 'kicked':
+      leave(msg.reason === 'idle'
+        ? 'You were removed for not moving for a while. Tap Join to play again.'
+        : 'You were disconnected for too long. Tap Join to play again.');
+      break;
+    case 'notice':
+      showNotice(msg.text, msg.color, msg.long ? 5000 : 1600);
+      if (msg.long) navigator.vibrate?.([80, 80, 80]);
+      break;
+    case 'dead':
+      $('dead-by').textContent = msg.by ? `by ${msg.by}` : 'Careful with those grenades!';
+      $('dead').classList.remove('hidden');
+      navigator.vibrate?.(250);
       break;
     case 'pong':
       if (msg.id === pingId) showPing(performance.now() - pingSent);
@@ -53,6 +68,10 @@ function handle(msg) {
       break;
     case 'status':
       $('hp').style.width = `${Math.max(0, msg.hp)}%`;
+      $('armor').style.width = `${msg.armor * 2}%`;
+      $('buffs').innerHTML = msg.buffs.map(([k, t]) => `<span class="chip" style="background:${BUFF[k].color}">${BUFF[k].label} ${t}</span>`).join('');
+      $('dead').classList.toggle('hidden', msg.alive);
+      if (!msg.alive) $('dead-timer').textContent = `back in ${msg.respawnIn}`;
       $('fuel').style.width = `${Math.round(msg.fuel * 100)}%`;
       $('weapon').textContent = msg.weapon;
       $('nades').textContent = `x${msg.nades}`;
@@ -71,6 +90,49 @@ function handle(msg) {
       break;
   }
 }
+
+const BUFF = {
+  speed: { label: 'SPEED', color: '#f2f5ff' },
+  power: { label: '2x DMG', color: '#ff4f4f' },
+  fuel: { label: 'FUEL', color: '#ffb547' },
+};
+
+let noticeTimer = 0;
+function showNotice(text, color = '#e8ecff', ms = 1600) {
+  const el = $('notice');
+  el.textContent = text;
+  el.style.color = color;
+  el.classList.remove('hidden');
+  clearTimeout(noticeTimer);
+  noticeTimer = setTimeout(() => el.classList.add('hidden'), ms);
+}
+
+// ---- Exit ---------------------------------------------------------------------
+
+function leave(message = '') {
+  joined = false;
+  const old = ws;
+  setTimeout(() => old?.close(), 200); // let a final message (Exit) go out first
+  $('pad').classList.add('hidden');
+  $('confirm-exit').classList.add('hidden');
+  $('join').classList.remove('hidden');
+  document.body.classList.remove('playing');
+  $('join-error').textContent = message;
+  document.exitFullscreen?.().catch(() => {});
+}
+
+$('btn-exit').addEventListener('click', () => $('confirm-exit').classList.remove('hidden'));
+$('btn-exit').addEventListener('touchstart', (e) => { e.stopPropagation(); }, { passive: true });
+$('exit-no').addEventListener('click', () => $('confirm-exit').classList.add('hidden'));
+$('exit-yes').addEventListener('click', () => {
+  send({ t: 'bye' });
+  leave('You left the game.');
+});
+
+// iPhones can't go full screen from Safari; offer the home-screen app instead.
+const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const standalone = navigator.standalone || matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
+if (isIOS && !standalone) $('ios-tip').classList.remove('hidden');
 
 // ---- Lag meter -------------------------------------------------------------
 

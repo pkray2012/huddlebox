@@ -2,10 +2,10 @@
 // It owns the connection to the local server, the player slots and colors,
 // and the lag meter. Games only see players, inputs and a send() function.
 
-export const PLAYER_COLORS = ['#39f0ff', '#ff4fd8', '#ffd23f', '#7dff6a'];
+export const PLAYER_COLORS = ['#39f0ff', '#ff4fd8', '#ffd23f', '#7dff6a', '#ff8a3d', '#a77bff', '#ff4f6a', '#f2f5ff'];
 
 export class Hub {
-  constructor({ maxPlayers = 4 } = {}) {
+  constructor({ maxPlayers = 8 } = {}) {
     this.maxPlayers = maxPlayers;
     /** @type {Map<number, {slot:number, name:string, color:string, lag:number|null, connected:boolean}>} */
     this.players = new Map();
@@ -31,6 +31,13 @@ export class Hub {
   /** Send to every phone. */
   broadcast(msg) { this.#raw(msg); }
 
+  /** Remove a player from the room (e.g. idle). The phone is told why and can rejoin. */
+  kick(slot, reason) {
+    const p = this.players.get(slot);
+    this.#raw({ t: 'kick', slot, reason });
+    if (p) { this.players.delete(slot); this.emit('leave', p, reason); }
+  }
+
   #raw(msg) { if (this.ws?.readyState === 1) this.ws.send(JSON.stringify(msg)); }
 
   #handle(msg) {
@@ -47,11 +54,17 @@ export class Hub {
         this.emit(existing ? 'rejoin' : 'join', p);
         break;
       }
+      case 'config':
+        this.maxPlayers = msg.maxPlayers;
+        this.emit('config', msg);
+        break;
       case 'leave': {
+        // reason: 'quit' (pressed Exit) or 'lost' (connection dropped, may come back)
         const p = this.players.get(slot);
         if (!p) return;
+        if (msg.reason === 'lost') { p.connected = false; this.emit('lost', p); break; }
         this.players.delete(slot);
-        this.emit('leave', p);
+        this.emit('leave', p, msg.reason);
         break;
       }
       case 'ping':

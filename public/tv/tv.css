@@ -31,14 +31,15 @@ canvas {
 #qr { width: 72%; aspect-ratio: 1; border-radius: 14px; background: #fff; padding: 6px; box-sizing: border-box; }
 .url { font-size: clamp(12px, .95vw, 18px); color: #8a93b8; margin: .6em 0 1.2em; word-break: break-all; }
 
-#slots { list-style: none; padding: 0; margin: 0; display: grid; gap: .6vw; }
+#slots { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: .5vw; }
 #slots li {
-  display: flex; align-items: center; gap: .8vw; padding: .7vw 1vw; border-radius: 12px;
-  background: rgba(255, 255, 255, .04); font-size: clamp(14px, 1.2vw, 24px); text-align: left;
+  display: flex; align-items: center; gap: .5vw; padding: .6vw .7vw; border-radius: 12px; min-width: 0;
+  background: rgba(255, 255, 255, .04); font-size: clamp(12px, 1vw, 20px); text-align: left;
 }
 #slots li.empty { color: #4b5478; }
 #slots .dot { width: .9em; height: .9em; border-radius: 50%; flex: none; }
-#slots .name { flex: 1; font-weight: 700; }
+#slots .name { flex: 1; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#slots li.lost { opacity: .45; }
 #slots .lag { font-variant-numeric: tabular-nums; font-size: .85em; }
 .good { color: #5dff8f; } .ok { color: #ffd23f; } .bad { color: #ff5d7a; }
 .hint { color: #8a93b8; font-size: clamp(13px, 1vw, 20px); margin: 1.2em 0 0; }
@@ -54,3 +55,18 @@ canvas {
 #board th { color: #8a93b8; font-weight: 500; font-size: .7em; text-transform: uppercase; letter-spacing: .1em; padding-bottom: .6em; }
 #board td { padding: .4em .6em; }
 #board td:first-child { text-align: left; font-weight: 700; }
+
+/* Join / leave notices */
+#toasts {
+  position: fixed; z-index: 3; left: 50%; bottom: 3vh; transform: translateX(-50%);
+  display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none;
+}
+.toast {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 20px; border-radius: 999px; font-size: clamp(14px, 1.2vw, 24px); font-weight: 600;
+  background: rgba(8, 11, 24, 0.9); border: 1px solid rgba(255,255,255,.12);
+  animation: toast-in .25s ease-out; transition: opacity .5s, transform .5s;
+}
+.toast i { width: .7em; height: .7em; border-radius: 50%; }
+.toast.out { opacity: 0; transform: translateY(10px); }
+@keyframes toast-in { from { opacity: 0; transform: translateY(10px); } }

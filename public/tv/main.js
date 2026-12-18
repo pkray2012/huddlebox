@@ -10,6 +10,9 @@ import { playEvent, unlockAudio } from '/games/jetpack/sound.js';
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const STEP = 1 / 60;
+const IDLE_KICK = Number(params.get('idle')) || 60; // seconds without touching the controls before removal
+const IDLE_WARN = IDLE_KICK - 15;                     // ...and before a warning
+const LOST_KICK = 20;   // seconds a dropped phone has to reconnect
 
 document.title = GAME_TITLE;
 $('title').textContent = GAME_TITLE;
@@ -17,15 +20,17 @@ fetch('/join.json').then((r) => r.json()).then(({ url }) => { $('join-url').text
 
 // ?low=1 renders at 720p for slower TVs.
 const renderer = new Renderer($('game'), { scale: params.has('low') ? 2 / 3 : 1 });
-const hub = new Hub({ maxPlayers: 4 });
+const hub = new Hub({ maxPlayers: 8 });
 const killFeed = [];
 
 const game = new JetpackGame((e) => {
   renderer.effect(e, game.players);
   playEvent(e);
   if (e.type === 'hit') hub.send(e.slot, { t: 'hit', big: e.big });
+  if (e.type === 'pickup') hub.send(e.slot, { t: 'notice', text: `${e.label}!`, color: game.players.get(e.slot)?.color });
   if (e.type === 'kill') {
     const killer = game.players.get(e.killer), victim = game.players.get(e.victim);
+    hub.send(e.victim, { t: 'dead', by: killer && killer !== victim ? killer.name : null });
     killFeed.push({ text: killer === victim ? `${victim?.name} blew themselves up` : `${killer?.name ?? '?'} got ${victim?.name ?? '?'}`, color: killer?.color ?? '#fff', t: 4 });
     if (killFeed.length > 4) killFeed.shift();
     if (phase === 'play' && killer && killer !== victim && killer.kills >= MATCH.killsToWin) endMatch();
@@ -71,20 +76,34 @@ function endMatch() {
 
 // ---- Hub events -----------------------------------------------------------------
 
-hub.on('join', (p) => {
+function onJoin(p, again) {
   const existing = game.players.get(p.slot);
-  if (existing) { existing.name = p.name; existing.connected = true; }
+  if (existing) { existing.name = p.name; existing.connected = true; existing.lostAt = null; existing.lastActive = game.time; }
   else game.addPlayer(p.slot, p.name, p.color);
+  toast(again ? `${p.name} is back` : `${p.name} joined`, p.color);
   hub.send(p.slot, { t: 'phase', phase: phase === 'countdown' ? 'play' : phase, text: $('winner').textContent });
   renderSlots();
+}
+hub.on('join', (p) => onJoin(p, false));
+hub.on('rejoin', (p) => onJoin(p, true));
+
+// Phone dropped (screen locked, Wi-Fi blip): keep them and their score for a while.
+hub.on('lost', (p) => {
+  const gp = game.players.get(p.slot);
+  if (gp) { gp.input = { mx: 0, my: 0, ax: 0, ay: 0, f: 0, n: 0, s: 0 }; gp.connected = false; gp.lostAt = game.time; }
+  toast(`${p.name} lost connection...`, p.color);
+  renderSlots();
 });
-hub.on('leave', (p) => {
-  // Mid-match, keep the player (and their score) so they can reconnect.
-  if (phase === 'lobby') game.removePlayer(p.slot);
-  else { const gp = game.players.get(p.slot); if (gp) { gp.input = { mx: 0, my: 0, ax: 0, ay: 0, f: 0, n: 0, s: 0 }; gp.connected = false; } }
+
+// Pressed Exit, or removed for being idle / not coming back.
+hub.on('leave', (p, reason) => {
+  game.removePlayer(p.slot);
+  const why = { quit: 'left the game', idle: 'was removed (inactive)', timeout: 'was removed (disconnected)' }[reason] || 'left';
+  toast(`${p.name} ${why}`, p.color);
   renderSlots();
 });
 hub.on('lag', renderSlots);
+hub.on('config', renderSlots);
 hub.on('input', (slot, input) => {
   if (phase === 'countdown') return; // freeze until GO
   game.setInput(slot, input);
@@ -107,7 +126,7 @@ function renderSlots() {
     const p = hub.players.get(slot);
     if (!p) { items.push('<li class="empty"><span class="dot" style="background:#262d48"></span><span class="name">Open slot</span></li>'); continue; }
     const lag = p.lag == null ? '' : `<span class="lag ${p.lag < 60 ? 'good' : p.lag < 120 ? 'ok' : 'bad'}">${p.lag} ms</span>`;
-    items.push(`<li><span class="dot" style="background:${p.color};box-shadow:0 0 12px ${p.color}"></span><span class="name" style="color:${p.color}">${escapeHtml(p.name)}</span>${lag}</li>`);
+    items.push(`<li class="${p.connected ? '' : 'lost'}"><span class="dot" style="background:${p.color};box-shadow:0 0 12px ${p.color}"></span><span class="name" style="color:${p.color}">${escapeHtml(p.name)}</span>${lag}</li>`);
   }
   $('slots').innerHTML = items.join('');
   $('lobby-hint').innerHTML = hub.players.size
@@ -121,6 +140,37 @@ renderSlots();
 setInterval(() => {
   for (const p of game.players.values()) hub.send(p.slot, { t: 'status', ...game.statusFor(p) });
 }, 100);
+
+// ---- Idle and disconnected players --------------------------------------------------------
+
+setInterval(() => {
+  if (phase === 'countdown') return;
+  for (const p of [...game.players.values()]) {
+    if (!p.connected) {
+      if (p.lostAt != null && game.time - p.lostAt > LOST_KICK) hub.kick(p.slot, 'timeout');
+      continue;
+    }
+    const idle = game.time - p.lastActive;
+    if (phase === 'end') { p.lastActive = game.time; continue; } // nobody plays on the results screen
+    if (idle > IDLE_KICK) hub.kick(p.slot, 'idle');
+    else if (idle > IDLE_WARN && !p.warned) {
+      p.warned = true;
+      hub.send(p.slot, { t: 'notice', text: `Still there? Move to stay in (${IDLE_KICK - IDLE_WARN}s)`, color: '#ffd23f', long: true });
+    } else if (idle < IDLE_WARN) p.warned = false;
+  }
+}, 1000);
+
+// ---- Toasts (join / leave notices) --------------------------------------------------------
+
+function toast(text, color = '#e8ecff') {
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.innerHTML = `<i style="background:${color};box-shadow:0 0 10px ${color}"></i>${escapeHtml(text)}`;
+  $('toasts').prepend(el);
+  while ($('toasts').children.length > 4) $('toasts').lastChild.remove();
+  setTimeout(() => el.classList.add('out'), 3500);
+  setTimeout(() => el.remove(), 4000);
+}
 
 // ---- Main loop ---------------------------------------------------------------------------
 
@@ -165,12 +215,13 @@ function drawHud(ctx) {
     ctx.fillStyle = timeLeft < 15 ? '#ff5d7a' : '#e8ecff';
     ctx.fillText(`${m}:${String(s).padStart(2, '0')}`, 960, 56);
 
-    // Scores, two on each side of the timer.
+    // Scores, split on both sides of the timer.
     const list = [...game.players.values()].sort((a, b) => a.slot - b.slot);
+    const xs = scoreSlots(list.length);
     list.forEach((p, i) => {
-      const x = [300, 620, 1300, 1620][i];
+      const x = xs[i];
       ctx.globalAlpha = p.connected ? 1 : 0.4;
-      ctx.font = '600 22px system-ui, sans-serif';
+      ctx.font = `600 ${list.length > 4 ? 18 : 22}px system-ui, sans-serif`;
       ctx.fillStyle = p.color;
       ctx.fillText(p.name, x, 40);
       ctx.font = '800 30px system-ui, sans-serif';
@@ -204,16 +255,13 @@ function drawHud(ctx) {
     ctx.fillText(n > 0 ? String(n) : 'GO!', 960, 620);
   }
 
-  // Dead players: respawn timer next to where they will reappear isn't known, so show it in the score area.
-  for (const p of game.players.values()) {
-    if (!p.alive && phase !== 'lobby' && p.respawnIn > 0) {
-      ctx.textAlign = 'center';
-      ctx.font = '600 18px system-ui, sans-serif';
-      ctx.fillStyle = '#8a93b8';
-      const x = [300, 620, 1300, 1620][[...game.players.keys()].sort().indexOf(p.slot)];
-      ctx.fillText(`back in ${Math.ceil(p.respawnIn)}`, x, 100);
-    }
-  }
+}
+
+/** x positions for n score columns: half left of the timer, half right. */
+function scoreSlots(n) {
+  const left = Math.ceil(n / 2), right = n - left;
+  const spread = (count, from, to) => Array.from({ length: count }, (_, i) => from + ((i + 0.5) * (to - from)) / count);
+  return [...spread(left, 120, 820), ...spread(right, 1100, 1800)];
 }
 
 function escapeHtml(s) {

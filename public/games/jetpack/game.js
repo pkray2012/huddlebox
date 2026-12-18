@@ -21,7 +21,21 @@ const RESPAWN_TIME = 3;
 const SPAWN_SHIELD = 1.5;
 const MAX_NADES = 3, START_NADES = 2;
 const PICKUP_EVERY = 7;
-const MAX_PICKUPS = 3;
+const MAX_PICKUPS = 4;
+const BUFF_TIME = 8;          // seconds a power-up lasts
+const SHIELD_POINTS = 50;
+
+/** Pickup kinds and how often each one appears (higher = more often). */
+export const PICKUPS = {
+  shotgun: { label: 'Shotgun', weight: 3 },
+  sniper: { label: 'Railgun', weight: 2 },
+  nades: { label: 'Grenades', weight: 2 },
+  health: { label: 'Health', weight: 3 },
+  shield: { label: 'Shield', weight: 2 },
+  speed: { label: 'Speed boost', weight: 2 },
+  power: { label: 'Double damage', weight: 1 },
+  fuel: { label: 'Endless fuel', weight: 2 },
+};
 
 export const WEAPONS = {
   blaster: { name: 'Blaster', cooldown: 0.13, damage: 10, speed: 1500, spread: 0.035, pellets: 1, life: 1.2, ammo: Infinity },
@@ -39,6 +53,13 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const overlaps = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 const pointIn = (x, y, b) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;
 const rand = (a, b) => a + Math.random() * (b - a);
+
+function pickRandomKind() {
+  const entries = Object.entries(PICKUPS);
+  let r = Math.random() * entries.reduce((n, [, v]) => n + v.weight, 0);
+  for (const [kind, v] of entries) if ((r -= v.weight) <= 0) return kind;
+  return entries[0][0];
+}
 
 function emptyInput() { return { mx: 0, my: 0, ax: 0, ay: 0, f: 0, n: 0, s: 0 }; }
 
@@ -63,6 +84,8 @@ export class JetpackGame {
       x: 0, y: 0, vx: 0, vy: 0, w: PLAYER_W, h: PLAYER_H,
       hp: MAX_HP, fuel: 1, alive: false, respawnIn: 0.3, shield: 0,
       onGround: false, jetting: 0, facing: 1, aim: 0,
+      armor: 0, buffs: { speed: 0, power: 0, fuel: 0 },
+      deathX: 0, deathY: 0, killedBy: null, lastActive: this.time,
       weapons: ['blaster'], current: 0, ammo: { blaster: Infinity }, cooldown: 0,
       nades: START_NADES, kills: 0, deaths: 0,
       input: emptyInput(), prev: emptyInput(), connected: true,
@@ -75,7 +98,9 @@ export class JetpackGame {
 
   setInput(slot, input) {
     const p = this.players.get(slot);
-    if (p) p.input = input;
+    if (!p) return;
+    p.input = input;
+    if (input.mx || input.my || input.ax || input.ay || input.f || input.n || input.s) p.lastActive = this.time;
   }
 
   /** Reset scores and respawn everyone for a fresh match. */
@@ -113,6 +138,7 @@ export class JetpackGame {
       x: best.x - PLAYER_W / 2, y: best.y - PLAYER_H, vx: 0, vy: 0,
       hp: MAX_HP, fuel: 1, alive: true, shield: SPAWN_SHIELD,
       weapons: ['blaster'], current: 0, ammo: { blaster: Infinity }, nades: START_NADES, cooldown: 0.3,
+      armor: 0, buffs: { speed: 0, power: 0, fuel: 0 },
     });
     this.onEvent({ type: 'spawn', slot: p.slot, x: p.x + PLAYER_W / 2, y: p.y + PLAYER_H / 2 });
   }
@@ -128,9 +154,11 @@ export class JetpackGame {
     }
     p.shield = Math.max(0, p.shield - dt);
     p.cooldown -= dt;
+    for (const k in p.buffs) p.buffs[k] = Math.max(0, p.buffs[k] - dt);
+    const fast = p.buffs.speed > 0 ? 1.5 : 1;
 
     // Horizontal movement.
-    const target = clamp(inp.mx, -1, 1) * RUN_SPEED;
+    const target = clamp(inp.mx, -1, 1) * RUN_SPEED * fast;
     const accel = p.onGround ? GROUND_ACCEL : AIR_ACCEL;
     if (p.vx < target) p.vx = Math.min(target, p.vx + accel * dt);
     else if (p.vx > target) p.vx = Math.max(target, p.vx - accel * dt);
@@ -140,12 +168,12 @@ export class JetpackGame {
     p.jetting = 0;
     if (thrust > 0.3 && p.fuel > 0) {
       p.jetting = thrust;
-      p.vy -= JET_ACCEL * thrust * dt;
-      p.fuel = Math.max(0, p.fuel - FUEL_BURN * thrust * dt);
+      p.vy -= JET_ACCEL * thrust * dt * (fast > 1 ? 1.25 : 1);
+      if (p.buffs.fuel <= 0) p.fuel = Math.max(0, p.fuel - FUEL_BURN * thrust * dt);
     } else {
       p.fuel = Math.min(1, p.fuel + (p.onGround ? FUEL_REFILL : FUEL_AIR_REFILL) * dt);
     }
-    p.vy = clamp(p.vy + GRAVITY * dt, -MAX_RISE, MAX_FALL);
+    p.vy = clamp(p.vy + GRAVITY * dt, -MAX_RISE * fast, MAX_FALL);
 
     this.#move(p, dt, inp.my > 0.6);
 
@@ -208,7 +236,8 @@ export class JetpackGame {
     for (let i = 0; i < w.pellets; i++) {
       const a = p.aim + rand(-w.spread, w.spread);
       const s = w.speed * (w.pellets > 1 ? rand(0.85, 1.1) : 1);
-      this.bullets.push({ x: m.x, y: m.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, owner: p.slot, damage: w.damage, life: w.life, kind: id, color: p.color });
+      const damage = w.damage * (p.buffs.power > 0 ? 2 : 1);
+      this.bullets.push({ x: m.x, y: m.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, owner: p.slot, damage, life: w.life, kind: id, color: p.color, power: p.buffs.power > 0 });
     }
     // Small recoil, mostly felt with the railgun.
     if (id === 'sniper') { p.vx -= Math.cos(p.aim) * 260; p.vy -= Math.sin(p.aim) * 160; }
@@ -233,12 +262,19 @@ export class JetpackGame {
 
   #damage(victim, amount, attackerSlot, kind) {
     if (!victim.alive || victim.shield > 0) return;
-    victim.hp -= amount;
+    // Shield points soak up damage first.
+    const soaked = Math.min(victim.armor, amount);
+    victim.armor -= soaked;
+    victim.hp -= amount - soaked;
     this.onEvent({ type: 'hit', slot: victim.slot, by: attackerSlot, amount, big: amount >= 40, x: victim.x + victim.w / 2, y: victim.y + victim.h / 2 });
     if (victim.hp > 0) return;
 
     victim.alive = false;
     victim.respawnIn = RESPAWN_TIME;
+    victim.deathX = victim.x + victim.w / 2;
+    victim.deathY = victim.y + victim.h / 2;
+    victim.killedBy = attackerSlot;
+    victim.ghost = true; // show a marker where they died
     const killer = this.players.get(attackerSlot);
     if (this.scoring) {
       victim.deaths++;
@@ -325,8 +361,7 @@ export class JetpackGame {
       const free = PICKUP_SPOTS.filter((s) => !this.pickups.some((k) => k.spot === s));
       if (free.length) {
         const spot = free[Math.floor(Math.random() * free.length)];
-        const kinds = ['shotgun', 'sniper', 'nades', 'health'];
-        this.pickups.push({ spot, x: spot.x, y: spot.y, kind: kinds[Math.floor(Math.random() * kinds.length)], born: this.time });
+        this.pickups.push({ spot, x: spot.x, y: spot.y, kind: pickRandomKind(), born: this.time });
       }
     }
     for (let i = this.pickups.length - 1; i >= 0; i--) {
@@ -335,7 +370,7 @@ export class JetpackGame {
         if (!p.alive || !overlaps(p, { x: k.x - 22, y: k.y - 22, w: 44, h: 44 })) continue;
         if (this.#collect(p, k.kind)) {
           this.pickups.splice(i, 1);
-          this.onEvent({ type: 'pickup', slot: p.slot, kind: k.kind, x: k.x, y: k.y });
+          this.onEvent({ type: 'pickup', slot: p.slot, kind: k.kind, label: PICKUPS[k.kind].label, x: k.x, y: k.y });
           break;
         }
       }
@@ -346,6 +381,16 @@ export class JetpackGame {
     if (kind === 'health') {
       if (p.hp >= MAX_HP) return false;
       p.hp = Math.min(MAX_HP, p.hp + 50);
+      return true;
+    }
+    if (kind === 'shield') {
+      if (p.armor >= SHIELD_POINTS) return false;
+      p.armor = SHIELD_POINTS;
+      return true;
+    }
+    if (kind === 'speed' || kind === 'power' || kind === 'fuel') {
+      p.buffs[kind] = BUFF_TIME;
+      if (kind === 'fuel') p.fuel = 1;
       return true;
     }
     if (kind === 'nades') {
@@ -372,7 +417,9 @@ export class JetpackGame {
     return {
       hp: Math.max(0, Math.round(p.hp)), fuel: +p.fuel.toFixed(2),
       weapon: WEAPONS[id].name + (ammo === Infinity ? '' : ` (${ammo})`),
-      nades: p.nades, kills: p.kills, alive: p.alive,
+      nades: p.nades, kills: p.kills, alive: p.alive, armor: p.armor,
+      respawnIn: p.alive ? 0 : Math.ceil(p.respawnIn),
+      buffs: Object.entries(p.buffs).filter(([, t]) => t > 0).map(([k, t]) => [k, Math.ceil(t)]),
     };
   }
 

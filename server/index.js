@@ -12,7 +12,7 @@ import { WebSocketServer } from 'ws';
 import QRCode from 'qrcode';
 
 const PORT = Number(process.env.PORT) || 8080;
-const MAX_PLAYERS = 4;
+const MAX_PLAYERS = Math.min(8, Number(process.env.MAX_PLAYERS) || 8);
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public');
 
 const MIME = {
@@ -96,6 +96,7 @@ wss.on('connection', (ws, req) => {
   if (role === 'tv') {
     if (tv) tv.close(4000, 'replaced');
     tv = ws;
+    send(tv, { t: 'config', maxPlayers: MAX_PLAYERS });
     // Tell the new TV about phones already connected.
     slots.forEach((s, slot) => {
       if (s && s.ws) send(tv, { t: 'join', slot, name: s.name });
@@ -103,6 +104,14 @@ wss.on('connection', (ws, req) => {
     ws.on('message', (data) => {
       let msg;
       try { msg = JSON.parse(data); } catch { return; }
+      // TV removes an idle or disconnected player: free the slot and tell the phone why.
+      if (msg.t === 'kick' && slots[msg.slot]) {
+        const s = slots[msg.slot];
+        slots[msg.slot] = null;
+        send(s.ws, { t: 'kicked', reason: msg.reason });
+        s.ws?.close(4002, 'kicked');
+        return;
+      }
       // TV -> one phone ({to: slot}) or all phones.
       if (typeof msg.to === 'number') send(slots[msg.to]?.ws, msg);
       else slots.forEach((s) => s && send(s.ws, msg));
@@ -130,6 +139,14 @@ wss.on('connection', (ws, req) => {
       return;
     }
     if (slot === -1) return;
+    if (msg.t === 'bye') {
+      // Player pressed Exit: give the slot away now.
+      slots[slot] = null;
+      send(tv, { t: 'leave', slot, reason: 'quit' });
+      slot = -1;
+      ws.close(4003, 'bye');
+      return;
+    }
     // Everything else from a phone goes to the TV, tagged with its slot.
     msg.slot = slot;
     send(tv, msg);
@@ -138,7 +155,7 @@ wss.on('connection', (ws, req) => {
     if (slot !== -1 && slots[slot]?.ws === ws) {
       // Keep the token so the same phone gets its slot back if it reconnects.
       slots[slot].ws = null;
-      send(tv, { t: 'leave', slot });
+      send(tv, { t: 'leave', slot, reason: 'lost' });
     }
   });
 });
