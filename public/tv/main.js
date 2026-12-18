@@ -1,0 +1,221 @@
+// TV screen: connects the hub (phones, lobby, lag) to the Jetstorm game.
+// Match flow: lobby (warm-up) -> countdown -> play -> results -> countdown ...
+
+import { GAME_TITLE } from '/config.js';
+import { Hub } from '/hub/hub.js';
+import { JetpackGame, MATCH } from '/games/jetpack/game.js';
+import { Renderer } from '/games/jetpack/render.js';
+import { playEvent, unlockAudio } from '/games/jetpack/sound.js';
+
+const $ = (id) => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+const STEP = 1 / 60;
+
+document.title = GAME_TITLE;
+$('title').textContent = GAME_TITLE;
+fetch('/join.json').then((r) => r.json()).then(({ url }) => { $('join-url').textContent = url; });
+
+// ?low=1 renders at 720p for slower TVs.
+const renderer = new Renderer($('game'), { scale: params.has('low') ? 2 / 3 : 1 });
+const hub = new Hub({ maxPlayers: 4 });
+const killFeed = [];
+
+const game = new JetpackGame((e) => {
+  renderer.effect(e, game.players);
+  playEvent(e);
+  if (e.type === 'hit') hub.send(e.slot, { t: 'hit', big: e.big });
+  if (e.type === 'kill') {
+    const killer = game.players.get(e.killer), victim = game.players.get(e.victim);
+    killFeed.push({ text: killer === victim ? `${victim?.name} blew themselves up` : `${killer?.name ?? '?'} got ${victim?.name ?? '?'}`, color: killer?.color ?? '#fff', t: 4 });
+    if (killFeed.length > 4) killFeed.shift();
+    if (phase === 'play' && killer && killer !== victim && killer.kills >= MATCH.killsToWin) endMatch();
+  }
+});
+
+// ---- Phases ---------------------------------------------------------------------
+
+let phase = 'lobby';
+let countdown = 0;
+let timeLeft = MATCH.seconds;
+
+function setPhase(next, extra = {}) {
+  phase = next;
+  $('lobby').classList.toggle('hidden', next !== 'lobby');
+  $('results').classList.toggle('hidden', next !== 'end');
+  hub.broadcast({ t: 'phase', phase: next === 'countdown' ? 'play' : next, ...extra });
+}
+
+function startCountdown() {
+  if (game.players.size === 0 || phase === 'countdown' || phase === 'play') return;
+  unlockAudio();
+  game.scoring = true;
+  game.resetMatch();
+  timeLeft = MATCH.seconds;
+  countdown = 3.999;
+  killFeed.length = 0;
+  setPhase('countdown');
+}
+
+function endMatch() {
+  const ranked = [...game.players.values()].sort((a, b) => b.kills - a.kills || a.deaths - b.deaths);
+  const top = ranked[0];
+  const tie = ranked[1] && ranked[1].kills === top.kills;
+  const text = !top ? 'Match over' : tie ? "It's a draw!" : `${top.name} wins!`;
+  $('winner').textContent = text;
+  $('winner').style.color = tie ? '#e8ecff' : top.color;
+  $('board').innerHTML = '<tr><th></th><th>Kills</th><th>Deaths</th></tr>' + ranked.map((p) =>
+    `<tr><td style="color:${p.color}">${escapeHtml(p.name)}</td><td>${p.kills}</td><td>${p.deaths}</td></tr>`).join('');
+  game.scoring = false;
+  setPhase('end', { text });
+}
+
+// ---- Hub events -----------------------------------------------------------------
+
+hub.on('join', (p) => {
+  const existing = game.players.get(p.slot);
+  if (existing) { existing.name = p.name; existing.connected = true; }
+  else game.addPlayer(p.slot, p.name, p.color);
+  hub.send(p.slot, { t: 'phase', phase: phase === 'countdown' ? 'play' : phase, text: $('winner').textContent });
+  renderSlots();
+});
+hub.on('leave', (p) => {
+  // Mid-match, keep the player (and their score) so they can reconnect.
+  if (phase === 'lobby') game.removePlayer(p.slot);
+  else { const gp = game.players.get(p.slot); if (gp) { gp.input = { mx: 0, my: 0, ax: 0, ay: 0, f: 0, n: 0, s: 0 }; gp.connected = false; } }
+  renderSlots();
+});
+hub.on('lag', renderSlots);
+hub.on('input', (slot, input) => {
+  if (phase === 'countdown') return; // freeze until GO
+  game.setInput(slot, input);
+});
+hub.on('start', () => startCountdown());
+hub.connect();
+
+// TV remote: OK / Enter starts or restarts. Any key also enables sound.
+addEventListener('keydown', (e) => {
+  unlockAudio();
+  if (e.key === 'Enter' || e.key === ' ') startCountdown();
+});
+addEventListener('pointerdown', unlockAudio);
+
+// ---- Lobby list ----------------------------------------------------------------------
+
+function renderSlots() {
+  const items = [];
+  for (let slot = 0; slot < hub.maxPlayers; slot++) {
+    const p = hub.players.get(slot);
+    if (!p) { items.push('<li class="empty"><span class="dot" style="background:#262d48"></span><span class="name">Open slot</span></li>'); continue; }
+    const lag = p.lag == null ? '' : `<span class="lag ${p.lag < 60 ? 'good' : p.lag < 120 ? 'ok' : 'bad'}">${p.lag} ms</span>`;
+    items.push(`<li><span class="dot" style="background:${p.color};box-shadow:0 0 12px ${p.color}"></span><span class="name" style="color:${p.color}">${escapeHtml(p.name)}</span>${lag}</li>`);
+  }
+  $('slots').innerHTML = items.join('');
+  $('lobby-hint').innerHTML = hub.players.size
+    ? 'Warm up, then press <b>Start match</b> on any phone'
+    : 'Waiting for players...';
+}
+renderSlots();
+
+// ---- Phone status updates ---------------------------------------------------------------
+
+setInterval(() => {
+  for (const p of game.players.values()) hub.send(p.slot, { t: 'status', ...game.statusFor(p) });
+}, 100);
+
+// ---- Main loop ---------------------------------------------------------------------------
+
+let last = performance.now(), acc = 0;
+
+function frame(now) {
+  const dt = Math.min(0.1, (now - last) / 1000);
+  last = now;
+
+  if (phase === 'countdown') {
+    const before = Math.ceil(countdown);
+    countdown -= dt;
+    if (Math.ceil(countdown) !== before && countdown > 0) playEvent({ type: 'countdown' });
+    if (countdown <= 0) { playEvent({ type: 'countdown', go: true }); phase = 'play'; }
+  } else if (phase === 'play') {
+    timeLeft -= dt;
+    if (timeLeft <= 0) { timeLeft = 0; endMatch(); }
+  }
+
+  if (phase !== 'countdown') {
+    acc += dt;
+    let steps = 0;
+    while (acc >= STEP && steps++ < 5) { game.update(STEP); acc -= STEP; }
+  }
+  for (const k of killFeed) k.t -= dt;
+  while (killFeed.length && killFeed[0].t <= 0) killFeed.shift();
+
+  renderer.draw(game, dt, drawHud);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+// ---- HUD drawn on the canvas ------------------------------------------------------------
+
+function drawHud(ctx) {
+  ctx.textBaseline = 'alphabetic';
+  if (phase === 'play' || phase === 'countdown') {
+    // Timer.
+    const m = Math.floor(timeLeft / 60), s = Math.floor(timeLeft % 60);
+    ctx.font = '700 40px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = timeLeft < 15 ? '#ff5d7a' : '#e8ecff';
+    ctx.fillText(`${m}:${String(s).padStart(2, '0')}`, 960, 56);
+
+    // Scores, two on each side of the timer.
+    const list = [...game.players.values()].sort((a, b) => a.slot - b.slot);
+    list.forEach((p, i) => {
+      const x = [300, 620, 1300, 1620][i];
+      ctx.globalAlpha = p.connected ? 1 : 0.4;
+      ctx.font = '600 22px system-ui, sans-serif';
+      ctx.fillStyle = p.color;
+      ctx.fillText(p.name, x, 40);
+      ctx.font = '800 30px system-ui, sans-serif';
+      ctx.fillStyle = '#e8ecff';
+      ctx.fillText(`${p.kills}`, x, 74);
+      ctx.globalAlpha = 1;
+    });
+    ctx.font = '500 16px system-ui, sans-serif';
+    ctx.fillStyle = '#8a93b8';
+    ctx.fillText(`first to ${MATCH.killsToWin}`, 960, 80);
+  }
+
+  // Kill feed.
+  ctx.textAlign = 'right';
+  ctx.font = '600 22px system-ui, sans-serif';
+  killFeed.forEach((k, i) => {
+    ctx.globalAlpha = Math.min(1, k.t);
+    ctx.fillStyle = k.color;
+    ctx.fillText(k.text, 1890, 130 + i * 32);
+  });
+  ctx.globalAlpha = 1;
+
+  // Countdown.
+  if (phase === 'countdown') {
+    ctx.fillStyle = 'rgba(5,7,15,0.45)';
+    ctx.fillRect(0, 0, 1920, 1080);
+    const n = Math.ceil(countdown) - 1;
+    ctx.textAlign = 'center';
+    ctx.font = '900 220px system-ui, sans-serif';
+    ctx.fillStyle = '#39f0ff';
+    ctx.fillText(n > 0 ? String(n) : 'GO!', 960, 620);
+  }
+
+  // Dead players: respawn timer next to where they will reappear isn't known, so show it in the score area.
+  for (const p of game.players.values()) {
+    if (!p.alive && phase !== 'lobby' && p.respawnIn > 0) {
+      ctx.textAlign = 'center';
+      ctx.font = '600 18px system-ui, sans-serif';
+      ctx.fillStyle = '#8a93b8';
+      const x = [300, 620, 1300, 1620][[...game.players.keys()].sort().indexOf(p.slot)];
+      ctx.fillText(`back in ${Math.ceil(p.respawnIn)}`, x, 100);
+    }
+  }
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}

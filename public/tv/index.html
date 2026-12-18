@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jetstorm</title>
+<link rel="stylesheet" href="/tv/tv.css">
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <!-- Lobby: QR code, player slots and each phone's lag -->
+  <aside id="lobby" class="panel">
+    <h1 id="title">Jetstorm</h1>
+    <p class="sub">Scan to join with your phone</p>
+    <img id="qr" src="/qr.svg" alt="QR code to join">
+    <p id="join-url" class="url"></p>
+    <ul id="slots"></ul>
+    <p class="hint" id="lobby-hint">Waiting for players...</p>
+  </aside>
+
+  <!-- End of match -->
+  <section id="results" class="panel hidden">
+    <h2 id="winner"></h2>
+    <table id="board"></table>
+    <p class="hint">Press <b>Rematch</b> on any phone, or OK on the remote</p>
+  </section>
+
+  <script type="module" src="/tv/main.js"></script>
+</body>
+</html>

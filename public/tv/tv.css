@@ -1,0 +1,56 @@
+html, body {
+  margin: 0; height: 100%; overflow: hidden; background: #000;
+  color: #e8ecff; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  cursor: none;
+}
+canvas {
+  position: fixed; inset: 0; width: 100vw; height: 100vh;
+  object-fit: contain; display: block;
+}
+.hidden { display: none !important; }
+
+.panel {
+  position: fixed; z-index: 2;
+  background: rgba(8, 11, 24, 0.86);
+  border: 1px solid rgba(57, 240, 255, 0.25);
+  border-radius: 24px;
+  box-shadow: 0 0 60px rgba(57, 240, 255, 0.12);
+  backdrop-filter: blur(6px);
+}
+
+/* Lobby sits at the left so warm-up play stays visible. */
+#lobby {
+  left: 3vw; top: 50%; transform: translateY(-50%);
+  width: min(26vw, 460px); padding: 2.2vw; text-align: center;
+}
+#lobby h1 {
+  margin: 0; font-size: clamp(28px, 3.4vw, 64px); letter-spacing: .25em; text-transform: uppercase;
+  color: #39f0ff; text-shadow: 0 0 24px rgba(57, 240, 255, .7);
+}
+.sub { margin: .4em 0 1em; color: #8a93b8; font-size: clamp(14px, 1.1vw, 22px); }
+#qr { width: 72%; aspect-ratio: 1; border-radius: 14px; background: #fff; padding: 6px; box-sizing: border-box; }
+.url { font-size: clamp(12px, .95vw, 18px); color: #8a93b8; margin: .6em 0 1.2em; word-break: break-all; }
+
+#slots { list-style: none; padding: 0; margin: 0; display: grid; gap: .6vw; }
+#slots li {
+  display: flex; align-items: center; gap: .8vw; padding: .7vw 1vw; border-radius: 12px;
+  background: rgba(255, 255, 255, .04); font-size: clamp(14px, 1.2vw, 24px); text-align: left;
+}
+#slots li.empty { color: #4b5478; }
+#slots .dot { width: .9em; height: .9em; border-radius: 50%; flex: none; }
+#slots .name { flex: 1; font-weight: 700; }
+#slots .lag { font-variant-numeric: tabular-nums; font-size: .85em; }
+.good { color: #5dff8f; } .ok { color: #ffd23f; } .bad { color: #ff5d7a; }
+.hint { color: #8a93b8; font-size: clamp(13px, 1vw, 20px); margin: 1.2em 0 0; }
+.hint b { color: #e8ecff; }
+
+/* Results */
+#results {
+  left: 50%; top: 50%; transform: translate(-50%, -50%);
+  min-width: 36vw; padding: 3vw 4vw; text-align: center;
+}
+#winner { margin: 0 0 1em; font-size: clamp(28px, 3vw, 60px); }
+#board { width: 100%; border-collapse: collapse; font-size: clamp(16px, 1.5vw, 30px); }
+#board th { color: #8a93b8; font-weight: 500; font-size: .7em; text-transform: uppercase; letter-spacing: .1em; padding-bottom: .6em; }
+#board td { padding: .4em .6em; }
+#board td:first-child { text-align: left; font-weight: 700; }

@@ -1,0 +1,16 @@
+{
+  "name": "jetstorm",
+  "version": "0.1.0",
+  "description": "4-player jetpack party shooter for the TV, with phones as controllers",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js"
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "qrcode": "^1.5.4",
+    "ws": "^8.23.4"
+  },
+  "type": "module",
+  "private": true
+}

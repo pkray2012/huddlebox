@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b0f1a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Controller</title>
+<link rel="stylesheet" href="/controller/controller.css">
+</head>
+<body>
+  <!-- Join screen -->
+  <section id="join" class="screen">
+    <h1 id="title">Jetstorm</h1>
+    <p>Enter your name to join the game on the TV</p>
+    <form id="join-form">
+      <input id="name" maxlength="12" autocomplete="off" placeholder="Your name" required>
+      <button type="submit">Join</button>
+    </form>
+    <p id="join-error" class="error"></p>
+  </section>
+
+  <!-- Gamepad screen -->
+  <section id="pad" class="screen hidden">
+    <header id="hud">
+      <span id="me"><i id="swatch"></i><b id="me-name"></b></span>
+      <span class="bar"><i id="hp"></i></span>
+      <span class="bar fuel"><i id="fuel"></i></span>
+      <span id="weapon">Blaster</span>
+      <span id="score">0 kills</span>
+      <span id="ping">-- ms</span>
+    </header>
+
+    <div id="left-zone" class="zone"><div class="hint">MOVE<br>push up to fly</div></div>
+    <div id="right-zone" class="zone"><div class="hint">AIM<br>push far to fire</div></div>
+
+    <div id="buttons">
+      <button id="btn-swap" class="pad-btn">SWAP</button>
+      <button id="btn-nade" class="pad-btn">GRENADE<small id="nades">x2</small></button>
+    </div>
+
+    <div id="stick-l" class="stick hidden"><i></i></div>
+    <div id="stick-r" class="stick hidden"><i></i></div>
+
+    <div id="overlay" class="hidden">
+      <p id="overlay-text"></p>
+      <button id="btn-start">Start match</button>
+    </div>
+  </section>
+
+  <div id="rotate">Turn your phone sideways</div>
+
+  <script type="module" src="/controller/controller.js"></script>
+</body>
+</html>
