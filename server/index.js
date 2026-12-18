@@ -87,7 +87,9 @@ const send = (ws, msg) => { if (ws && ws.readyState === 1) ws.send(JSON.stringif
 function freeSlot(token) {
   const again = slots.findIndex((s) => s && s.token === token);
   if (again !== -1) return again;
-  return slots.findIndex((s) => s === null || s.ws === null);
+  // An empty slot first; only take a dropped player's slot when the room is otherwise full.
+  const empty = slots.indexOf(null);
+  return empty !== -1 ? empty : slots.findIndex((s) => s.ws === null);
 }
 
 wss.on('connection', (ws, req) => {
