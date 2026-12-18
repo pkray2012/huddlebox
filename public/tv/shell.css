@@ -49,9 +49,11 @@ html, body {
 #library { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
 #library h2 { margin: 0 0 2.4vh; font-size: 2vw; font-weight: 800; letter-spacing: .04em; }
 #cards {
-  display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.6vw;
-  max-height: 58vh; overflow: hidden; padding: 1vw; margin: -1vw;
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.4vw;
+  max-height: 56vh; overflow-y: auto; scrollbar-width: none;
+  padding: 1.2vw; margin: -1.2vw; /* room for the selected card's glow */
 }
+#cards::-webkit-scrollbar { display: none; }
 .card {
   position: relative; aspect-ratio: 16 / 10; border-radius: 1.2vw; overflow: hidden;
   background: #10152a; border: 2px solid rgba(255, 255, 255, .08);
@@ -61,7 +63,7 @@ html, body {
 .card .label {
   position: absolute; left: 0; right: 0; bottom: 0; padding: 2.2vw 1vw .8vw;
   background: linear-gradient(transparent, rgba(5, 7, 15, .92));
-  font-size: 1.3vw; font-weight: 800;
+  font-size: 1.15vw; font-weight: 800;
 }
 .card.sel { transform: scale(1.06); border-color: var(--c); box-shadow: 0 0 0 2px var(--c), 0 0 40px var(--c); }
 .card.disabled { opacity: .45; }
