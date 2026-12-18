@@ -1,0 +1,19 @@
+#drive { position: fixed; left: 0; top: 0; bottom: 0; width: 62%; border-right: 1px solid #ffffff0d; }
+#boost {
+  position: fixed; right: max(28px, env(safe-area-inset-right)); top: 50%; transform: translateY(-40%);
+  width: min(30vw, 58vh); aspect-ratio: 1; border-radius: 50%; padding: 0; overflow: hidden;
+  background: var(--panel); color: var(--me); border: 3px solid var(--me);
+  box-shadow: 0 0 40px color-mix(in srgb, var(--me) 45%, transparent);
+  font-size: 24px; letter-spacing: 3px;
+}
+#boost span { position: relative; z-index: 1; }
+#boost i { position: absolute; left: 0; right: 0; bottom: 0; height: 100%; background: color-mix(in srgb, var(--me) 28%, transparent); }
+#boost.cooling { border-color: var(--line); box-shadow: none; color: var(--muted); }
+#boost.down { background: var(--me); color: var(--bg); }
+#out {
+  position: fixed; inset: 0; z-index: 4; pointer-events: none;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  background: radial-gradient(circle, #ff4f6a22, transparent 70%); color: #ff8095;
+}
+#out b { font-size: 30px; letter-spacing: 3px; text-transform: uppercase; }
+#out span { color: var(--text); }
