@@ -2,7 +2,7 @@
 
 A games app for the living-room TV. Up to 8 players share one screen and use their phones as controllers: scan the QR code on the TV, type a name, and pick a game. No app on the phones, no gamepads, no computer. The TV app runs everything.
 
-Games plug in as folders (see [docs/GAMES.md](docs/GAMES.md)). The first game is **Jetstorm**, a neon jetpack shooter.
+Games plug in as folders (see [docs/GAMES.md](docs/GAMES.md)). There are 8 so far: **Jetstorm** (neon jetpack shooter) plus [seven more party games](#more-games): Bumper Brawl, Snakes & Ladders, Ludo, Chess, Tilt Rally, Holo Range and Sketch Clash.
 
 ## Install on an Android TV
 
@@ -48,6 +48,33 @@ The arena changes every match. Each has its own look and a twist. Don't like the
 | TV lobby | Phone controller |
 | --- | --- |
 | ![Lobby](docs/lobby.png) | ![Controller](docs/controller.png) |
+
+## More games
+
+All of them use the same neon look and phone-as-controller setup as Jetstorm. Classic board games keep their public-domain names; the others are original.
+
+| Game | Players | Phone | How it plays |
+| --- | --- | --- | --- |
+| **Bumper Brawl** | 2-8 | Thumb stick + Boost | Bumper pods on a shrinking neon disc. Ram everyone off; last pod standing takes the round, first to 3 rounds wins. Boosting pods hit 3x harder. |
+| **Snakes & Ladders** | 1-6 | Dice (tap or shake) | The classic race to 100. A 6 rolls again, three 6s end your turn, overshooting 100 bounces back. |
+| **Ludo** | 2-4 | Dice + token buttons | Classic rules: a 6 to leave the yard, captures send tokens home, ★ squares are safe, 6s, captures and getting home roll again, exact roll to finish. |
+| **Chess** | 2 (others watch) | Your own board | Full rules (castling, en passant, promotion, mate, stalemate, draws). Tap a piece to see its legal moves. 10-minute clocks; winner stays on against the next challenger. |
+| **Tilt Rally** | 1-8 | Tilt to steer, Brake, Boost | Top-down racing on three neon tracks that rotate each race. 5 laps, boost pads, a 15-second finish window after the winner. Touch steering if the phone has no motion sensor. |
+| **Holo Range** | 1-8 | Point the phone + Fire | A 75-second shooting gallery over a neon skyline: holo discs, drones, jets and gold orbs, with combos up to x4. Shooting a red decoy costs points. Aim with the gyroscope like an air mouse, or drag on the pad. |
+| **Sketch Clash** | 2-8 | Drawing pad / guess box | One player draws a secret word on their phone, it appears live on the TV, everyone else types guesses. Hints reveal letters as time runs out; faster guesses score more and the artist scores for each right guess. |
+
+| | |
+| --- | --- |
+| ![Bumper Brawl](docs/games/bumper.png) | ![Snakes & Ladders](docs/games/ladders.png) |
+| ![Ludo](docs/games/ludo.png) | ![Chess](docs/games/chess.png) |
+| ![Tilt Rally](docs/games/rally.png) | ![Holo Range](docs/games/range.png) |
+| ![Sketch Clash](docs/games/sketch.png) | |
+
+Every game has the same flow: a lobby card on the TV, **Start** on any phone (or OK on the remote), a results screen with **Play again**, and **‹ Games** for the host to go back to the menu. Rules that matter for board games (dice, moves, guesses) are decided on the TV, so phones can't cheat. Players who join mid-game watch or wait for the next round; players who leave are handled without stalling the game (board games auto-play a turn after 20 seconds).
+
+Rules tests (chess move generator, Ludo, Snakes & Ladders, Sketch Clash guesses, race and bumper physics): `npm test`.
+
+Handy options (add to the game's TV URL when testing on a computer): `?low` renders at 720p; Chess takes `?clock=300` for 5-minute clocks; Tilt Rally takes `?track=sunset` to start on a given track.
 
 ## Run it on a computer (development)
 
@@ -106,10 +133,13 @@ public/controller/           Phone hub: join, games menu, runs a game's controll
 public/sdk/tv.js, phone.js   What games use to talk to players
 public/games/index.json      Games in menu order
 public/games/jetpack/        Jetstorm (game.json, tv.html, phone.html, game code)
+public/games/kit/            Shared helpers for the other games (neon canvas, sounds, lobby/results, phone shell, dice)
+public/games/<id>/           bumper, ladders, ludo, chess, rally, range, sketch
 server/index.js              Node server for development
 android/server/              Kotlin server used by the TV app (also runs on a computer)
 android/app/                 Android TV app: WebView + server, remote handling, banner
 docs/GAMES.md                How to add a game
+test/                        Rules tests for the games (npm test)
 ```
 
 ### Build the TV app yourself
@@ -130,7 +160,8 @@ Weapon stats, jetpack strength, fuel and match length are constants at the top o
 - [ ] Original character art
 - [x] Games hub: menu on TV and phones, host picks, games plug in as folders
 - [x] Android TV app (WebView with the server built in, no laptop needed)
-- [ ] More games
+- [x] More games: Bumper Brawl, Snakes & Ladders, Ludo, Chess, Tilt Rally, Holo Range, Sketch Clash
+- [ ] Play-test the new games on real phones (tilt and gyro aim directions especially)
 - [ ] Final app name and Play Store package id
 - [ ] Google Play release
 - [ ] Samsung and LG TVs (needs a small cloud relay)
