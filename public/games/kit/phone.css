@@ -78,7 +78,7 @@ button:disabled { opacity: .35; }
   background: linear-gradient(145deg, #1c2440, #0f1426); border: 2px solid var(--line);
   transition: transform .2s, border-color .2s, box-shadow .2s;
 }
-.kit-dice .face i { border-radius: 50%; }
+.kit-dice .face i { border-radius: 50%; margin: 14%; }
 .kit-dice .face i.on { background: var(--text); box-shadow: 0 0 10px #ffffff88; }
 .kit-dice.ready .face { border-color: var(--me); box-shadow: 0 0 34px color-mix(in srgb, var(--me) 55%, transparent); animation: kit-bob 1.2s ease-in-out infinite; }
 .kit-dice.ready .face i.on { background: var(--me); box-shadow: 0 0 12px var(--me); }
