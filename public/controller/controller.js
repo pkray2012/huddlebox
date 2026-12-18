@@ -95,6 +95,7 @@ const BUFF = {
   speed: { label: 'SPEED', color: '#f2f5ff' },
   power: { label: '2x DMG', color: '#ff4f4f' },
   fuel: { label: 'FUEL', color: '#ffb547' },
+  shield: { label: 'SHIELD', color: '#4f8bff' },
 };
 
 let noticeTimer = 0;

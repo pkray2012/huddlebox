@@ -3,6 +3,7 @@
 // blending instead of canvas shadowBlur, which is slow on TV hardware.
 
 import { WORLD } from './map.js';
+import { PICKUP_LIFETIME } from './game.js';
 
 const MAX_PARTICLES = 500;
 
@@ -57,6 +58,9 @@ export class Renderer {
         break;
       case 'spawn':
         this.rings.push({ x: e.x, y: e.y, r: 60, max: 4, life: 0.4, t: 0, color: players.get(e.slot)?.color || '#fff' });
+        break;
+      case 'pickup-expired':
+        this.#burst(e.x, e.y, PICKUP_STYLE[e.kind]?.color || '#fff', 10, 160, 0.35);
         break;
       case 'pickup':
         this.#burst(e.x, e.y, PICKUP_STYLE[e.kind]?.color || '#fff', 16, 280, 0.45);
@@ -264,6 +268,7 @@ export class Renderer {
     if (p.armor > 0) {
       ctx.strokeStyle = PICKUP_STYLE.shield.color;
       ctx.globalAlpha = 0.35 + 0.5 * (p.armor / 50);
+      if (p.buffs.shield < 2.5 && Math.floor(time * 10) % 2 === 0) ctx.globalAlpha = 0.15; // about to break
       ctx.lineWidth = 3;
       ctx.beginPath(); ctx.arc(cx, cy, 44 + Math.sin(time * 6) * 2, 0, Math.PI * 2); ctx.stroke();
     }
@@ -312,7 +317,11 @@ export class Renderer {
     for (const k of game.pickups) {
       const { color } = PICKUP_STYLE[k.kind];
       const bob = Math.sin((game.time - k.born) * 3) * 5;
-      const pop = Math.min(1, (game.time - k.born) * 4); // grows in when it appears
+      const age = game.time - k.born;
+      const left = PICKUP_LIFETIME - age;
+      const pop = Math.min(1, age * 4, left * 3); // grows in when it appears, shrinks away at the end
+      // Blink faster and faster in the last 4 seconds so players know to hurry.
+      if (left < 4 && Math.floor(age * (left < 1.5 ? 12 : 6)) % 2 === 0) ctx.globalAlpha = 0.35;
       ctx.drawImage(this.#glow(color, 48), k.x - 48, k.y - 48 + bob);
       ctx.save();
       ctx.translate(k.x, k.y + bob);
@@ -320,7 +329,11 @@ export class Renderer {
       ctx.strokeStyle = color; ctx.lineWidth = 2.5; ctx.fillStyle = '#0e1426';
       ctx.beginPath(); ctx.arc(0, 0, 24, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       drawIcon(ctx, k.kind, color);
+      // Ring that empties as the pickup's time runs out.
+      ctx.strokeStyle = color; ctx.lineWidth = 3; ctx.globalAlpha *= 0.8;
+      ctx.beginPath(); ctx.arc(0, 0, 30, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0, left / PICKUP_LIFETIME)); ctx.stroke();
       ctx.restore();
+      ctx.globalAlpha = 1;
     }
   }
 

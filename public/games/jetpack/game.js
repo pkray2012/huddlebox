@@ -24,6 +24,8 @@ const PICKUP_EVERY = 7;
 const MAX_PICKUPS = 4;
 const BUFF_TIME = 8;          // seconds a power-up lasts
 const SHIELD_POINTS = 50;
+const SHIELD_TIME = 10;       // a shield breaks after this long even if it isn't hit
+export const PICKUP_LIFETIME = 12; // seconds a pickup waits on the map before vanishing
 
 /** Pickup kinds and how often each one appears (higher = more often). */
 export const PICKUPS = {
@@ -93,7 +95,7 @@ export class JetpackGame {
       x: 0, y: 0, vx: 0, vy: 0, w: PLAYER_W, h: PLAYER_H,
       hp: MAX_HP, fuel: 1, alive: false, respawnIn: 0.3, shield: 0,
       onGround: false, jetting: 0, facing: 1, aim: 0,
-      armor: 0, buffs: { speed: 0, power: 0, fuel: 0 },
+      armor: 0, buffs: { speed: 0, power: 0, fuel: 0, shield: 0 },
       deathX: 0, deathY: 0, killedBy: null, lastActive: this.time,
       weapons: ['blaster'], current: 0, ammo: { blaster: Infinity }, cooldown: 0,
       nades: START_NADES, kills: 0, deaths: 0,
@@ -160,7 +162,7 @@ export class JetpackGame {
       x: best.x - PLAYER_W / 2, y: best.y - PLAYER_H, vx: 0, vy: 0,
       hp: MAX_HP, fuel: 1, alive: true, shield: SPAWN_SHIELD,
       weapons: ['blaster'], current: 0, ammo: { blaster: Infinity }, nades: START_NADES, cooldown: 0.3,
-      armor: 0, buffs: { speed: 0, power: 0, fuel: 0 },
+      armor: 0, buffs: { speed: 0, power: 0, fuel: 0, shield: 0 },
     });
     this.onEvent({ type: 'spawn', slot: p.slot, x: p.x + PLAYER_W / 2, y: p.y + PLAYER_H / 2 });
   }
@@ -177,6 +179,7 @@ export class JetpackGame {
     p.shield = Math.max(0, p.shield - dt);
     p.cooldown -= dt;
     for (const k in p.buffs) p.buffs[k] = Math.max(0, p.buffs[k] - dt);
+    if (p.buffs.shield <= 0) p.armor = 0; // shield wears off
     const fast = p.buffs.speed > 0 ? 1.5 : 1;
 
     // Horizontal movement.
@@ -292,6 +295,7 @@ export class JetpackGame {
     // Shield points soak up damage first.
     const soaked = Math.min(victim.armor, amount);
     victim.armor -= soaked;
+    if (victim.armor <= 0) victim.buffs.shield = 0;
     victim.hp -= amount - soaked;
     this.onEvent({ type: 'hit', slot: victim.slot, by: attackerSlot, amount, big: amount >= 40, x: victim.x + victim.w / 2, y: victim.y + victim.h / 2 });
     if (victim.hp > 0) return;
@@ -393,6 +397,11 @@ export class JetpackGame {
     }
     for (let i = this.pickups.length - 1; i >= 0; i--) {
       const k = this.pickups[i];
+      if (this.time - k.born > PICKUP_LIFETIME) { // nobody took it in time
+        this.pickups.splice(i, 1);
+        this.onEvent({ type: 'pickup-expired', x: k.x, y: k.y, kind: k.kind });
+        continue;
+      }
       for (const p of this.players.values()) {
         if (!p.alive || !overlaps(p, { x: k.x - 22, y: k.y - 22, w: 44, h: 44 })) continue;
         if (this.#collect(p, k.kind)) {
@@ -411,8 +420,9 @@ export class JetpackGame {
       return true;
     }
     if (kind === 'shield') {
-      if (p.armor >= SHIELD_POINTS) return false;
+      if (p.armor >= SHIELD_POINTS && p.buffs.shield > SHIELD_TIME - 2) return false;
       p.armor = SHIELD_POINTS;
+      p.buffs.shield = SHIELD_TIME;
       return true;
     }
     if (kind === 'speed' || kind === 'power' || kind === 'fuel') {
