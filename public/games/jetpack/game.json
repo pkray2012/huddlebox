@@ -1,0 +1,12 @@
+{
+  "id": "jetpack",
+  "title": "Jetstorm",
+  "tagline": "Neon jetpack battles. First to 10 takeouts wins.",
+  "minPlayers": 1,
+  "maxPlayers": 8,
+  "color": "#39f0ff",
+  "card": "card.svg",
+  "tv": "tv.html",
+  "phone": "phone.html",
+  "orientation": "landscape"
+}

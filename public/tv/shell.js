@@ -1,0 +1,361 @@
+// TV hub: the screen the app opens on.
+//
+// It owns the connection to the local server and the room: who is playing,
+// their colors, who the host is, and each phone's lag. It shows the games menu,
+// and runs the chosen game in an iframe. Players stay joined between games.
+//
+// Messages on the wire (all JSON with a type `t`):
+//   phone -> TV:  ping, lag, pick {id}, menu, g {m}   (g wraps a game's own message)
+//   TV -> phone:  pong, you, lobby, sel, launch, g {m}
+
+import { APP_NAME } from '/config.js';
+
+const $ = (id) => document.getElementById(id);
+const COLORS = ['#39f0ff', '#ff4fd8', '#ffd23f', '#7dff6a', '#ff8a3d', '#a77bff', '#ff4f6a', '#f2f5ff'];
+const COLUMNS = 3; // cards per row in the menu
+const LOST_GRACE = 30000; // ms a dropped phone has to come back before its slot is freed
+
+document.title = APP_NAME;
+$('app-name').textContent = APP_NAME;
+
+/** slot -> { slot, name, color, lag, connected, order } */
+const players = new Map();
+let maxPlayers = 8;
+let joinCount = 0;
+let hostSlot = -1;
+
+/** Game manifests from /games/<id>/game.json, in menu order. */
+let games = [];
+let selected = 0;
+/** The game that is running, or null in the menu. */
+let current = null;
+let frameReady = false;
+let joinUrl = '';
+
+// ---- Server connection --------------------------------------------------------
+
+let ws = null;
+
+function connect() {
+  ws = new WebSocket(`ws://${location.host}/?role=tv`);
+  ws.onmessage = (e) => {
+    let msg;
+    try { msg = JSON.parse(e.data); } catch { return; }
+    handle(msg);
+  };
+  ws.onclose = (e) => {
+    if (e.code === 4000) { showNotice('The hub was opened on another screen'); return; }
+    setTimeout(connect, 1000);
+  };
+}
+
+function wire(msg) { if (ws?.readyState === 1) ws.send(JSON.stringify(msg)); }
+const toPhone = (slot, msg) => wire({ ...msg, to: slot });
+const toAll = (msg) => wire(msg);
+
+function handle(msg) {
+  const { slot } = msg;
+  switch (msg.t) {
+    case 'config':
+      maxPlayers = msg.maxPlayers;
+      renderPlayers();
+      return;
+    case 'join': return onJoin(slot, msg.name);
+    case 'leave': return onLeave(slot, msg.reason);
+  }
+  if (!players.has(slot)) return;
+  switch (msg.t) {
+    case 'ping': toPhone(slot, { t: 'pong', id: msg.id }); break;
+    case 'lag': {
+      const p = players.get(slot);
+      p.lag = Number(msg.ms) || 0;
+      toGame({ hub: 'lag', slot, ms: p.lag });
+      renderPlayers();
+      break;
+    }
+    case 'pick': if (slot === hostSlot && !current) launch(msg.id); break;
+    case 'menu': if (slot === hostSlot && current) toMenu(); break;
+    case 'g': if (msg.m && typeof msg.m === 'object') toGame({ hub: 'msg', slot, msg: msg.m }); break;
+  }
+}
+
+function onJoin(slot, name) {
+  const again = players.get(slot);
+  const p = again || { slot, color: COLORS[slot % COLORS.length], lag: null, order: joinCount++ };
+  p.name = name;
+  p.connected = true;
+  p.lostAt = 0;
+  players.set(slot, p);
+  updateHost();
+  sendYou(p);
+  if (current) toPhone(slot, launchMsg(current));
+  else toPhone(slot, lobbyMsg());
+  toGame({ hub: 'join', player: publicPlayer(p) });
+  if (!current) toast(again ? `${p.name} is back` : `${p.name} joined`, p.color);
+  renderPlayers();
+}
+
+function onLeave(slot, reason) {
+  const p = players.get(slot);
+  if (!p) return;
+  if (reason === 'lost') {
+    // Phone dropped (screen locked, Wi-Fi blip). The game decides how long to wait.
+    p.connected = false;
+    p.lostAt = performance.now();
+    toGame({ hub: 'lost', slot });
+  } else {
+    players.delete(slot);
+    toGame({ hub: 'leave', slot, reason });
+    updateHost();
+    if (!current) toast(`${p.name} left`, p.color);
+  }
+  renderPlayers();
+}
+
+const publicPlayer = (p) => ({ slot: p.slot, name: p.name, color: p.color, lag: p.lag });
+
+function sendYou(p) {
+  toPhone(p.slot, { t: 'you', slot: p.slot, name: p.name, color: p.color, host: p.slot === hostSlot, app: APP_NAME });
+}
+
+/** The host is whoever joined first and is still here. They pick games from their phone. */
+function updateHost() {
+  let next = -1, best = Infinity;
+  for (const p of players.values()) if (p.order < best) { best = p.order; next = p.slot; }
+  if (next === hostSlot) return;
+  const old = players.get(hostSlot);
+  hostSlot = next;
+  if (old) sendYou(old);
+  const now = players.get(hostSlot);
+  if (now) sendYou(now);
+  renderMenuHint();
+}
+
+// ---- Games library --------------------------------------------------------------
+
+async function loadGames() {
+  const ids = await fetch('/games/index.json').then((r) => r.json());
+  const list = await Promise.all(ids.map(async (id) => {
+    try {
+      const m = await fetch(`/games/${id}/game.json`).then((r) => r.json());
+      return { minPlayers: 1, maxPlayers: 8, color: '#39f0ff', tv: 'tv.html', phone: 'phone.html', ...m, id };
+    } catch { return null; } // a broken game folder shouldn't take the menu down
+  }));
+  games = list.filter(Boolean);
+  renderCards();
+  toAll(lobbyMsg());
+}
+
+const gameById = (id) => games.find((g) => g.id === id);
+
+function lobbyMsg() {
+  return {
+    t: 'lobby',
+    selected: games[selected]?.id,
+    games: games.map((g) => ({
+      id: g.id, title: g.title, tagline: g.tagline, color: g.color,
+      minPlayers: g.minPlayers, maxPlayers: g.maxPlayers,
+      card: g.card ? `/games/${g.id}/${g.card}` : null,
+    })),
+  };
+}
+
+function launchMsg(game) {
+  return { t: 'launch', id: game.id, url: `/games/${game.id}/${game.phone}`, orientation: game.orientation || 'any' };
+}
+
+function canStart(g) { return players.size >= g.minPlayers; }
+
+function launch(id) {
+  const g = gameById(id);
+  if (!g || current) return;
+  if (!canStart(g)) {
+    showNotice(`${g.title} needs ${g.minPlayers}+ players. Scan the QR code to join.`, 3000);
+    return;
+  }
+  current = g;
+  frameReady = false;
+  const frame = $('game');
+  frame.src = `/games/${g.id}/${g.tv}`;
+  frame.classList.remove('hidden');
+  $('menu').classList.add('hidden');
+  hideNotice();
+  toAll(launchMsg(g));
+}
+
+function toMenu() {
+  if (!current) return;
+  current = null;
+  frameReady = false;
+  const frame = $('game');
+  frame.classList.add('hidden');
+  frame.src = 'about:blank';
+  $('menu').classList.remove('hidden');
+  hideNotice();
+  renderCards();
+  renderPlayers();
+  toAll(lobbyMsg());
+  window.focus();
+}
+
+function toGame(data) {
+  if (!current || !frameReady) return;
+  $('game').contentWindow?.postMessage(data, location.origin);
+}
+
+// Messages from the running game (see /sdk/tv.js).
+addEventListener('message', (e) => {
+  const frame = $('game');
+  if (!current || e.source !== frame.contentWindow || !e.data || typeof e.data.hub !== 'string') return;
+  const d = e.data;
+  switch (d.hub) {
+    case 'ready':
+      frameReady = true;
+      frame.contentWindow.postMessage({
+        hub: 'init', maxPlayers, joinUrl,
+        players: [...players.values()].filter((p) => p.connected).map(publicPlayer),
+      }, location.origin);
+      frame.focus();
+      frame.contentWindow.focus();
+      break;
+    case 'send': {
+      if (!d.msg || typeof d.msg !== 'object') return;
+      const out = { t: 'g', m: d.msg };
+      if (typeof d.to === 'number') toPhone(d.to, out); else toAll(out);
+      break;
+    }
+    case 'kick': kick(d.slot, d.reason); break;
+    case 'menu': toMenu(); break;
+    case 'back': back(); break;
+  }
+});
+
+function kick(slot, reason) {
+  if (!players.has(slot)) return;
+  wire({ t: 'kick', slot, reason });
+  players.delete(slot);
+  updateHost();
+  renderPlayers();
+}
+
+// Free the slot of a phone that dropped and didn't come back.
+setInterval(() => {
+  for (const p of [...players.values()]) {
+    if (!p.connected && performance.now() - p.lostAt > LOST_GRACE) {
+      toGame({ hub: 'leave', slot: p.slot, reason: 'timeout' });
+      if (!current) toast(`${p.name} was disconnected`, p.color);
+      kick(p.slot, 'timeout');
+    }
+  }
+}, 1000);
+
+// ---- TV remote --------------------------------------------------------------------
+
+let backArmed = 0;
+
+/**
+ * Back on the remote. In a game: press twice to return to the menu.
+ * Returns false in the menu, so the Android app can close.
+ */
+function back() {
+  if (!current) return false;
+  if (performance.now() - backArmed < 3000) { toMenu(); return true; }
+  backArmed = performance.now();
+  showNotice('Press Back again for the games menu', 3000);
+  return true;
+}
+window.hubBack = back; // called by the Android app
+
+addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' || e.key === 'GoBack' || e.key === 'BrowserBack') { e.preventDefault(); back(); return; }
+  if (current || !games.length) return;
+  const n = games.length;
+  let next = selected;
+  if (e.key === 'ArrowRight') next = Math.min(n - 1, selected + 1);
+  else if (e.key === 'ArrowLeft') next = Math.max(0, selected - 1);
+  else if (e.key === 'ArrowDown') next = Math.min(n - 1, selected + COLUMNS);
+  else if (e.key === 'ArrowUp') next = Math.max(0, selected - COLUMNS);
+  else if (e.key === 'Enter' || e.key === ' ' || e.keyCode === 23) { e.preventDefault(); launch(games[selected].id); return; }
+  else return;
+  e.preventDefault();
+  if (next !== selected) select(next);
+});
+
+function select(i) {
+  selected = i;
+  renderCards();
+  toAll({ t: 'sel', id: games[selected].id });
+}
+
+// ---- Rendering --------------------------------------------------------------------
+
+function renderCards() {
+  const html = games.map((g, i) => {
+    const cls = ['card', i === selected ? 'sel' : '', canStart(g) ? '' : 'disabled'].join(' ');
+    const art = g.card ? `<img src="/games/${g.id}/${encodeURI(g.card)}" alt="">` : '';
+    return `<div class="${cls}" style="--c:${g.color}" role="option">${art}<div class="label">${escapeHtml(g.title)}</div></div>`;
+  });
+  // Fill the first row so a short library doesn't look empty.
+  for (let i = games.length; i < COLUMNS; i++) html.push('<div class="card soon">More games coming soon</div>');
+  $('cards').innerHTML = html.join('');
+
+  const g = games[selected];
+  if (!g) return;
+  $('d-title').textContent = g.title;
+  $('d-title').style.color = g.color;
+  $('d-tagline').textContent = g.tagline || '';
+  const range = g.minPlayers === g.maxPlayers ? `${g.maxPlayers}` : `${g.minPlayers}-${g.maxPlayers}`;
+  $('d-meta').innerHTML = `${range} players` + (canStart(g) ? '' : ` · <span class="warn">needs ${g.minPlayers - players.size} more to start</span>`);
+  renderMenuHint();
+}
+
+function renderMenuHint() {
+  const host = players.get(hostSlot);
+  $('menu-hint').innerHTML = host
+    ? `Press <b>OK</b> to play, or <b style="color:${host.color}">${escapeHtml(host.name)}</b> picks on their phone`
+    : 'Scan the QR code to join, then press <b>OK</b> to play';
+}
+
+const CROWN = '<svg class="host" viewBox="0 0 24 24" fill="currentColor"><path d="M3 7l4.5 4L12 4l4.5 7L21 7l-2 12H5z"/></svg>';
+
+function renderPlayers() {
+  const items = [];
+  for (let slot = 0; slot < maxPlayers; slot++) {
+    const p = players.get(slot);
+    if (!p) { items.push('<li class="empty"><span class="dot" style="background:#262d48"></span><span class="name">Open slot</span></li>'); continue; }
+    const lag = p.lag == null ? '' : `<span class="lag ${p.lag < 60 ? 'good' : p.lag < 120 ? 'ok' : 'bad'}">${p.lag} ms</span>`;
+    items.push(`<li class="${p.connected ? '' : 'lost'}"><span class="dot" style="background:${p.color};box-shadow:0 0 12px ${p.color}"></span><span class="name" style="color:${p.color}">${escapeHtml(p.name)}</span>${slot === hostSlot ? CROWN : ''}${lag}</li>`);
+  }
+  $('players').innerHTML = items.join('');
+  if (!current) renderCards();
+}
+
+let noticeTimer = 0;
+function showNotice(text, ms = 0) {
+  $('notice').textContent = text;
+  $('notice').classList.remove('hidden');
+  clearTimeout(noticeTimer);
+  if (ms) noticeTimer = setTimeout(hideNotice, ms);
+}
+function hideNotice() { $('notice').classList.add('hidden'); }
+
+function toast(text, color = '#e8ecff') {
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.innerHTML = `<i style="background:${color};box-shadow:0 0 10px ${color}"></i>${escapeHtml(text)}`;
+  $('toasts').prepend(el);
+  while ($('toasts').children.length > 4) $('toasts').lastChild.remove();
+  setTimeout(() => el.classList.add('out'), 3500);
+  setTimeout(() => el.remove(), 4000);
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+// ---- Start ------------------------------------------------------------------------
+
+fetch('/join.json').then((r) => r.json()).then((j) => { joinUrl = j.url; $('join-url').textContent = j.url; });
+renderPlayers();
+loadGames().catch(() => showNotice('Could not load the games list'));
+connect();

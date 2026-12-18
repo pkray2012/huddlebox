@@ -73,7 +73,7 @@ const server = http.createServer(async (req, res) => {
 });
 
 // ---- Rooms -------------------------------------------------------------
-// One room per server: one TV and up to 4 phones.
+// One room per server: one TV and up to 8 phones.
 
 const wss = new WebSocketServer({ server, perMessageDeflate: false });
 
@@ -161,7 +161,7 @@ wss.on('connection', (ws, req) => {
 });
 
 server.listen(PORT, () => {
-  console.log('\n  Jetpack party server running\n');
+  console.log('\n  Party Hub server running\n');
   console.log(`  TV screen:   http://${HOST}:${PORT}/`);
   console.log(`  Phones join: ${JOIN_URL}\n`);
   console.log('  Open the TV screen on the big display, then scan the QR code with phones.\n');

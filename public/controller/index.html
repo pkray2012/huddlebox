@@ -7,18 +7,18 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Jetstorm">
+<meta name="apple-mobile-web-app-title" content="Party Hub">
 <link rel="manifest" href="/controller/manifest.json">
 <link rel="apple-touch-icon" href="/controller/icon.svg">
 <link rel="icon" href="/controller/icon.svg">
-<title>Controller</title>
+<title>Party Hub</title>
 <link rel="stylesheet" href="/controller/controller.css">
 </head>
 <body>
-  <!-- Join screen -->
+  <!-- Join: pick a name -->
   <section id="join" class="screen">
-    <h1 id="title">Jetstorm</h1>
-    <p>Enter your name to join the game on the TV</p>
+    <h1 class="app-name">Party Hub</h1>
+    <p>Enter your name to join the TV</p>
     <form id="join-form">
       <input id="name" maxlength="12" autocomplete="off" placeholder="Your name" required>
       <button type="submit">Join</button>
@@ -26,72 +26,25 @@
     <p id="join-error" class="error"></p>
     <p id="ios-tip" class="tip hidden">
       <b>Full screen on iPhone:</b> tap <span class="share">Share</span> then <b>Add to Home Screen</b>,
-      and open Jetstorm from your home screen.
+      and open it from your home screen.
     </p>
   </section>
 
-  <!-- Gamepad screen -->
-  <section id="pad" class="screen hidden">
-    <header id="hud">
-      <button id="btn-exit" aria-label="Exit game">✕</button>
+  <!-- Games menu, mirrored from the TV -->
+  <section id="menu" class="screen hidden">
+    <header>
+      <button id="btn-leave" class="icon" aria-label="Leave">✕</button>
       <span id="me"><i id="swatch"></i><b id="me-name"></b></span>
-      <span id="score"></span>
       <span id="ping">-- ms</span>
     </header>
-
-    <!-- Your status: health, shield, fuel -->
-    <div id="stats">
-      <div class="meter" id="m-hp"><span class="ic" data-icon="health"></span><span class="bar"><i></i></span><b>100</b></div>
-      <div class="meter hidden" id="m-shield"><span class="ic" data-icon="shield"></span><span class="bar"><i></i></span><b></b></div>
-      <div class="meter" id="m-fuel"><span class="ic" data-icon="fuel"></span><span class="bar"><i></i></span><b></b></div>
-    </div>
-
-    <!-- Active power-ups with countdowns -->
-    <div id="powers"></div>
-
-    <!-- Gun in hand -->
-    <div id="gun">
-      <span class="ic" id="gun-icon" data-icon="blaster"></span>
-      <div><b id="gun-name">Blaster</b><small id="gun-info">Default gun · unlimited</small></div>
-      <span class="bar"><i id="gun-time"></i></span>
-    </div>
-
-    <div id="left-zone" class="zone"><div class="hint">MOVE<br>push up to fly</div></div>
-    <div id="right-zone" class="zone"><div class="hint">AIM<br>push far to fire</div></div>
-
-    <div id="buttons">
-      <button id="btn-swap" class="pad-btn">
-        <svg viewBox="0 0 24 24"><path d="M4 8h13l-3-3M20 16H7l3 3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        SWAP
-      </button>
-      <button id="btn-nade" class="pad-btn">
-        <svg viewBox="0 0 24 24"><circle cx="12" cy="14" r="7" fill="currentColor"/><rect x="10" y="3" width="5" height="4" fill="currentColor"/><circle cx="7.5" cy="5" r="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
-        GRENADE <small id="nades">x2</small>
-      </button>
-    </div>
-
-    <div id="stick-l" class="stick hidden"><i></i></div>
-    <div id="stick-r" class="stick hidden"><i></i></div>
-
-    <div id="notice" class="hidden"></div>
-    <div id="dead" class="hidden"><b>Taken out</b><span id="dead-by"></span><span id="dead-timer"></span></div>
-
-    <div id="confirm-exit" class="hidden">
-      <p>Leave the game?</p>
-      <div><button id="exit-no" class="ghost">Keep playing</button><button id="exit-yes" class="danger">Leave</button></div>
-    </div>
-
-    <div id="overlay" class="hidden">
-      <p id="overlay-text"></p>
-      <p id="arena-line" class="arena-line hidden">Arena: <b id="arena-name"></b></p>
-      <div class="overlay-buttons">
-        <button id="btn-skip" class="ghost hidden">Skip arena ›</button>
-        <button id="btn-start">Start match</button>
-      </div>
-    </div>
+    <p id="menu-status"></p>
+    <div id="games"></div>
   </section>
 
-  <div id="rotate">Turn your phone sideways</div>
+  <!-- The running game's controller -->
+  <iframe id="game" class="hidden" title="Controller" allow="fullscreen"></iframe>
+
+  <div id="connecting" class="hidden"><p>Reconnecting...</p></div>
 
   <script type="module" src="/controller/controller.js"></script>
 </body>
