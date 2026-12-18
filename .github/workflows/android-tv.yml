@@ -73,7 +73,8 @@ jobs:
           api-level: 34
           target: android-tv
           arch: x86
-          cores: 4
+          profile: tv_1080p
+          cores: 2
           ram-size: 2048M
           disk-size: 3000M
           disable-animations: true
