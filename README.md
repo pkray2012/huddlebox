@@ -18,7 +18,7 @@ A party jetpack shooter for up to 8 players for the living-room TV. Everyone pla
 
 ## Arenas
 
-The arena changes every match. Each has its own look and a twist:
+The arena changes every match. Each has its own look and a twist. Don't like the next one? Press **Skip arena** on any phone (in the lobby or on the results screen), or → on the TV remote, to move to the following arena:
 
 | Arena | Twist |
 | --- | --- |

@@ -69,6 +69,11 @@ function handle(msg) {
     case 'status':
       renderStatus(msg);
       break;
+    case 'arena':
+      $('arena-name').textContent = msg.name;
+      $('arena-name').style.color = msg.color;
+      if (overlayVisible && !$('btn-start').classList.contains('hidden')) $('arena-line').classList.remove('hidden');
+      break;
     case 'hit':
       navigator.vibrate?.(msg.big ? 120 : 35);
       break;
@@ -216,12 +221,16 @@ function showOverlay(html, withButton, label) {
   overlayVisible = true;
   $('overlay-text').innerHTML = html;
   $('btn-start').classList.toggle('hidden', !withButton);
+  // Between matches anyone can skip the upcoming arena.
+  $('btn-skip').classList.toggle('hidden', !withButton);
+  $('arena-line').classList.toggle('hidden', !withButton || !$('arena-name').textContent);
   if (label) $('btn-start').textContent = label;
   $('overlay').classList.remove('hidden');
 }
 function hideOverlay() { overlayVisible = false; $('overlay').classList.add('hidden'); }
 
 $('btn-start').addEventListener('click', () => send({ t: 'start' }));
+$('btn-skip').addEventListener('click', () => send({ t: 'skip' }));
 // In the lobby, let players close the overlay to move around and warm up.
 $('overlay').addEventListener('click', (e) => {
   if (e.target === $('overlay') && joined && ws?.readyState === 1) hideOverlay();

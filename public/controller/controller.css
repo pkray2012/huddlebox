@@ -166,3 +166,6 @@ button.danger { background: #ff4f6a; color: #fff; }
 @media (orientation: portrait) {
   body.playing #rotate { display: flex; }
 }
+
+.overlay-buttons { display: flex; gap: 12px; }
+.arena-line { font-size: 16px !important; color: var(--muted); }

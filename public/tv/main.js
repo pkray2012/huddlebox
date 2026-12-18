@@ -99,11 +99,29 @@ function endMatch(reason = '') {
   game.scoring = false;
   const upcoming = MAPS[nextMap];
   $('next-arena').innerHTML = `Next arena: <b style="color:${upcoming.theme.edge}">${upcoming.name}</b>`;
+  announceArena();
   setPhase('end', { text });
   playEvent({ type: 'countdown', go: true });
 
   // Nobody left to press Rematch: go back to the lobby so new players can scan in.
   if (game.players.size === 0) setTimeout(() => { if (phase === 'end' && game.players.size === 0) backToLobby(); }, 12000);
+}
+
+/** Move on to the following arena before the next match starts. */
+function skipArena(by) {
+  if (phase !== 'lobby' && phase !== 'end') return;
+  nextMap = (nextMap + 1) % MAPS.length;
+  const m = MAPS[nextMap];
+  if (phase === 'lobby') game.setMap(m); // in the lobby, warm up on it right away
+  $('next-arena').innerHTML = `Next arena: <b style="color:${m.theme.edge}">${m.name}</b>`;
+  renderSlots();
+  announceArena();
+  toast(by ? `${by} skipped to ${m.name}` : `Next arena: ${m.name}`, m.theme.edge);
+}
+
+function announceArena() {
+  const m = MAPS[nextMap];
+  hub.broadcast({ t: 'arena', name: m.name, color: m.theme.edge });
 }
 
 function backToLobby() {
@@ -128,6 +146,8 @@ function onJoin(p, again) {
   if (existing) { existing.name = p.name; existing.connected = true; existing.lostAt = null; existing.lastActive = game.time; }
   else { game.addPlayer(p.slot, p.name, p.color); departed.delete(p.slot); }
   toast(again ? `${p.name} is back` : `${p.name} joined`, p.color);
+  const m = MAPS[nextMap];
+  hub.send(p.slot, { t: 'arena', name: m.name, color: m.theme.edge });
   hub.send(p.slot, { t: 'phase', phase: phase === 'countdown' ? 'play' : phase, text: $('winner').textContent });
   renderSlots();
 }
@@ -163,12 +183,14 @@ hub.on('input', (slot, input) => {
   game.setInput(slot, input);
 });
 hub.on('start', () => startCountdown());
+hub.on('skip', (slot) => skipArena(game.players.get(slot)?.name));
 hub.connect();
 
 // TV remote: OK / Enter starts or restarts. Any key also enables sound.
 addEventListener('keydown', (e) => {
   unlockAudio();
   if (e.key === 'Enter' || e.key === ' ') startCountdown();
+  if (e.key === 'ArrowRight') skipArena(); // remote: right = next arena
 });
 addEventListener('pointerdown', unlockAudio);
 
@@ -186,7 +208,7 @@ function renderSlots() {
   const upcoming = MAPS[nextMap];
   $('lobby-hint').innerHTML = (hub.players.size
     ? 'Warm up, then press <b>Start match</b> on any phone'
-    : 'Waiting for players...') + `<br>Next arena: <b style="color:${upcoming.theme.edge}">${upcoming.name}</b>`;
+    : 'Waiting for players...') + `<br>Arena: <b style="color:${upcoming.theme.edge}">${upcoming.name}</b> · <b>Skip arena</b> on a phone to change it`;
 }
 renderSlots();
 
