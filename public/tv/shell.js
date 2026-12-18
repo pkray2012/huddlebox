@@ -12,7 +12,7 @@ import { APP_NAME } from '/config.js';
 
 const $ = (id) => document.getElementById(id);
 const COLORS = ['#39f0ff', '#ff4fd8', '#ffd23f', '#7dff6a', '#ff8a3d', '#a77bff', '#ff4f6a', '#f2f5ff'];
-const COLUMNS = 3; // cards per row in the menu
+const COLUMNS = 4; // cards per row in the menu (keep in sync with #cards in shell.css)
 const LOST_GRACE = 30000; // ms a dropped phone has to come back before its slot is freed
 
 document.title = APP_NAME;
@@ -298,6 +298,8 @@ function renderCards() {
   // Fill the first row so a short library doesn't look empty.
   for (let i = games.length; i < COLUMNS; i++) html.push('<div class="card soon">More games coming soon</div>');
   $('cards').innerHTML = html.join('');
+  // Long libraries scroll: keep the selected card on screen.
+  $('cards').children[selected]?.scrollIntoView({ block: 'nearest' });
 
   const g = games[selected];
   if (!g) return;
