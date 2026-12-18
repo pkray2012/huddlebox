@@ -24,7 +24,8 @@ const PICKUP_EVERY = 7;
 const MAX_PICKUPS = 4;
 const BUFF_TIME = 8;          // seconds a power-up lasts
 const SHIELD_POINTS = 50;
-const SHIELD_TIME = 10;       // a shield breaks after this long even if it isn't hit
+const SHIELD_TIME = 10;
+export const GUN_TIME = 15;   // a picked-up gun is yours for this long (or until its ammo runs out)       // a shield breaks after this long even if it isn't hit
 export const PICKUP_LIFETIME = 12; // seconds a pickup waits on the map before vanishing
 
 /** Pickup kinds and how often each one appears (higher = more often). */
@@ -179,6 +180,12 @@ export class JetpackGame {
     p.shield = Math.max(0, p.shield - dt);
     p.cooldown -= dt;
     for (const k in p.buffs) p.buffs[k] = Math.max(0, p.buffs[k] - dt);
+    // Picked-up gun expires: back to the default blaster.
+    if (p.weapons.length > 1 && (p.gunTime -= dt) <= 0) {
+      const gone = p.weapons[1];
+      p.weapons = ['blaster']; p.ammo = { blaster: Infinity }; p.current = 0;
+      this.onEvent({ type: 'gun-expired', slot: p.slot, weapon: WEAPONS[gone].name });
+    }
     if (p.buffs.shield <= 0) p.armor = 0; // shield wears off
     const fast = p.buffs.speed > 0 ? 1.5 : 1;
 
@@ -443,6 +450,7 @@ export class JetpackGame {
       p.ammo[kind] = WEAPONS[kind].ammo;
     }
     p.current = p.weapons.indexOf(kind);
+    p.gunTime = GUN_TIME;
     return true;
   }
 
@@ -454,6 +462,8 @@ export class JetpackGame {
     return {
       hp: Math.max(0, Math.round(p.hp)), fuel: +p.fuel.toFixed(2),
       weapon: WEAPONS[id].name + (ammo === Infinity ? '' : ` (${ammo})`),
+      // Seconds left on the picked-up gun, whichever weapon is in hand.
+      gunTime: p.weapons.length > 1 ? Math.ceil(p.gunTime) : 0,
       nades: p.nades, kills: p.kills, alive: p.alive, armor: p.armor,
       respawnIn: p.alive ? 0 : Math.ceil(p.respawnIn),
       buffs: Object.entries(p.buffs).filter(([, t]) => t > 0).map(([k, t]) => [k, Math.ceil(t)]),

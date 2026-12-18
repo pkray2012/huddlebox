@@ -73,7 +73,7 @@ function handle(msg) {
       $('dead').classList.toggle('hidden', msg.alive);
       if (!msg.alive) $('dead-timer').textContent = `back in ${msg.respawnIn}`;
       $('fuel').style.width = `${Math.round(msg.fuel * 100)}%`;
-      $('weapon').textContent = msg.weapon;
+      $('weapon').textContent = msg.weapon + (msg.gunTime ? ` · ${msg.gunTime}s` : '');
       $('nades').textContent = `x${msg.nades}`;
       $('score').textContent = `${msg.kills} kill${msg.kills === 1 ? '' : 's'}`;
       break;

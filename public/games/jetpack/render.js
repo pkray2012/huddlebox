@@ -3,7 +3,7 @@
 // blending instead of canvas shadowBlur, which is slow on TV hardware.
 
 import { WORLD } from './map.js';
-import { PICKUP_LIFETIME } from './game.js';
+import { PICKUP_LIFETIME, GUN_TIME } from './game.js';
 
 const MAX_PARTICLES = 500;
 
@@ -283,6 +283,11 @@ export class Renderer {
     ctx.fillRect(cx - 24, p.y - 14, 48, 5);
     ctx.fillStyle = p.hp > 35 ? '#5dff8f' : '#ff5d7a';
     ctx.fillRect(cx - 24, p.y - 14, 48 * Math.max(0, p.hp) / 100, 5);
+    // Picked-up gun: a thin bar that shrinks until it's gone.
+    if (p.weapons.length > 1) {
+      ctx.fillStyle = PICKUP_STYLE[p.weapons[1]].color;
+      ctx.fillRect(cx - 24, p.y - 18, 48 * Math.max(0, p.gunTime) / GUN_TIME, 3);
+    }
     // Fuel, only while flying.
     if (p.fuel < 0.99) {
       ctx.fillStyle = '#ffb547';

@@ -28,6 +28,7 @@ const game = new JetpackGame((e) => {
   renderer.effect(e, game.players);
   playEvent(e);
   if (e.type === 'hit') hub.send(e.slot, { t: 'hit', big: e.big });
+  if (e.type === 'gun-expired') hub.send(e.slot, { t: 'notice', text: `${e.weapon} ran out. Back to Blaster`, color: '#8a93b8' });
   if (e.type === 'pickup') hub.send(e.slot, { t: 'notice', text: `${e.label}!`, color: game.players.get(e.slot)?.color });
   if (e.type === 'kill') {
     const killer = game.players.get(e.killer), victim = game.players.get(e.victim);
