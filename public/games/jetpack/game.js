@@ -1,7 +1,7 @@
 // Jetstorm game simulation. Runs on the TV, which is the single source of truth:
 // phones only send stick positions and buttons.
 
-import { WORLD, CEILING, BLOCKS, SPAWNS, PICKUP_SPOTS } from './map.js';
+import { WORLD, CEILING, MAPS, loadMap } from './map.js';
 
 // ---- Tuning ------------------------------------------------------------------
 
@@ -76,6 +76,15 @@ export class JetpackGame {
     this.pickupTimer = PICKUP_EVERY;
     this.scoring = false; // false during warm-up in the lobby
     this.time = 0;
+    this.setMap(MAPS[0]);
+  }
+
+  /** Switch arena. Clears shots and pickups; call resetMatch() or let players respawn. */
+  setMap(map) {
+    this.map = loadMap(map);
+    this.mapTime = 0;
+    this.bullets = []; this.grenades = []; this.pickups = [];
+    for (const p of this.players.values()) if (p.alive) this.#spawn(p);
   }
 
   addPlayer(slot, name, color) {
@@ -115,18 +124,31 @@ export class JetpackGame {
 
   update(dt) {
     this.time += dt;
+    this.#moveBlocks(dt);
     for (const p of this.players.values()) this.#updatePlayer(p, dt);
     this.#updateBullets(dt);
     this.#updateGrenades(dt);
     this.#updatePickups(dt);
   }
 
+  /** Slide moving platforms and remember how far they went this step, to carry riders. */
+  #moveBlocks(dt) {
+    this.mapTime += dt;
+    for (const b of this.map.blocks) {
+      if (!b.move) continue;
+      const k = Math.sin((this.mapTime / b.move.period) * Math.PI * 2);
+      const nx = b.x0 + b.move.dx * k, ny = b.y0 + b.move.dy * k;
+      b.dX = nx - b.x; b.dY = ny - b.y;
+      b.x = nx; b.y = ny;
+    }
+  }
+
   // ---- Players --------------------------------------------------------------------
 
   #spawn(p) {
     // Pick the spawn point furthest from other living players.
-    let best = SPAWNS[0], bestScore = -1;
-    for (const s of SPAWNS) {
+    let best = this.map.spawns[0], bestScore = -1;
+    for (const s of this.map.spawns) {
       let nearest = 1e9;
       for (const o of this.players.values()) {
         if (o !== p && o.alive) nearest = Math.min(nearest, Math.hypot(o.x - s.x, o.y - s.y));
@@ -173,7 +195,7 @@ export class JetpackGame {
     } else {
       p.fuel = Math.min(1, p.fuel + (p.onGround ? FUEL_REFILL : FUEL_AIR_REFILL) * dt);
     }
-    p.vy = clamp(p.vy + GRAVITY * dt, -MAX_RISE * fast, MAX_FALL);
+    p.vy = clamp(p.vy + GRAVITY * this.map.gravity * dt, -MAX_RISE * fast, MAX_FALL);
 
     this.#move(p, dt, inp.my > 0.6);
 
@@ -198,9 +220,12 @@ export class JetpackGame {
 
   /** Move with collision: x first, then y. */
   #move(p, dt, dropDown) {
+    // Ride along with the platform we're standing on.
+    if (p.onGround && p.ground?.move) { p.x += p.ground.dX; p.y += p.ground.dY; }
+    const blocks = this.map.blocks;
     p.x += p.vx * dt;
     p.x = clamp(p.x, 0, WORLD.w - p.w);
-    for (const b of BLOCKS) {
+    for (const b of blocks) {
       if (!b.solid || !overlaps(p, b)) continue;
       if (p.vx > 0) p.x = b.x - p.w; else if (p.vx < 0) p.x = b.x + b.w;
       p.vx = 0;
@@ -209,16 +234,18 @@ export class JetpackGame {
     const prevBottom = p.y + p.h;
     p.y += p.vy * dt;
     p.onGround = false;
+    p.ground = null;
     if (p.y < CEILING) { p.y = CEILING; p.vy = Math.max(0, p.vy); }
-    for (const b of BLOCKS) {
+    for (const b of blocks) {
       if (!overlaps(p, b)) continue;
       if (b.oneWay) {
-        if (p.vy >= 0 && prevBottom <= b.y + 1 && !dropDown) {
-          p.y = b.y - p.h; p.vy = 0; p.onGround = true;
+        // A platform that moved up this step can catch feet slightly below its old top.
+        if (p.vy >= 0 && prevBottom <= b.y - Math.min(0, b.dY) + 1 && !dropDown) {
+          p.y = b.y - p.h; p.vy = 0; p.onGround = true; p.ground = b;
         }
         continue;
       }
-      if (p.vy > 0) { p.y = b.y - p.h; p.onGround = true; } else { p.y = b.y + b.h; }
+      if (p.vy > 0) { p.y = b.y - p.h; p.onGround = true; p.ground = b; } else { p.y = b.y + b.h; }
       p.vy = 0;
     }
   }
@@ -297,7 +324,7 @@ export class JetpackGame {
         b.x += (b.vx * dt) / steps;
         b.y += (b.vy * dt) / steps;
         if (b.x < 0 || b.x > WORLD.w || b.y < 0 || b.y > WORLD.h) { dead = true; break; }
-        if (BLOCKS.some((k) => pointIn(b.x, b.y, k))) {
+        if (this.map.blocks.some((k) => pointIn(b.x, b.y, k))) {
           dead = true;
           this.onEvent({ type: 'spark', x: b.x, y: b.y, color: b.color });
           break;
@@ -322,14 +349,14 @@ export class JetpackGame {
     for (let i = this.grenades.length - 1; i >= 0; i--) {
       const g = this.grenades[i];
       g.fuse -= dt;
-      g.vy += GRAVITY * dt;
+      g.vy += GRAVITY * this.map.gravity * dt;
       // Move each axis and bounce off anything we hit.
       g.x += g.vx * dt;
-      if (g.x < 0 || g.x > WORLD.w || BLOCKS.some((k) => pointIn(g.x, g.y, k))) {
+      if (g.x < 0 || g.x > WORLD.w || this.map.blocks.some((k) => pointIn(g.x, g.y, k))) {
         g.x -= g.vx * dt; g.vx *= -GRENADE.bounce;
       }
       g.y += g.vy * dt;
-      if (g.y < 0 || g.y > WORLD.h || BLOCKS.some((k) => pointIn(g.x, g.y, k))) {
+      if (g.y < 0 || g.y > WORLD.h || this.map.blocks.some((k) => pointIn(g.x, g.y, k))) {
         g.y -= g.vy * dt; g.vy *= -GRENADE.bounce; g.vx *= 0.7;
       }
       if (g.fuse <= 0) { this.#explode(g); this.grenades.splice(i, 1); }
@@ -358,7 +385,7 @@ export class JetpackGame {
     this.pickupTimer -= dt;
     if (this.pickupTimer <= 0 && this.pickups.length < MAX_PICKUPS) {
       this.pickupTimer = PICKUP_EVERY;
-      const free = PICKUP_SPOTS.filter((s) => !this.pickups.some((k) => k.spot === s));
+      const free = this.map.pickups.filter((s) => !this.pickups.some((k) => k.spot === s));
       if (free.length) {
         const spot = free[Math.floor(Math.random() * free.length)];
         this.pickups.push({ spot, x: spot.x, y: spot.y, kind: pickRandomKind(), born: this.time });

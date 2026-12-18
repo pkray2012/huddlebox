@@ -4,6 +4,7 @@
 import { GAME_TITLE } from '/config.js';
 import { Hub } from '/hub/hub.js';
 import { JetpackGame, MATCH } from '/games/jetpack/game.js';
+import { MAPS } from '/games/jetpack/map.js';
 import { Renderer } from '/games/jetpack/render.js';
 import { playEvent, unlockAudio } from '/games/jetpack/sound.js';
 
@@ -40,6 +41,8 @@ const game = new JetpackGame((e) => {
 // ---- Phases ---------------------------------------------------------------------
 
 let phase = 'lobby';
+let nextMap = Math.max(0, MAPS.findIndex((m) => m.id === params.get('arena'))); // arenas rotate every match
+game.setMap(MAPS[nextMap]); // ?arena=lava-core starts on a given arena
 let countdown = 0;
 let timeLeft = MATCH.seconds;
 
@@ -54,7 +57,10 @@ function startCountdown() {
   if (game.players.size === 0 || phase === 'countdown' || phase === 'play') return;
   unlockAudio();
   game.scoring = true;
+  game.setMap(MAPS[nextMap]);
+  nextMap = (nextMap + 1) % MAPS.length;
   game.resetMatch();
+  hub.broadcast({ t: 'notice', text: `Arena: ${game.map.name}`, color: game.map.theme.edge });
   timeLeft = MATCH.seconds;
   countdown = 3.999;
   killFeed.length = 0;
@@ -71,6 +77,8 @@ function endMatch() {
   $('board').innerHTML = '<tr><th></th><th>Kills</th><th>Deaths</th></tr>' + ranked.map((p) =>
     `<tr><td style="color:${p.color}">${escapeHtml(p.name)}</td><td>${p.kills}</td><td>${p.deaths}</td></tr>`).join('');
   game.scoring = false;
+  const upcoming = MAPS[nextMap];
+  $('next-arena').innerHTML = `Next arena: <b style="color:${upcoming.theme.edge}">${upcoming.name}</b>`;
   setPhase('end', { text });
 }
 
@@ -129,9 +137,10 @@ function renderSlots() {
     items.push(`<li class="${p.connected ? '' : 'lost'}"><span class="dot" style="background:${p.color};box-shadow:0 0 12px ${p.color}"></span><span class="name" style="color:${p.color}">${escapeHtml(p.name)}</span>${lag}</li>`);
   }
   $('slots').innerHTML = items.join('');
-  $('lobby-hint').innerHTML = hub.players.size
+  const upcoming = MAPS[nextMap];
+  $('lobby-hint').innerHTML = (hub.players.size
     ? 'Warm up, then press <b>Start match</b> on any phone'
-    : 'Waiting for players...';
+    : 'Waiting for players...') + `<br>Next arena: <b style="color:${upcoming.theme.edge}">${upcoming.name}</b>`;
 }
 renderSlots();
 
@@ -253,6 +262,15 @@ function drawHud(ctx) {
     ctx.font = '900 220px system-ui, sans-serif';
     ctx.fillStyle = '#39f0ff';
     ctx.fillText(n > 0 ? String(n) : 'GO!', 960, 620);
+    // Arena name and its twist.
+    ctx.font = '800 56px system-ui, sans-serif';
+    ctx.fillStyle = game.map.theme.edge;
+    ctx.fillText(game.map.name.toUpperCase(), 960, 330);
+    if (game.map.twist) {
+      ctx.font = '500 30px system-ui, sans-serif';
+      ctx.fillStyle = '#e8ecff';
+      ctx.fillText(game.map.twist, 960, 380);
+    }
   }
 
 }

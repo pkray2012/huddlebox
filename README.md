@@ -16,6 +16,20 @@ A party jetpack shooter for up to 8 players for the living-room TV. Everyone pla
 - **Leaving:** tap ✕ on the phone. Everyone on the TV sees who joined, left or dropped out. A player whose phone disconnects has 20 seconds to come back with their score. Anyone who doesn't touch the controls for a minute is removed and can rejoin with one tap.
 - **Winning:** First to 10 kills, or the most kills after 3 minutes. Your phone buzzes when you're hit.
 
+## Arenas
+
+The arena changes every match. Each has its own look and a twist:
+
+| Arena | Twist |
+| --- | --- |
+| Neon City | Classic layout with cover walls |
+| Lava Core | Sliding platforms |
+| Frost Station | Rising and falling lifts |
+| Toxic Jungle | Drifting islands |
+| Orbit Station | Low gravity |
+
+![Arenas](docs/arenas.png)
+
 | TV lobby | Phone controller |
 | --- | --- |
 | ![Lobby](docs/lobby.png) | ![Controller](docs/controller.png) |
@@ -47,6 +61,7 @@ Options:
 - `http://…:8080/?low` renders at 720p for slower TVs.
 - `PORT=9000 npm start` uses another port.
 - `MAX_PLAYERS=4 npm start` limits the room (default and maximum is 8).
+- `http://…:8080/?arena=lava-core` starts on a specific arena (ids are in `map.js`).
 - `http://…:8080/?idle=120` changes how long a player can stand still before being removed (seconds).
 - `PUBLIC_HOST=my-pc.local npm start` puts a different address in the QR code if the detected one is wrong.
 - On a laptop the controller page also works with the keyboard: WASD to move and fly, arrow keys to aim and fire, Q to swap, E for a grenade.
@@ -77,7 +92,7 @@ public/controller/           Phone controller page (works for any hub game)
 public/tv/                   TV page: lobby, match flow, HUD
 public/games/jetpack/
   game.js                    Simulation: movement, jetpack, weapons, grenades, pickups
-  map.js                     Arena layout, spawn points, pickup spots
+  map.js                     Arenas: layouts, themes, moving platforms, gravity
   render.js                  Neon renderer and effects
   sound.js                   Synthesized sound effects
 ```
@@ -86,15 +101,16 @@ The hub, the controller and the server don't know anything about jetpacks, so la
 
 ### Tuning
 
-Weapon stats, jetpack strength, fuel and match length are constants at the top of `public/games/jetpack/game.js`. The arena is a list of rectangles in `public/games/jetpack/map.js`.
+Weapon stats, jetpack strength, fuel and match length are constants at the top of `public/games/jetpack/game.js`. Arenas live in `public/games/jetpack/map.js`: each is a list of rectangles plus a color theme, background style, spawn points and pickup spots. Copy one to make a new arena; it joins the rotation automatically.
 
 ## Roadmap
 
 - [x] Lag test: phones join by QR, live lag shown per player
 - [x] Playable core: jetpack, 3 guns, grenades, pickups, respawn, scoring, rematch
 - [x] Up to 8 players, power-ups, exit button, idle and disconnect handling
+- [x] 5 themed arenas that rotate each match, moving platforms, low gravity
 - [ ] Play-test with real phones and tune the feel
-- [ ] Original character art and a second arena
+- [ ] Original character art
 - [ ] Android TV app (WebView with the server built in, no laptop needed)
 - [ ] Google Play release
 - [ ] Samsung and LG TVs (needs a small cloud relay)

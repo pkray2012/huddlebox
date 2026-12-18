@@ -2,7 +2,7 @@
 // only draws moving things. Glow is faked with layered strokes and additive
 // blending instead of canvas shadowBlur, which is slow on TV hardware.
 
-import { WORLD, BLOCKS } from './map.js';
+import { WORLD } from './map.js';
 
 const MAX_PARTICLES = 500;
 
@@ -18,8 +18,16 @@ export class Renderer {
     this.shards = [];
     this.labels = [];
     this.shake = 0;
-    this.arena = this.#drawArena();
     this.glowCache = new Map();
+    this.mapId = null;
+  }
+
+  /** Rebuild the background when the game switches arena. */
+  #syncMap(map) {
+    if (this.mapId === map.id) return;
+    this.mapId = map.id;
+    this.arena = this.#drawArena(map);
+    this.particles.length = 0; this.rings.length = 0; this.shards.length = 0; this.labels.length = 0;
   }
 
   // ---- Effects, fed by game events ---------------------------------------------------
@@ -72,6 +80,7 @@ export class Renderer {
   draw(game, dt, overlay) {
     const { ctx } = this;
     const s = this.scale;
+    this.#syncMap(game.map);
 
     // Camera shake.
     this.shake = Math.max(0, this.shake - dt * 40);
@@ -79,6 +88,7 @@ export class Renderer {
     ctx.setTransform(s, 0, 0, s, sx * s, sy * s);
     ctx.drawImage(this.arena, 0, 0, WORLD.w, WORLD.h);
 
+    this.#drawMovers(game.map);
     this.#drawPickups(game);
 
     // Jetpack exhaust particles.
@@ -115,39 +125,44 @@ export class Renderer {
 
   // ---- Static arena ------------------------------------------------------------------------
 
-  #drawArena() {
+  /** Pre-draw the arena's background and fixed platforms for this map's theme. */
+  #drawArena(map) {
+    const t = map.theme;
     const c = document.createElement('canvas');
     c.width = WORLD.w * this.scale; c.height = WORLD.h * this.scale;
     const g = c.getContext('2d');
     g.scale(this.scale, this.scale);
 
     const bg = g.createLinearGradient(0, 0, 0, WORLD.h);
-    bg.addColorStop(0, '#0d1230');
-    bg.addColorStop(1, '#05070f');
+    bg.addColorStop(0, t.bgTop);
+    bg.addColorStop(1, t.bgBottom);
     g.fillStyle = bg;
     g.fillRect(0, 0, WORLD.w, WORLD.h);
 
-    // Faint grid.
-    g.strokeStyle = 'rgba(120,140,255,0.06)';
-    g.lineWidth = 1;
-    for (let x = 0; x <= WORLD.w; x += 60) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, WORLD.h); g.stroke(); }
-    for (let y = 0; y <= WORLD.h; y += 60) { g.beginPath(); g.moveTo(0, y); g.lineTo(WORLD.w, y); g.stroke(); }
-
     // Soft glow spots for depth.
-    for (const [x, y, r, col] of [[400, 300, 500, 'rgba(255,79,216,0.07)'], [1500, 700, 600, 'rgba(57,240,255,0.06)']]) {
+    for (const [x, y, r, col] of t.glows) {
       const rg = g.createRadialGradient(x, y, 0, x, y, r);
       rg.addColorStop(0, col); rg.addColorStop(1, 'rgba(0,0,0,0)');
       g.fillStyle = rg; g.fillRect(x - r, y - r, r * 2, r * 2);
     }
 
-    // Platforms: dark fill with a glowing top edge. shadowBlur is fine here; it runs once.
-    for (const b of BLOCKS) {
-      g.fillStyle = '#121a33';
+    drawDeco(g, t);
+
+    // Faint grid.
+    g.strokeStyle = t.grid;
+    g.lineWidth = 1;
+    for (let x = 0; x <= WORLD.w; x += 60) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, WORLD.h); g.stroke(); }
+    for (let y = 0; y <= WORLD.h; y += 60) { g.beginPath(); g.moveTo(0, y); g.lineTo(WORLD.w, y); g.stroke(); }
+
+    // Platforms: dark fill with a glowing edge. shadowBlur is fine here; it runs once.
+    for (const b of map.blocks) {
+      if (b.move) continue; // moving platforms are drawn every frame
+      g.fillStyle = t.fill;
       g.fillRect(b.x, b.y, b.w, b.h);
       g.save();
-      g.shadowColor = '#39f0ff';
+      g.shadowColor = t.edge;
       g.shadowBlur = 18;
-      g.strokeStyle = b.oneWay ? '#39f0ff' : '#7f8cff';
+      g.strokeStyle = b.oneWay ? t.edge : t.solidEdge;
       g.lineWidth = 2;
       if (b.oneWay) {
         g.beginPath(); g.moveTo(b.x, b.y + 1); g.lineTo(b.x + b.w, b.y + 1); g.stroke();
@@ -157,6 +172,29 @@ export class Renderer {
       g.restore();
     }
     return c;
+  }
+
+  #drawMovers(map) {
+    const { ctx } = this;
+    const t = map.theme;
+    for (const b of map.blocks) {
+      if (!b.move) continue;
+      ctx.fillStyle = t.fill;
+      ctx.fillRect(b.x, b.y, b.w, b.h);
+      // Fake glow: a wide faint line under a thin bright one.
+      ctx.strokeStyle = t.edge;
+      ctx.globalAlpha = 0.25; ctx.lineWidth = 8;
+      ctx.beginPath(); ctx.moveTo(b.x, b.y + 1); ctx.lineTo(b.x + b.w, b.y + 1); ctx.stroke();
+      ctx.globalAlpha = 1; ctx.lineWidth = 2;
+      ctx.stroke();
+      // Little chevrons show which way it travels.
+      ctx.fillStyle = t.edge;
+      ctx.globalAlpha = 0.5;
+      const cx = b.x + b.w / 2, cy = b.y + b.h / 2 + 1;
+      if (b.move.dx) { tri(ctx, cx - 16, cy, -1, 0); tri(ctx, cx + 16, cy, 1, 0); }
+      else { tri(ctx, cx - 8, cy, 0, -1); tri(ctx, cx + 8, cy, 0, 1); }
+      ctx.globalAlpha = 1;
+    }
   }
 
   // ---- Moving things -----------------------------------------------------------------------
@@ -368,6 +406,91 @@ export class Renderer {
       ctx.beginPath(); ctx.arc(r.x, r.y, r.r + (r.max - r.r) * k, 0, Math.PI * 2); ctx.stroke();
     }
     ctx.globalAlpha = 1;
+  }
+}
+
+function tri(ctx, x, y, dx, dy) {
+  ctx.beginPath();
+  if (dx) { ctx.moveTo(x + dx * 5, y); ctx.lineTo(x - dx * 3, y - 5); ctx.lineTo(x - dx * 3, y + 5); }
+  else { ctx.moveTo(x, y + dy * 5); ctx.lineTo(x - 5, y - dy * 3); ctx.lineTo(x + 5, y - dy * 3); }
+  ctx.fill();
+}
+
+/** Background art per theme, drawn once. A fixed seed keeps it the same every time. */
+function drawDeco(g, t) {
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  switch (t.deco) {
+    case 'skyline': { // distant city towers with lit windows
+      for (let layer = 0; layer < 2; layer++) {
+        let x = -20;
+        g.fillStyle = layer ? '#0b1026' : '#0e1430';
+        while (x < 1940) {
+          const w = 60 + rnd() * 90, h = (layer ? 220 : 320) + rnd() * 260;
+          g.fillRect(x, 1040 - h, w, h);
+          if (!layer) {
+            g.fillStyle = 'rgba(57,240,255,0.10)';
+            for (let wy = 1040 - h + 20; wy < 1020; wy += 26) for (let wx = x + 10; wx < x + w - 12; wx += 18) if (rnd() < 0.35) g.fillRect(wx, wy, 6, 10);
+            g.fillStyle = '#0e1430';
+          }
+          x += w + 8 + rnd() * 30;
+        }
+      }
+      break;
+    }
+    case 'embers': { // rising sparks and a lava glow at the floor
+      const lava = g.createLinearGradient(0, 940, 0, 1080);
+      lava.addColorStop(0, 'rgba(255,90,30,0)'); lava.addColorStop(1, 'rgba(255,90,30,0.35)');
+      g.fillStyle = lava; g.fillRect(0, 940, 1920, 140);
+      for (let i = 0; i < 140; i++) {
+        g.fillStyle = `rgba(255,${120 + rnd() * 100 | 0},40,${0.15 + rnd() * 0.4})`;
+        const r = 1 + rnd() * 2.5;
+        g.beginPath(); g.arc(rnd() * 1920, 150 + rnd() * 880, r, 0, Math.PI * 2); g.fill();
+      }
+      // jagged rock silhouettes
+      g.fillStyle = '#160807';
+      g.beginPath(); g.moveTo(0, 1040);
+      for (let x = 0; x <= 1920; x += 80) g.lineTo(x, 760 + rnd() * 200);
+      g.lineTo(1920, 1040); g.fill();
+      break;
+    }
+    case 'snow': { // snowflakes and ice peaks
+      g.fillStyle = '#0f2236';
+      g.beginPath(); g.moveTo(0, 1040);
+      for (let x = 0; x <= 1920; x += 160) { g.lineTo(x + 80, 600 + rnd() * 250); g.lineTo(x + 160, 900); }
+      g.lineTo(1920, 1040); g.fill();
+      for (let i = 0; i < 180; i++) {
+        g.fillStyle = `rgba(220,245,255,${0.1 + rnd() * 0.5})`;
+        g.beginPath(); g.arc(rnd() * 1920, 100 + rnd() * 940, 1 + rnd() * 2.5, 0, Math.PI * 2); g.fill();
+      }
+      break;
+    }
+    case 'vines': { // hanging vines and glowing spores
+      for (let i = 0; i < 26; i++) {
+        const x = rnd() * 1920, len = 120 + rnd() * 380;
+        g.strokeStyle = `rgba(80,200,90,${0.12 + rnd() * 0.15})`;
+        g.lineWidth = 2 + rnd() * 3;
+        g.beginPath(); g.moveTo(x, 0);
+        g.bezierCurveTo(x + 30, len * 0.3, x - 30, len * 0.6, x + (rnd() - 0.5) * 40, len); g.stroke();
+      }
+      for (let i = 0; i < 90; i++) {
+        g.fillStyle = `rgba(212,255,63,${0.1 + rnd() * 0.35})`;
+        g.beginPath(); g.arc(rnd() * 1920, 200 + rnd() * 840, 1 + rnd() * 3, 0, Math.PI * 2); g.fill();
+      }
+      break;
+    }
+    case 'space': { // stars and a ringed planet
+      for (let i = 0; i < 260; i++) {
+        g.fillStyle = `rgba(255,255,255,${0.1 + rnd() * 0.7})`;
+        g.fillRect(rnd() * 1920, rnd() * 1040, rnd() < 0.1 ? 2.5 : 1.5, rnd() < 0.1 ? 2.5 : 1.5);
+      }
+      const pl = g.createRadialGradient(1460, 260, 10, 1500, 300, 150);
+      pl.addColorStop(0, '#6a4bc4'); pl.addColorStop(1, '#1d1240');
+      g.fillStyle = pl; g.beginPath(); g.arc(1500, 300, 140, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = 'rgba(255,79,216,0.45)'; g.lineWidth = 6;
+      g.beginPath(); g.ellipse(1500, 300, 240, 50, -0.3, 0, Math.PI * 2); g.stroke();
+      break;
+    }
   }
 }
 
