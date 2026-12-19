@@ -1,5 +1,7 @@
-// Holo Range, TV side: everyone points their phone at the TV and shoots
-// targets over a neon skyline. Hit for points, build a combo, avoid the decoys.
+// Holo Range, TV side: everyone points their phone at the TV like a gun and
+// shoots targets over a neon skyline. Hit for points, build a combo, avoid the
+// decoys. Phones send where they point ('aim'), and 'fire' carries the exact
+// aim at the moment the trigger was pulled.
 
 import { Hub } from '/sdk/tv.js';
 import {
@@ -14,8 +16,8 @@ const COLOR = NEON.green;
 mountTvChrome({
   title: TITLE, color: COLOR, side: true,
   how: [
-    'Point your phone at the TV to <b>aim</b> (or drag the pad)',
-    '<b>Fire</b> to shoot. 6 shots, then reload',
+    'Hold your phone like a remote and <b>point it at the TV</b> to aim',
+    'Touch the screen to <b>fire</b>. Shoot <b>off the TV</b> to reload',
     'Chain hits for a <b>combo</b> up to x4',
     'Don\'t hit the red <b>decoys</b>!',
   ],
@@ -26,7 +28,7 @@ const sky = drawSkyline();
 const fx = new Particles(600);
 const hub = new Hub();
 
-/** slot -> shooter { slot, name, color, x, y, ammo, reload, score, hits, shots, combo, flash } */
+/** slot -> shooter { slot, name, color, x, y, tx, ty (aim target), ammo, reload, score, hits, shots, combo, flash, kick, calib } */
 const shooters = new Map();
 let targets = [];
 let popups = [];
@@ -106,26 +108,36 @@ function finish() {
 
 // ---- Shooting ---------------------------------------------------------------------------
 
-function fire(slot) {
+function fire(slot, m) {
   const s = shooters.get(slot);
   if (!s || phase === 'countdown' || phase === 'end') return;
   if (s.reload > 0) return;
   if (s.ammo <= 0) { s.reload = RELOAD_TIME; return; }
+  // The shot goes where the phone pointed when the trigger was pulled.
+  if (Number.isFinite(m?.x) && Number.isFinite(m?.y)) { s.x = s.tx = clampAim(m.x, W); s.y = s.ty = clampAim(m.y, H); }
+  if (s.x < 0 || s.x > W || s.y < 0 || s.y > H) { startReload(s); return; }
   s.ammo--;
   s.flash = 0.12;
+  s.kick = 1;
   if (phase === 'play') s.shots++;
-  tone(900, { dur: 0.08, vol: 0.05, to: 200, type: 'square' });
+  noise({ dur: 0.09, vol: 0.12 });
+  tone(700, { dur: 0.07, vol: 0.05, to: 120, type: 'square' });
   // Hit the closest target under the crosshair (moving ones get a little extra slack).
   let best = null, bd = Infinity;
   for (const t of targets) {
     if (t.hit) continue;
     const d = Math.hypot(t.x - s.x, t.y - s.y);
-    if (d < t.r + 10 && d < bd) { best = t; bd = d; }
+    if (d < t.r + 16 && d < bd) { best = t; bd = d; }
   }
   if (best) hit(s, best);
-  else { s.combo = 0; fx.burst(s.x, s.y, '#ffffff', 4, 120, 0.2); }
-  if (s.ammo === 0) s.reload = RELOAD_TIME;
+  else { s.combo = 0; fx.burst(s.x, s.y, '#ffffff', 6, 160, 0.2); }
+  if (s.ammo === 0) startReload(s);
 }
+
+function startReload(s) {
+  if (s.ammo < CLIP && s.reload <= 0) { s.reload = RELOAD_TIME; tone(500, { dur: 0.05, vol: 0.05, to: 300 }); }
+}
+const clampAim = (v, max) => Math.max(-max / 2, Math.min(max * 1.5, v));
 
 function hit(s, t) {
   t.hit = true;
@@ -147,14 +159,14 @@ function hit(s, t) {
   fx.ring(t.x, t.y, type.color, t.r * 2.4, 0.35);
   if (t.type === 'jet' || t.type === 'orb') noise({ dur: 0.15, vol: 0.15 });
   popups.push({ x: t.x, y: t.y - 30, text: practice ? 'Nice!' : `${pts > 0 ? '+' : ''}${pts}`, color: pts > 0 ? s.color : NEON.red, life: 0.9 });
-  hub.send(s.slot, { t: 'buzz', p: pts > 0 ? 25 : 0 });
+  hub.send(s.slot, { t: 'hit', pts: practice ? (pts > 0 ? 0 : pts) : pts });
 }
 const mult = (s) => 1 + Math.min(3, Math.floor(s.combo / 3)); // x2 after 3 hits, up to x4
 
 // ---- Players ------------------------------------------------------------------------------
 
 function addShooter(p) {
-  shooters.set(p.slot, { slot: p.slot, name: p.name, color: p.color, x: W / 2 + (shooters.size - 3) * 60, y: H / 2, ammo: CLIP, reload: 0, score: 0, hits: 0, shots: 0, combo: 0, flash: 0 });
+  shooters.set(p.slot, { slot: p.slot, name: p.name, color: p.color, x: W / 2 + (shooters.size - 3) * 60, y: H / 2, tx: W / 2 + (shooters.size - 3) * 60, ty: H / 2, kick: 0, calib: false, ammo: CLIP, reload: 0, score: 0, hits: 0, shots: 0, combo: 0, flash: 0 });
 }
 hub.on('config', () => setTimeout(() => { quietJoins = false; }, 500));
 hub.on('join', (p) => {
@@ -171,15 +183,22 @@ hub.on('leave', (p) => {
   if (shooters.size === 0 && phase !== 'lobby') setPhase('lobby');
   renderLobby(phase === 'lobby', hub.players, { hint: 'Press <b>Start</b> on any phone' });
 });
+// Gun aim: where the phone points, in TV pixels (can be off the screen). Smoothed in the loop.
+hub.on('aim', (slot, m) => {
+  const s = shooters.get(slot);
+  if (!s || !Number.isFinite(m.x) || !Number.isFinite(m.y)) return;
+  s.tx = clampAim(m.x, W); s.ty = clampAim(m.y, H);
+});
+// Touch aim (phones without a motion sensor): drag deltas.
 hub.on('input', (slot, m) => {
   const s = shooters.get(slot);
   if (!s) return;
-  s.x = Math.max(0, Math.min(W, s.x + (Number(m.dx) || 0)));
-  s.y = Math.max(0, Math.min(H, s.y + (Number(m.dy) || 0)));
+  s.tx = s.x = Math.max(0, Math.min(W, s.x + (Number(m.dx) || 0)));
+  s.ty = s.y = Math.max(0, Math.min(H, s.y + (Number(m.dy) || 0)));
 });
-hub.on('fire', (slot) => fire(slot));
-hub.on('reload', (slot) => { const s = shooters.get(slot); if (s && s.ammo < CLIP && s.reload <= 0) s.reload = RELOAD_TIME; });
-hub.on('center', (slot) => { const s = shooters.get(slot); if (s) { s.x = W / 2; s.y = H / 2; } });
+hub.on('fire', (slot, m) => fire(slot, m));
+hub.on('reload', (slot) => { const s = shooters.get(slot); if (s) startReload(s); });
+hub.on('calib', (slot, m) => { const s = shooters.get(slot); if (s) { s.calib = !!m.on; if (s.calib) { s.x = s.tx = W / 2; s.y = s.ty = H / 2; } } });
 hub.on('start', () => start());
 addEventListener('keydown', (e) => { if (isOk(e)) start(); });
 hub.connect();
@@ -208,7 +227,10 @@ loop((dt, now) => {
     if (targets.filter((t) => t.type === 'disc').length < 3) { const t = spawn('disc', 0); t.life = 9999; targets.push(t); }
   }
   targets = targets.filter((t) => step(t, dt));
+  const follow = 1 - Math.exp(-dt * 28); // crosshair catches up with the phone in ~40 ms
   for (const s of shooters.values()) {
+    s.x += (s.tx - s.x) * follow; s.y += (s.ty - s.y) * follow;
+    s.kick = Math.max(0, s.kick - dt * 7);
     s.flash = Math.max(0, s.flash - dt);
     if (s.reload > 0) { s.reload -= dt; if (s.reload <= 0) { s.reload = 0; s.ammo = CLIP; tone(300, { dur: 0.08, vol: 0.05, to: 600 }); } }
   }
@@ -228,6 +250,7 @@ function draw(now) {
   ctx.font = '900 40px system-ui, sans-serif';
   for (const p of popups) { ctx.globalAlpha = Math.min(1, p.life * 2); ctx.fillStyle = p.color; ctx.fillText(p.text, p.x, p.y); }
   ctx.globalAlpha = 1;
+  if ([...shooters.values()].some((s) => s.calib)) drawCalibration(now);
   for (const s of shooters.values()) drawCrosshair(s);
   drawHud();
 }
@@ -277,10 +300,30 @@ function drawTarget(t, now) {
   ctx.restore();
 }
 
+// Big bullseye in the middle while someone is calibrating ("aim here and pull the trigger").
+function drawCalibration(now) {
+  const pulse = 1 + Math.sin(now * 5) * 0.08;
+  ctx.save();
+  ctx.translate(W / 2, H / 2);
+  glow(ctx, 0, 0, NEON.text, 160);
+  ctx.strokeStyle = NEON.text; ctx.lineWidth = 5;
+  for (const r of [90, 55, 20]) { ctx.beginPath(); ctx.arc(0, 0, r * pulse, 0, Math.PI * 2); ctx.stroke(); }
+  ctx.font = '800 34px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = NEON.text;
+  const names = [...shooters.values()].filter((s) => s.calib).map((s) => s.name).join(', ');
+  ctx.fillText('Aim here and pull the trigger', 0, 150);
+  ctx.font = '600 24px system-ui, sans-serif'; ctx.fillStyle = withAlpha(NEON.text, 0.7);
+  ctx.fillText(names, 0, 190);
+  ctx.restore();
+}
+
 function drawCrosshair(s) {
+  if (s.calib) return;
+  const off = s.x < 0 || s.x > W || s.y < 0 || s.y > H;
+  if (off) return drawOffscreen(s);
   const r = 26 + s.flash * 80;
   ctx.save();
-  ctx.translate(s.x, s.y);
+  ctx.translate(s.x, s.y - s.kick * 26); // recoil: the sight jumps up, then settles
+  if (s.flash > 0) { glow(ctx, 0, 0, '#ffffff', 60 + s.flash * 400); }
   ctx.strokeStyle = withAlpha(s.color, 0.35); ctx.lineWidth = 9;
   ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
   ctx.strokeStyle = s.color; ctx.lineWidth = 3;
@@ -296,6 +339,22 @@ function drawCrosshair(s) {
   }
   ctx.font = '700 20px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = s.color;
   ctx.fillText(s.name, 0, r + 40);
+  ctx.restore();
+}
+
+// Pointing off the TV: an arrow on the edge, and a hint that shooting now reloads.
+function drawOffscreen(s) {
+  const x = Math.max(40, Math.min(W - 40, s.x)), y = Math.max(40, Math.min(H - 40, s.y));
+  const a = Math.atan2(s.y - y, s.x - x);
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.fillStyle = s.color;
+  ctx.save(); ctx.rotate(a);
+  ctx.beginPath(); ctx.moveTo(26, 0); ctx.lineTo(-10, -18); ctx.lineTo(-10, 18); ctx.closePath(); ctx.fill();
+  ctx.restore();
+  ctx.font = '700 18px system-ui, sans-serif'; ctx.textAlign = 'center';
+  const ty = y > H / 2 ? -34 : 44;
+  ctx.fillText(s.ammo < CLIP ? `${s.name} · shoot to reload` : s.name, Math.max(120, Math.min(W - 120, 0 + x)) - x, ty);
   ctx.restore();
 }
 

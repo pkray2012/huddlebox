@@ -9,6 +9,7 @@ import java.net.Socket
 import java.net.SocketException
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import javax.net.ssl.SSLContext
 
 /** Where the web files (the contents of `public/`) come from: a folder, or the app's assets. */
 fun interface Files {
@@ -30,35 +31,68 @@ class HubServer(
     /** Address to put in the QR code instead of the detected one (for testing). */
     private val publicHost: String? = null,
     private val log: (String) -> Unit = {},
+    /**
+     * Optional HTTPS on a second port (see [Tls]). Phone browsers only give motion
+     * sensors to secure pages, so games that aim or steer by tilting move there.
+     */
+    private val tls: SSLContext? = null,
+    private val preferredSecurePort: Int = 8443,
 ) {
     private val room = Room(maxPlayers.coerceIn(1, 8))
     private var serverSocket: ServerSocket? = null
+    private var secureSocket: ServerSocket? = null
     private var pool: ExecutorService? = null
 
     /** Port the server is listening on, once started. */
     var port: Int = -1
         private set
 
+    /** HTTPS port, or -1 when HTTPS is off or couldn't start. */
+    var securePort: Int = -1
+        private set
+
     /** Starts listening on [preferredPort], or the next free port. Returns the port. */
     @Synchronized
     fun start(): Int {
         if (serverSocket != null) return port
-        var lastError: IOException? = null
-        for (p in preferredPort until preferredPort + 20) {
-            try {
-                val ss = ServerSocket()
-                ss.reuseAddress = true
-                ss.bind(InetSocketAddress(p))
-                serverSocket = ss
-                port = p
-                break
-            } catch (e: IOException) {
-                lastError = e
-            }
-        }
-        val ss = serverSocket ?: throw lastError ?: IOException("No free port")
+        val ss = bind(preferredPort) { ServerSocket() }
+        serverSocket = ss
+        port = ss.localPort
         val threads = Executors.newCachedThreadPool { r -> Thread(r, "hub-conn").apply { isDaemon = true } }
         pool = threads
+        acceptLoop(ss, threads)
+        if (tls != null) {
+            try {
+                val secure = bind(preferredSecurePort) { tls.serverSocketFactory.createServerSocket() }
+                secureSocket = secure
+                securePort = secure.localPort
+                acceptLoop(secure, threads)
+            } catch (e: Exception) {
+                log("HTTPS off: $e") // plain http still works, just without motion sensors
+            }
+        }
+        log("Hub server on port $port, phones join at ${joinUrl()}" + if (securePort > 0) ", secure port $securePort" else "")
+        return port
+    }
+
+    /** Binds to [first] or one of the next 19 ports. */
+    private fun bind(first: Int, make: () -> ServerSocket): ServerSocket {
+        var lastError: IOException? = null
+        for (p in first until first + 20) {
+            val ss = make()
+            try {
+                ss.reuseAddress = true
+                ss.bind(InetSocketAddress(p))
+                return ss
+            } catch (e: IOException) {
+                lastError = e
+                try { ss.close() } catch (_: Exception) {}
+            }
+        }
+        throw lastError ?: IOException("No free port")
+    }
+
+    private fun acceptLoop(ss: ServerSocket, threads: ExecutorService) {
         Thread({
             while (!ss.isClosed) {
                 try {
@@ -71,20 +105,26 @@ class HubServer(
                 }
             }
         }, "hub-accept").apply { isDaemon = true; start() }
-        log("Hub server on port $port, phones join at ${joinUrl()}")
-        return port
     }
 
     @Synchronized
     fun stop() {
         try { serverSocket?.close() } catch (_: Exception) {}
+        try { secureSocket?.close() } catch (_: Exception) {}
         serverSocket = null
+        secureSocket = null
+        securePort = -1
         pool?.shutdownNow()
         pool = null
     }
 
     /** Address phones open to join. Worked out per request, so it follows Wi-Fi changes. */
-    fun joinUrl(): String = "http://${publicHost ?: Lan.address() ?: "localhost"}:$port/play"
+    fun joinUrl(): String = "http://${host()}:$port/play"
+
+    /** The same page over HTTPS, or null when HTTPS is off. */
+    fun secureUrl(): String? = if (securePort > 0) "https://${host()}:$securePort/play" else null
+
+    private fun host() = publicHost ?: Lan.address() ?: "localhost"
 
     // ---- HTTP ------------------------------------------------------------------
 
@@ -144,7 +184,10 @@ class HubServer(
     private fun serve(socket: Socket, req: Request) {
         if (req.method != "GET" && req.method != "HEAD") return respond(socket, req, 405, "text/plain", "Method not allowed".toByteArray())
         when (req.path) {
-            "/join.json" -> return respond(socket, req, 200, MIME["json"]!!, """{"url":${Json.quote(joinUrl())}}""".toByteArray())
+            "/join.json" -> {
+                val secure = secureUrl()?.let { Json.quote(it) } ?: "null"
+                return respond(socket, req, 200, MIME["json"]!!, """{"url":${Json.quote(joinUrl())},"secureUrl":$secure}""".toByteArray())
+            }
             "/qr.svg" -> return respond(socket, req, 200, MIME["svg"]!!, QrSvg.make(joinUrl()).toByteArray())
         }
         val path = when (req.path) {
