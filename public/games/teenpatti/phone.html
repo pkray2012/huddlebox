@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Teen Patti controller</title>
+<link rel="stylesheet" href="../kit/phone.css">
+<link rel="stylesheet" href="phone.css">
+</head>
+<body>
+  <main id="app">
+    <!-- Host sets the table; everyone else sees the same rules. -->
+    <section id="v-setup" class="view hidden">
+      <div class="crest">
+        <p class="eyebrow">Virtual chips · No real money</p>
+        <h1>Teen Patti</h1>
+      </div>
+      <div id="setup-rows" class="rows"></div>
+      <div class="foot">
+        <p id="setup-note" class="note"></p>
+        <button id="deal" class="gold big">Deal cards</button>
+      </div>
+    </section>
+
+    <section id="v-table" class="view hidden">
+      <div class="bank">
+        <div class="mychips">
+          <i class="coin"></i>
+          <div><small>Your chips</small><b id="chips">0</b></div>
+        </div>
+        <div class="pot"><small>Pot</small><b id="pot">0</b></div>
+      </div>
+      <div id="status" class="status"><span id="status-text"></span><i id="timer"><i></i></i></div>
+      <div id="hand" class="hand"></div>
+      <p id="handname" class="handname"></p>
+      <div id="dock" class="dock">
+        <button id="see" class="see hidden">See cards</button>
+        <div id="actions" class="actions">
+          <button id="a-pack" class="pack" data-a="pack"><span>Pack</span><b>Fold</b></button>
+          <button id="a-chaal" class="gold" data-a="chaal"><span>Chaal</span><b>0</b></button>
+          <button id="a-raise" class="gold hot" data-a="raise"><span>Raise</span><b>0</b></button>
+          <button id="a-show" class="alt" data-a="show"><span>Show</span><b>0</b></button>
+          <button id="a-side" class="alt" data-a="sideshow"><span>Side show</span><b>0</b></button>
+        </div>
+        <div id="between" class="between hidden">
+          <div id="result" class="result"></div>
+          <p id="next" class="note"></p>
+          <div class="row">
+            <button id="rebuy" class="gold hidden">Rebuy</button>
+            <button id="deal-now" class="gold hidden">Deal now</button>
+            <button id="end" class="ghost hidden">End table</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="v-final" class="view hidden">
+      <div class="crest">
+        <p class="eyebrow">Table closed</p>
+        <h1 id="final-title">Standings</h1>
+      </div>
+      <ol id="standings" class="standings"></ol>
+      <div class="foot">
+        <p id="final-note" class="note"></p>
+        <div class="row">
+          <button id="games" class="ghost hidden">‹ Games</button>
+          <button id="again" class="gold hidden">New table</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="ask" class="sheet hidden">
+    <div class="sheet-card">
+      <p class="eyebrow">Side show</p>
+      <h2 id="ask-title"></h2>
+      <p class="note">Compare cards privately. The lower hand packs. On a tie, the one who asked packs.</p>
+      <i class="bar"><i id="ask-bar"></i></i>
+      <div class="row">
+        <button id="deny" class="ghost">Deny</button>
+        <button id="accept" class="gold">Accept</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="peek" class="sheet hidden">
+    <div class="sheet-card">
+      <p class="eyebrow">Side show</p>
+      <h2 id="peek-title"></h2>
+      <div id="peek-cards" class="mini-hand"></div>
+      <p id="peek-name" class="handname"></p>
+      <p class="note">Tap to close</p>
+    </div>
+  </div>
+
+  <script type="module" src="phone.js"></script>
+</body>
+</html>

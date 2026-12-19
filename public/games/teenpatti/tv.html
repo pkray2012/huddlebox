@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teen Patti</title>
+<link rel="stylesheet" href="../kit/tv.css">
+<link rel="stylesheet" href="tv.css">
+</head>
+<body>
+  <canvas id="stage"></canvas>
+
+  <section id="setup" class="card-panel">
+    <p class="eyebrow">Virtual chips · No real money</p>
+    <h1>Teen Patti</h1>
+    <div class="flourish"><i></i><span>♦</span><i></i></div>
+    <ul id="seats"></ul>
+    <div id="rules" class="tiles"></div>
+    <p class="hint" id="setup-hint"></p>
+  </section>
+
+  <section id="final" class="card-panel hidden">
+    <p class="eyebrow">Table closed</p>
+    <h1 id="final-title">Final standings</h1>
+    <div class="flourish"><i></i><span>♦</span><i></i></div>
+    <table id="standings"></table>
+    <p class="hint" id="final-hint"></p>
+  </section>
+
+  <div id="toasts"></div>
+  <script type="module" src="tv.js"></script>
+</body>
+</html>
