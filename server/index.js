@@ -4,14 +4,18 @@
 // this server only routes messages and hands out player slots.
 
 import http from 'node:http';
+import https from 'node:https';
 import os from 'node:os';
 import path from 'node:path';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import QRCode from 'qrcode';
+import { loadOrCreate } from './tls.js';
 
 const PORT = Number(process.env.PORT) || 8080;
+// HTTPS for games that read phone motion sensors (browsers only allow them on secure pages).
+const HTTPS_PORT = Number(process.env.HTTPS_PORT) || 8443;
 const MAX_PLAYERS = Math.min(8, Number(process.env.MAX_PLAYERS) || 8);
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public');
 
@@ -36,14 +40,15 @@ function lanAddress() {
 
 const HOST = process.env.PUBLIC_HOST || lanAddress();
 const JOIN_URL = `http://${HOST}:${PORT}/play`;
+const SECURE_URL = `https://${HOST}:${HTTPS_PORT}/play`;
 
-const server = http.createServer(async (req, res) => {
+async function serve(req, res) {
   const url = new URL(req.url, 'http://x');
   let p = url.pathname;
 
   if (p === '/join.json') {
     res.writeHead(200, { 'content-type': MIME['.json'], 'cache-control': 'no-store' });
-    res.end(JSON.stringify({ url: JOIN_URL }));
+    res.end(JSON.stringify({ url: JOIN_URL, secureUrl: secureServer.listening ? SECURE_URL : null }));
     return;
   }
   if (p === '/qr.svg') {
@@ -70,12 +75,18 @@ const server = http.createServer(async (req, res) => {
   } catch {
     res.writeHead(404).end('Not found');
   }
-});
+}
+
+const server = http.createServer(serve);
+const secureServer = https.createServer(loadOrCreate(path.join(path.dirname(fileURLToPath(import.meta.url)), '.cert')), serve);
 
 // ---- Rooms -------------------------------------------------------------
 // One room per server: one TV and up to 8 phones.
 
-const wss = new WebSocketServer({ server, perMessageDeflate: false });
+const wss = new WebSocketServer({ noServer: true, perMessageDeflate: false });
+for (const srv of [server, secureServer]) {
+  srv.on('upgrade', (req, socket, head) => wss.handleUpgrade(req, socket, head, (ws) => wss.emit('connection', ws, req)));
+}
 
 /** @type {import('ws').WebSocket | null} */
 let tv = null;
@@ -168,3 +179,5 @@ server.listen(PORT, () => {
   console.log(`  Phones join: ${JOIN_URL}\n`);
   console.log('  Open the TV screen on the big display, then scan the QR code with phones.\n');
 });
+secureServer.on('error', (e) => console.log(`  HTTPS off (${e.code}): games can't use phone motion sensors.`));
+secureServer.listen(HTTPS_PORT, () => console.log(`  Motion games: ${SECURE_URL} (phones accept the certificate once)\n`));

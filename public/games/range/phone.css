@@ -1,23 +1,78 @@
 #pad { position: fixed; inset: 48px 0 0; display: flex; flex-direction: column; gap: 10px; padding: 8px 14px max(16px, env(safe-area-inset-bottom)); }
-#scoreline { display: flex; justify-content: center; align-items: baseline; gap: 10px; }
+#topline { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+#scoreline { display: flex; align-items: baseline; gap: 10px; }
 #score { font-size: 38px; font-weight: 900; color: var(--me); }
-#mult { font-weight: 900; color: #ffd23f; font-size: 22px; }
-#track {
-  flex: 1; border-radius: 20px; border: 2px dashed #ffffff22; background: #ffffff06;
-  display: flex; align-items: center; justify-content: center; text-align: center; color: var(--muted);
-}
-#track.active { border-color: var(--me); }
-#aim-hint { margin: 0; font-weight: 700; }
-#aim-hint small { font-weight: 500; }
-#ammo { display: flex; justify-content: center; gap: 8px; min-height: 26px; }
-#ammo i { width: 12px; height: 26px; border-radius: 4px; background: var(--me); box-shadow: 0 0 8px var(--me); }
+#mult { font-weight: 900; color: #ffd23f; font-size: 20px; }
+#ammo { display: flex; gap: 6px; min-height: 30px; }
+#ammo i { width: 11px; height: 30px; border-radius: 6px 6px 3px 3px; background: linear-gradient(#ffd23f, #e0a020); box-shadow: 0 0 8px #ffd23f88; }
 #ammo i.spent { background: #ffffff1a; box-shadow: none; }
 #ammo.reloading i { animation: blink .3s infinite alternate; }
 @keyframes blink { to { opacity: .3; } }
-#small { display: flex; gap: 8px; justify-content: center; }
-#small button { padding: 8px 12px; font-size: 14px; }
-#fire {
-  height: 30vh; border-radius: 28px; font-size: 34px; letter-spacing: 6px;
-  box-shadow: 0 0 40px color-mix(in srgb, var(--me) 50%, transparent);
+#small { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+#small button { padding: 9px 13px; font-size: 14px; }
+
+/* The trigger: the whole lower part of the screen. */
+#trigger {
+  flex: 1; position: relative; border-radius: 28px; overflow: hidden;
+  background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--me) 22%, transparent), #ffffff05 70%);
+  border: 2px solid color-mix(in srgb, var(--me) 45%, transparent);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
 }
-#fire.down { transform: scale(.97); filter: brightness(1.3); }
+#ring {
+  position: relative; width: min(56vw, 34vh); aspect-ratio: 1; border-radius: 50%;
+  border: 6px solid var(--me); box-shadow: 0 0 40px var(--me), inset 0 0 30px color-mix(in srgb, var(--me) 40%, transparent);
+  display: flex; align-items: center; justify-content: center;
+}
+#ring span { font-size: 34px; font-weight: 900; letter-spacing: 6px; color: var(--me); }
+#ring::after {
+  content: attr(data-pts); position: absolute; top: -10px; left: 50%; transform: translateX(-50%);
+  font-weight: 900; font-size: 30px; opacity: 0; pointer-events: none;
+}
+#ring.hit::after { color: #7dff6a; animation: pop .6s ease-out; }
+#ring.miss::after { color: #ff4f6a; animation: pop .6s ease-out; }
+@keyframes pop { 0% { opacity: 1; transform: translate(-50%, 10px) scale(1.3); } 100% { opacity: 0; transform: translate(-50%, -40px) scale(1); } }
+#trigger-hint { margin: 0; color: var(--muted); font-weight: 700; font-size: 15px; }
+#trigger.recoil #ring { animation: recoil .14s ease-out; }
+@keyframes recoil { 0% { transform: scale(.88) translateY(8px); filter: brightness(1.8); } 100% { transform: none; filter: none; } }
+
+/* Muzzle flash over the whole phone. */
+#flash { position: fixed; inset: 0; pointer-events: none; z-index: 4; opacity: 0;
+  background: radial-gradient(circle at 50% 70%, #fff, color-mix(in srgb, var(--me) 60%, transparent) 40%, transparent 75%); }
+#flash.on { animation: flash .12s ease-out; }
+@keyframes flash { from { opacity: .85; } to { opacity: 0; } }
+
+/* Setup steps sit over the trigger. */
+#setup {
+  position: absolute; inset: 0; z-index: 2; padding: 18px 20px max(20px, env(safe-area-inset-bottom));
+  background: var(--bg); display: flex; align-items: center; justify-content: center; text-align: center;
+}
+.step { display: flex; flex-direction: column; align-items: center; gap: 14px; max-width: 420px; }
+.step h2 { margin: 0; font-size: 26px; }
+.step p { margin: 0; line-height: 1.45; color: var(--text); }
+.step p.warn { color: var(--muted); font-size: 15px; background: #ffffff08; border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; }
+.step button { width: 100%; }
+#hold {
+  width: 120px; height: 120px; border-radius: 24px; border: 2px solid var(--line);
+  background:
+    linear-gradient(var(--me), var(--me)) 50% 18% / 4px 26px no-repeat,
+    linear-gradient(#ffffff22, #ffffff22) 50% 62% / 46px 76px no-repeat;
+  animation: aim 2.4s ease-in-out infinite;
+}
+@keyframes aim { 50% { transform: rotate(-8deg) translateY(-4px); } }
+#calib-trigger {
+  margin-top: 6px; width: min(60vw, 30vh); aspect-ratio: 1; border-radius: 50%;
+  border: 6px dashed var(--me); display: flex; align-items: center; justify-content: center;
+  font-weight: 900; letter-spacing: 2px; color: var(--me); box-shadow: 0 0 30px color-mix(in srgb, var(--me) 50%, transparent);
+}
+
+/* Touch aim: a drag pad above a smaller trigger. */
+#touchpad {
+  flex: 1; border-radius: 20px; border: 2px dashed #ffffff22; background: #ffffff06;
+  display: flex; align-items: center; justify-content: center; color: var(--muted); font-weight: 700;
+}
+#touchpad.active { border-color: var(--me); }
+body.touch #trigger { flex: 0 0 32vh; }
+body.touch #ring { width: min(40vw, 20vh); }
+
+#haptic { position: fixed; left: -100px; top: 0; opacity: 0; pointer-events: none; }
+body.touch #trigger { order: 5; }

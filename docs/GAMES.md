@@ -82,7 +82,14 @@ phone.connect();
 phone.send({ t: 'in', x: 0.4 });  // to the TV game (arrives as hub.on('input') / hub.on('<t>'))
 phone.leave();                    // leave the room
 phone.exitToMenu();               // host only: back to the games menu
+phone.motionReady                 // true when the page may read motion sensors
+phone.useMotion();                // move to the hub's HTTPS address so it can
+phone.on('motion-off', () => {}); // this server has no HTTPS: fall back to touch
 ```
+
+### Motion sensors (gyro, tilt, shake)
+
+Phone browsers only fire `deviceorientation` and `devicemotion` on secure (https) pages, and phones join over plain http. So the hub also serves HTTPS (port 8443, or the next free one) with a self-signed certificate the TV makes once. A game that needs motion checks `phone.motionReady` and, if it's false, shows a button that calls `phone.useMotion()`: the phone reloads on the HTTPS address, shows a one-time "connection isn't private" warning (Advanced, then Proceed), and rejoins in the same slot. iPhones also need `DeviceOrientationEvent.requestPermission()` from a tap. See `games/range/phone.js`.
 
 Each game writes its own phone UI. There are no built-in layouts yet. Copy the sticks and buttons from `games/jetpack/phone.js` as a starting point. Messages sent before the controller loads are queued and delivered once `phone.connect()` runs.
 
