@@ -8,6 +8,14 @@ const $ = (id) => document.getElementById(id);
 document.title = APP_NAME;
 document.querySelectorAll('.app-name').forEach((el) => { el.textContent = APP_NAME; });
 
+// Moving to the HTTPS address (for motion sensors) carries the player over in the
+// URL hash, so they keep their slot: #t=<token>&n=<name>.
+const carried = new URLSearchParams(location.hash.slice(1));
+if (carried.get('t')) {
+  localStorage.setItem('hub-token', carried.get('t').slice(0, 64));
+  localStorage.setItem('hub-name', (carried.get('n') || '').slice(0, 12));
+  history.replaceState(null, '', location.pathname);
+}
 const token = localStorage.getItem('hub-token') || crypto.randomUUID?.() || String(Math.random()).slice(2);
 localStorage.setItem('hub-token', token);
 $('name').value = localStorage.getItem('hub-name') || '';
@@ -23,7 +31,7 @@ let pending = [];     // game messages that arrived before the controller loaded
 // ---- Connection --------------------------------------------------------------
 
 function connect(name) {
-  ws = new WebSocket(`ws://${location.host}/?role=phone`);
+  ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/?role=phone`);
   ws.onopen = () => { send({ t: 'hello', token, name }); $('connecting').classList.add('hidden'); };
   ws.onmessage = (e) => {
     let msg;
@@ -164,8 +172,23 @@ addEventListener('message', (e) => {
       send({ t: 'bye' });
       leave('You left the game.');
       break;
+    case 'secure':
+      goSecure();
+      break;
   }
 });
+
+// A game that needs motion sensors asked for the HTTPS address. The phone shows a
+// one-time certificate warning there (the TV's certificate is self-made), then
+// rejoins with the same token, so it keeps its slot.
+async function goSecure() {
+  if (window.isSecureContext) return;
+  let url = null;
+  try { url = (await (await fetch('/join.json', { cache: 'no-store' })).json()).secureUrl; } catch { /* old server */ }
+  if (!url) { toGame({ hub: 'secure-off' }); return; }
+  const name = localStorage.getItem('hub-name') || '';
+  location.href = `${url}#t=${encodeURIComponent(token)}&n=${encodeURIComponent(name)}`;
+}
 
 // ---- Leaving -------------------------------------------------------------------------
 
@@ -213,6 +236,9 @@ function showPing(rtt) {
 }
 
 // ---- Join --------------------------------------------------------------------------------
+
+// Arrived from the plain address with the player carried over: join straight away.
+if (carried.get('t')) connect(localStorage.getItem('hub-name') || 'Player');
 
 $('join-form').addEventListener('submit', (e) => {
   e.preventDefault();

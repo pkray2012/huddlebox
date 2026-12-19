@@ -9,16 +9,55 @@
 </head>
 <body>
   <main id="pad">
-    <div id="scoreline"><b id="score">0</b><span id="mult"></span></div>
-    <div id="track"><p id="aim-hint">Point your phone at the TV<br><small>or drag here to aim</small></p></div>
-    <div id="ammo"></div>
-    <div id="small">
-      <button id="reload" class="ghost">Reload</button>
-      <button id="center" class="ghost">Center</button>
-      <button id="aim-mode" class="ghost">Touch aim</button>
+    <div id="topline">
+      <div id="scoreline"><b id="score">0</b><span id="mult"></span></div>
+      <div id="ammo"></div>
     </div>
-    <button id="fire">FIRE</button>
+    <div id="small">
+      <button id="start" class="hidden">Start round</button>
+      <button id="games" class="ghost hidden">‹ Games</button>
+      <button id="recenter" class="ghost hidden">Re-aim</button>
+      <button id="sens" class="ghost hidden">Sensitivity: Normal</button>
+    </div>
+
+    <!-- The trigger: touch anywhere here to shoot. -->
+    <div id="trigger">
+      <div id="ring"><span>FIRE</span></div>
+      <p id="trigger-hint">Point your phone at the TV</p>
+    </div>
+
+    <!-- Setup steps cover the trigger until gun mode is ready. -->
+    <section id="setup" class="hidden">
+      <div id="step-secure" class="step hidden">
+        <h2>Turn on gun mode</h2>
+        <p>Your phone needs a secure link to the TV to read its motion sensor.</p>
+        <p class="warn">Your browser will warn that the connection <b>isn't private</b>. That's fine, it's your own TV. Tap <b>Advanced</b>, then <b>Proceed</b> (iPhone: <b>Show details</b>, then <b>visit this website</b>).</p>
+        <button id="go-secure">Turn on gun mode</button>
+        <button id="use-touch" class="ghost">Aim by dragging instead</button>
+      </div>
+      <div id="step-allow" class="step hidden">
+        <h2>Allow motion</h2>
+        <p>Your phone needs permission to use its motion sensor for aiming.</p>
+        <button id="allow">Allow motion</button>
+        <button id="use-touch2" class="ghost">Aim by dragging instead</button>
+      </div>
+      <div id="step-nosensor" class="step hidden">
+        <h2>No motion sensor</h2>
+        <p>This phone isn't sending motion data, so you'll aim by dragging.</p>
+        <button id="use-touch3">Aim by dragging</button>
+      </div>
+      <div id="step-calib" class="step hidden">
+        <div id="hold"></div>
+        <h2>Aim at the TV</h2>
+        <p>Hold your phone like a remote, top edge pointing at the TV. Aim at the <b>target in the middle of the TV</b> and pull the trigger.</p>
+        <div id="calib-trigger"><span>AIM &amp; TAP</span></div>
+      </div>
+    </section>
+
+    <div id="touchpad" class="hidden"><p>Drag here to aim</p></div>
   </main>
+  <div id="flash"></div>
+  <label id="haptic" aria-hidden="true"><input type="checkbox" switch></label>
   <script type="module" src="phone.js"></script>
 </body>
 </html>
