@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Chess controller</title>
+<link rel="stylesheet" href="../kit/phone.css">
+<link rel="stylesheet" href="phone.css">
+</head>
+<body>
+  <main id="pad">
+    <div class="who" id="them"><b></b><span class="clock"></span></div>
+    <div id="board"></div>
+    <div class="who" id="us"><b></b><span class="clock"></span></div>
+    <p id="msg"></p>
+    <button id="resign" class="ghost hidden">Resign</button>
+  </main>
+  <div id="promo" class="hidden"><p>Promote to</p><div id="promo-pick"></div></div>
+  <script type="module" src="phone.js"></script>
+</body>
+</html>

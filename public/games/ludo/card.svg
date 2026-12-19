@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400">
+  <defs>
+    <radialGradient id="bg" cx=".5" cy=".5" r=".8"><stop offset="0" stop-color="#141a33"/><stop offset="1" stop-color="#05070f"/></radialGradient>
+    <filter id="g" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <rect width="640" height="400" fill="url(#bg)"/>
+  <g transform="translate(200 90)">
+    <rect width="240" height="240" rx="16" fill="#0d1226" stroke="#ffd23f" stroke-opacity=".4" stroke-width="3"/>
+    <rect x="8" y="8" width="84" height="84" rx="12" fill="#39f0ff" fill-opacity=".15" stroke="#39f0ff" stroke-width="4"/>
+    <rect x="148" y="8" width="84" height="84" rx="12" fill="#7dff6a" fill-opacity=".15" stroke="#7dff6a" stroke-width="4"/>
+    <rect x="148" y="148" width="84" height="84" rx="12" fill="#ff4fd8" fill-opacity=".15" stroke="#ff4fd8" stroke-width="4"/>
+    <rect x="8" y="148" width="84" height="84" rx="12" fill="#ffd23f" fill-opacity=".15" stroke="#ffd23f" stroke-width="4"/>
+    <path d="M96 96 L144 96 L120 120Z" fill="#7dff6a"/><path d="M144 96 L144 144 L120 120Z" fill="#ff4fd8"/>
+    <path d="M144 144 L96 144 L120 120Z" fill="#ffd23f"/><path d="M96 144 L96 96 L120 120Z" fill="#39f0ff"/>
+    <g filter="url(#g)"><circle cx="35" cy="35" r="13" fill="#39f0ff"/><circle cx="65" cy="65" r="13" fill="#39f0ff"/>
+    <circle cx="205" cy="35" r="13" fill="#7dff6a"/><circle cx="205" cy="205" r="13" fill="#ff4fd8"/><circle cx="35" cy="205" r="13" fill="#ffd23f"/>
+    <circle cx="120" cy="40" r="13" fill="#ff4fd8"/></g>
+  </g>
+  <g filter="url(#g)" transform="translate(500 230) rotate(14)"><rect x="-38" y="-38" width="76" height="76" rx="14" fill="#121a33" stroke="#ffd23f" stroke-width="5"/>
+  <circle cx="-17" cy="-17" r="7" fill="#ffd23f"/><circle cx="17" cy="-17" r="7" fill="#ffd23f"/><circle cx="-17" cy="0" r="7" fill="#ffd23f"/><circle cx="17" cy="0" r="7" fill="#ffd23f"/><circle cx="-17" cy="17" r="7" fill="#ffd23f"/><circle cx="17" cy="17" r="7" fill="#ffd23f"/></g>
+  <text x="320" y="64" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="900" font-size="54" letter-spacing="8" fill="#ffd23f" filter="url(#g)">LUDO</text>
+</svg>

@@ -1,0 +1,78 @@
+/* Shared TV styles for hub games (lobby card, results, toasts). */
+:root { --game: #39f0ff; }
+html, body {
+  margin: 0; height: 100%; overflow: hidden; background: #000;
+  color: #e8ecff; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  cursor: none;
+}
+canvas {
+  position: fixed; inset: 0; width: 100vw; height: 100vh;
+  object-fit: contain; display: block;
+}
+.hidden { display: none !important; }
+
+.panel {
+  position: fixed; z-index: 2;
+  background: rgba(8, 11, 24, 0.88);
+  border: 1px solid color-mix(in srgb, var(--game) 30%, transparent);
+  border-radius: 24px;
+  box-shadow: 0 0 60px color-mix(in srgb, var(--game) 14%, transparent);
+}
+
+#lobby {
+  left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: min(44vw, 820px); padding: 2.4vw 2.8vw; text-align: center;
+}
+/* Lobby on the left, so warm-up play stays visible. */
+#lobby.side { left: 3vw; transform: translateY(-50%); width: min(25vw, 460px); padding: 2vw; }
+#lobby.side #roster { grid-template-columns: 1fr 1fr; }
+#lobby.side .how { font-size: clamp(13px, 1vw, 20px); }
+#lobby h1 {
+  margin: 0 0 .5em; font-size: clamp(30px, 3.4vw, 66px); letter-spacing: .18em; text-transform: uppercase;
+  color: var(--game); text-shadow: 0 0 24px var(--game);
+}
+.how { list-style: none; padding: 0; margin: 0 0 1.4em; display: grid; gap: .45em; font-size: clamp(14px, 1.15vw, 23px); color: #c4cbe8; }
+.how b { color: #fff; }
+#roster { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: .5vw; }
+#roster li {
+  display: flex; align-items: center; gap: .5vw; padding: .6vw .7vw; border-radius: 12px; min-width: 0;
+  background: rgba(255, 255, 255, .04); font-size: clamp(12px, 1vw, 20px); text-align: left;
+}
+#roster li.empty { color: #4b5478; }
+#roster li.empty .dot { background: #262d48; }
+#roster .dot { width: .9em; height: .9em; border-radius: 50%; flex: none; }
+#roster .name { flex: 1; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#roster li.lost { opacity: .45; }
+#roster small { color: #8a93b8; font-size: .8em; }
+.hint { color: #8a93b8; font-size: clamp(13px, 1.05vw, 21px); margin: 1.2em 0 0; }
+.hint b { color: #e8ecff; }
+
+#results {
+  left: 50%; top: 50%; transform: translate(-50%, -50%);
+  min-width: 36vw; padding: 3vw 4vw; text-align: center;
+}
+#winner { margin: .2em 0 1em; font-size: clamp(32px, 3.6vw, 72px); }
+#trophy { width: clamp(60px, 6vw, 120px); height: auto; filter: drop-shadow(0 0 20px currentColor); animation: trophy-in .6s cubic-bezier(.2, 1.6, .4, 1); }
+@keyframes trophy-in { from { transform: scale(0) rotate(-20deg); } }
+#board { width: 100%; border-collapse: collapse; font-size: clamp(16px, 1.5vw, 30px); }
+#board th { color: #8a93b8; font-weight: 500; font-size: .7em; text-transform: uppercase; letter-spacing: .1em; padding-bottom: .6em; }
+#board td { padding: .4em .6em; }
+#board td:nth-child(2) { text-align: left; font-weight: 700; }
+#board td.rank { color: #8a93b8; width: 2em; }
+#board tr.first td { font-size: 1.25em; }
+#board tr.gone { opacity: .5; }
+#board small { font-size: .6em; color: #8a93b8; font-weight: 500; }
+
+#toasts {
+  position: fixed; z-index: 3; left: 50%; bottom: 3vh; transform: translateX(-50%);
+  display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none;
+}
+.toast {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 20px; border-radius: 999px; font-size: clamp(14px, 1.2vw, 24px); font-weight: 600;
+  background: rgba(8, 11, 24, 0.9); border: 1px solid rgba(255,255,255,.12);
+  animation: toast-in .25s ease-out; transition: opacity .5s, transform .5s;
+}
+.toast i { width: .7em; height: .7em; border-radius: 50%; }
+.toast.out { opacity: 0; transform: translateY(10px); }
+@keyframes toast-in { from { opacity: 0; transform: translateY(10px); } }
