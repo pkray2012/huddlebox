@@ -1,0 +1,10 @@
+{
+  "id": "teenpatti",
+  "title": "Teen Patti",
+  "tagline": "Three-card classic for 2 to 8. Virtual chips, host sets the boot and limits.",
+  "minPlayers": 2,
+  "maxPlayers": 8,
+  "color": "#f5c451",
+  "card": "card.svg",
+  "orientation": "portrait"
+}
