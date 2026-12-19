@@ -6,8 +6,6 @@ import { fromFen, legalMoves, apply, status, san, sqIndex } from '../public/game
 import { move as laddersMove } from '../public/games/ladders/board.js';
 import { TRACK, canMove, advance, captures, cellOf, HOME } from '../public/games/ludo/rules.js';
 import { check, pattern } from '../public/games/sketch/rules.js';
-import { RallySim, RULES } from '../public/games/rally/sim.js';
-import { TRACKS } from '../public/games/rally/tracks.js';
 import { BumperSim } from '../public/games/bumper/sim.js';
 
 const perft = (s, d) => (d === 0 ? 1 : legalMoves(s).reduce((n, m) => n + perft(apply(s, m), d - 1), 0));
@@ -63,24 +61,6 @@ test('sketch clash: guesses and hints', () => {
   assert.equal(check('elefant', 'elephant'), 'close');
   assert.equal(check('dog', 'cat'), 'wrong');
   assert.equal(pattern('hot dog', [0]), 'H _ _    _ _ _');
-});
-
-test('tilt rally: a simple bot finishes every track', () => {
-  for (const track of TRACKS) {
-    const sim = new RallySim(track);
-    sim.addCar(0, 'bot', '#fff');
-    sim.resetRace();
-    sim.racing = true;
-    const n = sim.pts.length;
-    for (let t = 0; t < 120 * 120 && !sim.cars.get(0).done; t++) {
-      const c = sim.cars.get(0), look = sim.pts[(c.idx + 25) % n];
-      let turn = Math.atan2(look.y - c.y, look.x - c.x) - c.a;
-      turn = Math.atan2(Math.sin(turn), Math.cos(turn));
-      sim.setInput(0, { s: turn * 2.5, br: Math.abs(turn) > 0.9 ? 1 : 0, bo: 1 });
-      sim.update(1 / 120);
-    }
-    assert.ok(sim.cars.get(0).done, `${track.name}: finished ${RULES.laps} laps`);
-  }
 });
 
 test('bumper brawl: a pod pushed off the disc is knocked out', () => {

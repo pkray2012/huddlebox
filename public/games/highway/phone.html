@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Highway Rush controller</title>
+<link rel="stylesheet" href="../kit/phone.css">
+<link rel="stylesheet" href="phone.css">
+</head>
+<body>
+  <section id="lanes">
+    <button id="up" aria-label="Lane up"><svg viewBox="0 0 40 40"><path d="M6 28 L20 12 L34 28" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button id="down" aria-label="Lane down"><svg viewBox="0 0 40 40"><path d="M6 12 L20 28 L34 12" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  </section>
+  <section id="dash">
+    <div id="place"><b id="pos">–</b><span id="alive"></span></div>
+    <div id="dist">0 m</div>
+    <div id="shield" class="hidden">◆ Shield ready</div>
+    <div id="danger" class="hidden">DANGER! Use nitro</div>
+  </section>
+  <button id="nitro" class="pedal"><span>NITRO</span><i id="charge"></i></button>
+  <script type="module" src="phone.js"></script>
+</body>
+</html>
