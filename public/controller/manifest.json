@@ -1,6 +1,6 @@
 {
-  "name": "Jetstorm controller",
-  "short_name": "Jetstorm",
+  "name": "Party Hub",
+  "short_name": "Party Hub",
   "start_url": "/play",
   "display": "fullscreen",
   "orientation": "landscape",

@@ -73,7 +73,7 @@ const server = http.createServer(async (req, res) => {
 });
 
 // ---- Rooms -------------------------------------------------------------
-// One room per server: one TV and up to 4 phones.
+// One room per server: one TV and up to 8 phones.
 
 const wss = new WebSocketServer({ server, perMessageDeflate: false });
 
@@ -87,7 +87,9 @@ const send = (ws, msg) => { if (ws && ws.readyState === 1) ws.send(JSON.stringif
 function freeSlot(token) {
   const again = slots.findIndex((s) => s && s.token === token);
   if (again !== -1) return again;
-  return slots.findIndex((s) => s === null || s.ws === null);
+  // An empty slot first; only take a dropped player's slot when the room is otherwise full.
+  const empty = slots.indexOf(null);
+  return empty !== -1 ? empty : slots.findIndex((s) => s.ws === null);
 }
 
 wss.on('connection', (ws, req) => {
@@ -161,7 +163,7 @@ wss.on('connection', (ws, req) => {
 });
 
 server.listen(PORT, () => {
-  console.log('\n  Jetpack party server running\n');
+  console.log('\n  Party Hub server running\n');
   console.log(`  TV screen:   http://${HOST}:${PORT}/`);
   console.log(`  Phones join: ${JOIN_URL}\n`);
   console.log('  Open the TV screen on the big display, then scan the QR code with phones.\n');

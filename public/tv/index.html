@@ -3,35 +3,39 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Jetstorm</title>
+<title>Party Hub</title>
 <link rel="icon" href="/controller/icon.svg">
-<link rel="stylesheet" href="/tv/tv.css">
+<link rel="stylesheet" href="/tv/shell.css">
 </head>
 <body>
-  <canvas id="game"></canvas>
+  <!-- Games menu: join panel on the left, game cards on the right -->
+  <main id="menu">
+    <aside id="join" class="panel">
+      <h1 id="app-name">Party Hub</h1>
+      <p class="sub">Scan to join with your phone</p>
+      <img id="qr" src="/qr.svg" alt="QR code to join">
+      <p id="join-url" class="url"></p>
+      <ul id="players"></ul>
+    </aside>
 
-  <!-- Lobby: QR code, player slots and each phone's lag -->
-  <aside id="lobby" class="panel">
-    <h1 id="title">Jetstorm</h1>
-    <p class="sub">Scan to join with your phone</p>
-    <img id="qr" src="/qr.svg" alt="QR code to join">
-    <p id="join-url" class="url"></p>
-    <ul id="slots"></ul>
-    <p class="hint" id="lobby-hint">Waiting for players...</p>
-  </aside>
+    <section id="library">
+      <h2>Choose a game</h2>
+      <div id="cards" role="listbox" aria-label="Games"></div>
+      <div id="details">
+        <h3 id="d-title"></h3>
+        <p id="d-tagline"></p>
+        <p id="d-meta"></p>
+      </div>
+      <p class="hint" id="menu-hint"></p>
+    </section>
+  </main>
 
-  <!-- End of match -->
-  <section id="results" class="panel hidden">
-    <p id="results-reason" class="reason"></p>
-    <svg id="trophy" viewBox="0 0 64 64" aria-hidden="true"><path fill="currentColor" d="M18 6h28v6h10v6c0 8-6 14-13 15-2 5-5 8-8 9v8h9v8H20v-8h9v-8c-3-1-6-4-8-9C14 32 8 26 8 18v-6h10zm-4 12c0 4 2 8 5 9-1-3-1-6-1-9zm32 0c0 3 0 6-1 9 3-1 5-5 5-9z"/></svg>
-    <h2 id="winner"></h2>
-    <table id="board"></table>
-    <p class="hint">Press <b>Rematch</b> on any phone, or OK on the remote. <b>Skip arena</b> on a phone (or → on the remote) picks the next one.</p>
-    <p class="hint" id="next-arena"></p>
-  </section>
+  <!-- The running game -->
+  <iframe id="game" class="hidden" title="Game" allow="autoplay; fullscreen"></iframe>
 
+  <div id="notice" class="hidden"></div>
   <div id="toasts"></div>
 
-  <script type="module" src="/tv/main.js"></script>
+  <script type="module" src="/tv/shell.js"></script>
 </body>
 </html>

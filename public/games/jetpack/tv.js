@@ -1,12 +1,13 @@
-// TV screen: connects the hub (phones, lobby, lag) to the Jetstorm game.
+// Jetstorm, TV side: runs inside the hub and talks to phones through the SDK.
 // Match flow: lobby (warm-up) -> countdown -> play -> results -> countdown ...
 
-import { GAME_TITLE } from '/config.js';
-import { Hub } from '/hub/hub.js';
-import { JetpackGame, MATCH } from '/games/jetpack/game.js';
-import { MAPS } from '/games/jetpack/map.js';
-import { Renderer } from '/games/jetpack/render.js';
-import { playEvent, unlockAudio } from '/games/jetpack/sound.js';
+import { Hub } from '/sdk/tv.js';
+import { JetpackGame, MATCH } from './game.js';
+import { MAPS } from './map.js';
+import { Renderer } from './render.js';
+import { playEvent, unlockAudio } from './sound.js';
+
+const GAME_TITLE = 'Jetstorm';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -17,11 +18,9 @@ const LOST_KICK = 30;   // seconds a dropped phone has to reconnect (Wi-Fi glitc
 
 document.title = GAME_TITLE;
 $('title').textContent = GAME_TITLE;
-fetch('/join.json').then((r) => r.json()).then(({ url }) => { $('join-url').textContent = url; });
-
-// ?low=1 renders at 720p for slower TVs.
-const renderer = new Renderer($('game'), { scale: params.has('low') ? 2 / 3 : 1 });
-const hub = new Hub({ maxPlayers: 8 });
+// ?low=1 renders at 720p for slower TVs. Otherwise quality adapts on its own (see frame()).
+let renderer = new Renderer($('game'), { scale: params.has('low') ? 2 / 3 : 1 });
+const hub = new Hub();
 const killFeed = [];
 
 const game = new JetpackGame((e) => {
@@ -177,7 +176,7 @@ hub.on('leave', (p, reason) => {
   renderSlots();
 });
 hub.on('lag', renderSlots);
-hub.on('config', renderSlots);
+hub.on('config', () => { $('join-url').textContent = hub.joinUrl; renderSlots(); });
 hub.on('input', (slot, input) => {
   if (phase === 'countdown') return; // freeze until GO
   game.setInput(slot, input);
@@ -185,11 +184,12 @@ hub.on('input', (slot, input) => {
 hub.on('start', () => startCountdown());
 hub.on('skip', (slot) => skipArena(game.players.get(slot)?.name));
 hub.connect();
+unlockAudio(); // works straight away in the TV app; browsers wait for the first key press
 
 // TV remote: OK / Enter starts or restarts. Any key also enables sound.
 addEventListener('keydown', (e) => {
   unlockAudio();
-  if (e.key === 'Enter' || e.key === ' ') startCountdown();
+  if (e.key === 'Enter' || e.key === ' ' || e.keyCode === 23) startCountdown();
   if (e.key === 'ArrowRight') skipArena(); // remote: right = next arena
 });
 addEventListener('pointerdown', unlockAudio);
@@ -253,9 +253,23 @@ function toast(text, color = '#e8ecff') {
 
 let last = performance.now();
 
+// Smoothness first: if this TV can't keep up at 1080p, drop to 720p once.
+// Frame times are sampled during play, when the screen is busiest.
+const slowFrames = { n: 0, total: 0 };
+function watchFrameRate(dt) {
+  if (phase !== 'play' || renderer.scale < 1 || params.has('hq')) return;
+  slowFrames.n++;
+  slowFrames.total += dt;
+  if (slowFrames.n < 180) return;
+  const avg = slowFrames.total / slowFrames.n;
+  slowFrames.n = 0; slowFrames.total = 0;
+  if (avg > 1 / 45) renderer = new Renderer($('game'), { scale: 2 / 3 });
+}
+
 function frame(now) {
   const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
   last = now;
+  watchFrameRate(dt);
 
   if (phase === 'countdown') {
     const before = Math.ceil(countdown);
