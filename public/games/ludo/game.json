@@ -1,0 +1,10 @@
+{
+  "id": "ludo",
+  "title": "Ludo",
+  "tagline": "The classic race for 2 to 4. Roll on your phone, capture, get all 4 home.",
+  "minPlayers": 2,
+  "maxPlayers": 4,
+  "color": "#ffd23f",
+  "card": "card.svg",
+  "orientation": "portrait"
+}

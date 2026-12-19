@@ -1,0 +1,29 @@
+#pad {
+  position: fixed; inset: 48px 0 0; display: flex; flex-direction: column; align-items: center;
+  gap: 10px; padding: 8px 10px 16px;
+}
+#board {
+  width: min(100%, 62vh); aspect-ratio: 1; display: grid; grid-template: repeat(8, 1fr) / repeat(8, 1fr);
+  border-radius: 10px; overflow: hidden; box-shadow: 0 0 30px #39f0ff33; border: 2px solid #39f0ff55;
+}
+.sq { position: relative; display: flex; align-items: center; justify-content: center; }
+.sq.l { background: #232e58; } .sq.d { background: #141c3a; }
+.sq.last { box-shadow: inset 0 0 0 100px #ffd23f33; }
+.sq.check { box-shadow: inset 0 0 0 100px #ff4f6a66; }
+.sq.sel { box-shadow: inset 0 0 0 3px var(--me), inset 0 0 0 100px #ffffff14; }
+.sq svg { width: 88%; height: 88%; pointer-events: none; }
+.sq .dot { position: absolute; width: 30%; height: 30%; border-radius: 50%; background: var(--me); opacity: .75; pointer-events: none; }
+.sq .ring { position: absolute; inset: 6%; border-radius: 50%; border: 4px solid var(--me); opacity: .75; pointer-events: none; }
+.w-piece { fill: #e9f7ff; stroke: #39f0ff; stroke-width: 3; filter: drop-shadow(0 0 4px #39f0ff); }
+.b-piece { fill: #ff4fd8; stroke: #ffffff55; stroke-width: 3; filter: drop-shadow(0 0 4px #ff4fd8); }
+.who { width: min(100%, 62vh); display: flex; justify-content: space-between; align-items: center; font-size: 18px; }
+.who.turn b { text-shadow: 0 0 14px currentColor; }
+.clock { font: 800 20px ui-monospace, monospace; padding: 4px 10px; border-radius: 8px; background: #ffffff0d; }
+.who.turn .clock { background: var(--me); color: var(--bg); }
+#msg { margin: 0; min-height: 1.3em; font-weight: 800; color: var(--me); }
+#resign { padding: 8px 16px; font-size: 15px; }
+#promo { position: fixed; inset: 0; z-index: 6; background: #0b0f1ae8; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
+#promo p { font-size: 20px; margin: 0; }
+#promo-pick { display: flex; gap: 10px; }
+#promo-pick button { width: 72px; height: 72px; padding: 6px; background: var(--panel); border: 1px solid var(--line); }
+#promo-pick svg { width: 100%; height: 100%; }

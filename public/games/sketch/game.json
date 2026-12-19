@@ -1,0 +1,10 @@
+{
+  "id": "sketch",
+  "title": "Sketch Clash",
+  "tagline": "Draw a secret word on your phone. Everyone races to guess it.",
+  "minPlayers": 2,
+  "maxPlayers": 8,
+  "color": "#ff4fd8",
+  "card": "card.svg",
+  "orientation": "portrait"
+}
