@@ -7,3 +7,4 @@ android/local.properties
 *.apk
 android/scripts/out/
 android/scripts/node_modules/
+server/.cert/

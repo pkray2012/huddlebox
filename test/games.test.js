@@ -73,3 +73,26 @@ test('bumper brawl: a pod pushed off the disc is knocked out', () => {
   for (let t = 0; t < 120 * 4; t++) { sim.setInput(0, { mx: 1, my: 0 }); sim.update(1 / 120); }
   assert.ok(events.some((e) => e.type === 'out' && e.slot === 0));
 });
+
+test('doodle board snapshot splits into small parts and joins back exactly', async () => {
+  const { snapshotParts, addPiece, cleanStroke } = await import('../public/games/doodle/board.js');
+  const strokes = [];
+  for (let k = 0; k < 40; k++) {
+    const p = [];
+    for (let i = 0; i < 3000; i++) p.push((i * 7 + k) % 1600, (i * 3 + k) % 900);
+    strokes.push({ id: `${k % 4}.s${k}`, s: k % 4, c: '#39f0ff', w: 12, p });
+  }
+  strokes.push({ id: '1.dot', s: 1, c: '#ffffff', w: 5, p: [10, 10] });
+  const parts = snapshotParts(strokes);
+  assert.ok(parts.length > 1);
+  for (const part of parts) assert.ok(JSON.stringify({ t: 'board', part: 0, of: 99, strokes: part }).length < 64 * 1024);
+  const back = [];
+  for (const part of parts) for (const piece of part) addPiece(back, piece, { overlap: true });
+  assert.deepEqual(back.map((s) => s.id), strokes.map((s) => s.id));
+  back.forEach((s, i) => assert.deepEqual(s.p, strokes[i].p));
+  assert.deepEqual(snapshotParts([]), [[]]);
+
+  const s = cleanStroke({ id: 'x', c: 'javascript:', w: 999, p: [-5, 2000, 3, 4, 5] });
+  assert.deepEqual(s, { id: 'x', c: '#ffffff', w: 80, p: [0, 900, 3, 4] });
+  assert.equal(cleanStroke({ id: 1, p: [] }), null);
+});

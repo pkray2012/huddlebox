@@ -1,0 +1,10 @@
+{
+  "id": "doodle",
+  "title": "Doodle Board",
+  "tagline": "Just draw. Your phone is the pen, the TV is the canvas.",
+  "minPlayers": 1,
+  "maxPlayers": 8,
+  "color": "#ffd23f",
+  "card": "card.svg",
+  "orientation": "landscape"
+}

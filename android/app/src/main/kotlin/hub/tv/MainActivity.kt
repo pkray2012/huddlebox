@@ -17,6 +17,8 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import hub.server.HubServer
+import hub.server.Tls
+import java.io.File
 import java.io.FileNotFoundException
 
 /**
@@ -52,6 +54,8 @@ class MainActivity : Activity() {
                 try { assets.open(path).use { it.readBytes() } } catch (_: FileNotFoundException) { null }
             },
             log = { Log.i(TAG, it) },
+            // HTTPS for games that read phone motion sensors. Made once per TV, kept in app storage.
+            tls = try { Tls.context(File(filesDir, "hub-tls.p12")) } catch (e: Exception) { Log.w(TAG, "No HTTPS", e); null },
         )
         server = s
         // Opening a socket isn't allowed on the main thread.
