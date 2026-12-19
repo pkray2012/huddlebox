@@ -1,0 +1,10 @@
+{
+  "id": "drag",
+  "title": "Drag Duel",
+  "tagline": "Launch on green, shift at the perfect moment. Quarter-mile showdowns.",
+  "minPlayers": 1,
+  "maxPlayers": 8,
+  "color": "#ff4fd8",
+  "card": "card.svg",
+  "orientation": "landscape"
+}
