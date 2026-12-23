@@ -9,7 +9,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const key = (k) => execSync(`adb shell input keyevent ${k}`);
 let failures = 0;
 /** Polls a TV expression until it's true (the emulator renders slowly). */
-async function until(tv, expr, ms = 20000) {
+async function until(tv, expr, ms = 45000) {
   const end = Date.now() + ms;
   while (Date.now() < end) { if (await tv.eval(expr).catch(() => false)) return true; await sleep(500); }
   return false;
@@ -89,7 +89,7 @@ const FPS = `new Promise((res) => { const w = document.getElementById('game').co
   await until(tv, `document.getElementById('game').contentDocument.getElementById('lobby').classList.contains('hidden')`, 10000);
   const moving = setInterval(() => { for (const p of phones) p.frameLocator('#game').locator('body').press(Math.random() < 0.5 ? 'a' : 'd').catch(() => {}); }, 400);
   check('Match started from the remote', await tv.eval(`document.getElementById('game').contentDocument.getElementById('lobby').classList.contains('hidden')`));
-  console.log('TV frames per second during play (software-rendered emulator):', await tv.eval(FPS));
+  console.log('TV frames per second during play (software-rendered emulator):', await tv.eval(FPS), 'at quality level', await tv.eval(`localStorage.getItem('hub-gfx-level')`));
   await tv.shot('3-tv-match');
   await phones[0].screenshot({ path: 'out/3-host-playing.png' });
   clearInterval(moving);

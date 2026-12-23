@@ -20,24 +20,36 @@ const LEVELS = [
   { height: 720, shadows: 1024, aa: true },
   { height: 720, shadows: 0, aa: false },
   { height: 540, shadows: 0, aa: false },
+  { height: 432, shadows: 0, aa: false },
 ];
 const KEY = 'hub-gfx-level';
 const readLevel = () => { try { return Math.min(LEVELS.length - 1, Math.max(0, Number(localStorage.getItem(KEY)) || 0)); } catch { return 0; } };
 const saveLevel = (l) => { try { localStorage.setItem(KEY, String(l)); } catch { /* private mode */ } };
 
-/** Watches frame times and says when to drop a level. A single hiccup never counts. */
-class Governor {
-  constructor(onDrop) { this.onDrop = onDrop; this.times = []; this.settle = 90; this.last = 0; }
+/**
+ * Watches frame times and says how many levels to drop. A hiccup (a scene loading, a
+ * hidden tab) never counts, but a TV that stays slow is judged by the clock, not by a
+ * number of frames, so the slowest TVs are helped soonest.
+ */
+export class Governor {
+  constructor(onDrop) { this.onDrop = onDrop; this.last = 0; this.stalls = 0; this.#wait(0, 1500); }
+  #wait(now, ms) { this.times = []; this.since = now; this.from = now + ms; }
   frame(now) {
+    if (!this.last) { this.last = now; this.#wait(now, 1500); return; }
     const ms = now - this.last;
     this.last = now;
-    if (ms > 250) { this.settle = 60; this.times.length = 0; return; }   // tab was hidden or a scene was loading
-    if (this.settle > 0) { this.settle--; return; }
+    if (now < this.from) return;
+    if (ms > 250) {
+      // One long frame is a hiccup. Six in a row means this TV can't draw the scene.
+      if (++this.stalls >= 6) { this.stalls = 0; this.#wait(now, 1500); this.onDrop(9); }
+      return;
+    }
+    this.stalls = 0;
     this.times.push(ms);
-    if (this.times.length < 90) return;
-    const mid = this.times.sort((a, b) => a - b)[45];
-    this.times.length = 0;
-    if (mid > 23.5) { this.settle = 60; this.onDrop(); }                 // below ~43 fps (50 Hz TVs run at 20 ms)
+    if (this.times.length < 90 && !(this.times.length >= 12 && now - this.since > 4000)) return;
+    const mid = this.times.sort((a, b) => a - b)[this.times.length >> 1];
+    this.#wait(now, mid > 23.5 ? 1000 : 0);
+    if (mid > 23.5) this.onDrop(mid > 90 ? 9 : mid > 45 ? 2 : 1); // below ~43 fps (50 Hz TVs run at 20 ms)
   }
 }
 
@@ -65,7 +77,7 @@ export class Stage3D {
     r.shadowMap.type = THREE.PCFShadowMap;
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(fov, 16 / 9, near, far);
-    this.governor = new Governor(() => this.#drop());
+    this.governor = new Governor((n) => this.#drop(n));
     this.onLevel = null;
     this.#apply();
   }
@@ -80,9 +92,9 @@ export class Stage3D {
     this.renderer.shadowMap.enabled = this.shadowsOn;
   }
 
-  #drop() {
+  #drop(n) {
     if (this.level >= LEVELS.length - 1) return;
-    this.level++;
+    this.level = Math.min(LEVELS.length - 1, this.level + n);
     saveLevel(this.level);
     const had = this.renderer.shadowMap.enabled;
     this.#apply();

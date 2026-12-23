@@ -109,7 +109,7 @@ Everything is drawn in code, so there are no model or texture files to license. 
 
 A game keeps its rules in plain files that Node can test, and a `world.js` that draws the current state. Never let `world.js` change the game.
 
-**Staying smooth.** The kit measures frame time and steps quality down by itself (resolution, then shadows and detail). It remembers the level in `localStorage` as `hub-gfx-level`, from 0 (full) to 4 (lightest). Use `Crowd` for anything that repeats, reuse objects instead of creating them each frame, and avoid full-screen effects.
+**Staying smooth.** The kit measures frame time and steps quality down by itself (resolution, then shadows and detail). It remembers the level in `localStorage` as `hub-gfx-level`, from 0 (full) to 5 (lightest). Use `Crowd` for anything that repeats, reuse objects instead of creating them each frame, and avoid full-screen effects.
 
 ## Ending a game
 
