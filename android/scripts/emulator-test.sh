@@ -33,7 +33,7 @@ status=0
 node drive.cjs || status=$?
 
 echo "::group::App log"
-adb logcat -d | grep -iE "chromium|PartyHub|AndroidRuntime|FATAL" | tail -80 || true
+timeout 60 adb logcat -d | grep -iE "chromium|PartyHub|AndroidRuntime|FATAL" | tail -80 || true
 echo "::endgroup::"
-if adb logcat -d | grep -q "FATAL EXCEPTION"; then echo "App crashed"; status=1; fi
+if timeout 60 adb logcat -d | grep -q "FATAL EXCEPTION"; then echo "App crashed"; status=1; fi
 exit $status

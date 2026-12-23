@@ -326,6 +326,19 @@ function renderCards() {
   renderMenuHint();
 }
 
+/** A picture's colors as a tiny image. Drawn in memory, so the menu needs no graphics-chip canvas. */
+function glowOf(img) {
+  const small = (src, w, h) => {
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(src, 0, 0, w, h);
+    return c;
+  };
+  return small(small(img, 6, 4), 48, 27).toDataURL();
+}
+
 /** Puts the selected game's art in the banner and its colors behind the whole menu. */
 function showCover(g) {
   const src = g.cover || g.card ? `/games/${g.id}/${encodeURI(g.cover || g.card)}` : '';
@@ -338,10 +351,7 @@ function showCover(g) {
     el.src = src;
     el.classList.remove('swap');
     requestAnimationFrame(() => el.classList.add('swap'));
-    const c = $('glow'), ctx = c.getContext('2d');
-    ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(img, 0, 0, 6, 4);
-    ctx.drawImage(c, 0, 0, 6, 4, 0, 0, c.width, c.height);
+    $('glow').style.backgroundImage = `url(${glowOf(img)})`;
   };
   img.src = src;
 }
