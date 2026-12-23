@@ -211,7 +211,7 @@ def sky(color, strength):
 def render(exposure=0.0, bounces=6, path=None, view='Khronos PBR Neutral'):
     c = info['camera']
     if not scene.camera:
-        cam = bpy.data.cameras.new('cam'); cam.sensor_fit = 'VERTICAL'; cam.angle = 2 * math.atan(math.tan(math.radians(c['fov']) / 2) * c.get('roomy', 1)); cam.shift_y = c.get('shift', 0) / c.get('roomy', 1); cam.clip_end = 1000
+        cam = bpy.data.cameras.new('cam'); cam.sensor_fit = 'VERTICAL'; cam.angle = 2 * math.atan(math.tan(math.radians(c['fov']) / 2) * c.get('roomy', 1)); cam.shift_y = c.get('shift', 0) / c.get('roomy', 1); cam.clip_end = 9000
         scene.camera = link('cam', cam, c['from'], c['to'])
     r = scene.render
     r.engine = 'CYCLES'; r.resolution_x = min(width, c.get('most', width)); r.resolution_y = round(r.resolution_x * c.get('tall', 9 / 16)); r.resolution_percentage = 100
@@ -248,6 +248,6 @@ def behind(name):
     m.finish(); m.t.links.new(m.node('ShaderNodeEmission', {'Color': pic.outputs[0]}).outputs[0], m.t.nodes['Material Output'].inputs[0])
     eye, look = v3(info['camera']['from']), v3(info['camera']['to'])
     way = (look - eye).normalized()
-    o = sheet(name, -900, 900, -600, 600, 0, m); o.matrix_world = Matrix.Translation(eye + way * 420) @ (-way).to_track_quat('Z', 'Y').to_matrix().to_4x4()
+    o = sheet(name, -9000, 9000, -6000, 6000, 0, m); o.matrix_world = Matrix.Translation(eye + way * 4000) @ (-way).to_track_quat('Z', 'Y').to_matrix().to_4x4()
     o.visible_shadow = o.visible_diffuse = o.visible_glossy = False
     return o

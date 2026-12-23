@@ -1,9 +1,11 @@
-// Drag Duel in 3D: a floodlit night strip, filmed from a camera car beside the track.
+// Drag Duel: a floodlit night strip, filmed from a camera car beside the track. The camera moves,
+// so this is live 3D, but the crowd, the asphalt and the buildings are detailed drawings made
+// ahead of time (tools/scenery/racing).
 // Distance down the strip becomes -z; lanes are spread along x.
 
-import { THREE, Stage3D, Fx, Tags, Crowd, paint, makeNoise, slab, tint, merge, rng, contactShadow, lightPool } from '../kit/gfx.js';
+import { THREE, Stage3D, Fx, Tags, Crowd, paint, slab, tint, merge, rng, contactShadow, lightPool } from '../kit/gfx.js';
 import { Fleet } from '../kit/cars.js';
-import { skyTexture, Towers } from '../kit/scenery.js';
+import { art, skyTexture, Towers } from '../kit/scenery.js';
 import { DRAG } from './engine.js';
 
 const LANE = 3.9;
@@ -30,28 +32,16 @@ export class World {
     this.cam = { z: 6, dist: 15, side: 13 };
     this.shake = 0;
     this.m = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.e = new THREE.Euler(); this.v = new THREE.Vector3(); this.one = new THREE.Vector3(1, 1, 1);
-    s.renderer.compile(scene, s.camera);
   }
 
   #strip() {
-    const scene = this.stage.scene, r = rng(5), n = makeNoise(6);
+    const scene = this.stage.scene;
     const W = this.width = LANE * 8 + 4;
-    this.asphalt = paint(1024, 1024, (g, w, h) => {
-      const img = g.createImageData(256, 256);
-      for (let i = 0; i < 65536; i++) {
-        const x = i % 256, y = i >> 8, groove = Math.pow(Math.abs(Math.sin(((x / 256) * W - 2) / LANE * Math.PI * 2 + Math.PI / 2)), 6) * 16;
-        const v = 46 + n(x / 3, y / 5) * 9 + (r() - 0.5) * 9 + n.fbm(x / 40, y / 60, 3) * 12 - groove;
-        img.data.set([v, v, v * 1.2, 255], i * 4);
-      }
-      const c = document.createElement('canvas'); c.width = c.height = 256; c.getContext('2d').putImageData(img, 0, 0);
-      g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, w, h);
-      g.fillStyle = '#f4f0ff';
-      for (let l = 0; l <= 8; l++) g.fillRect(((2 + l * LANE) / W) * w - 2, 0, 4, h);
-    }, { repeat: [1, (L + 160) / 26] });
+    this.asphalt = art('strip', [1, (L + 160) / 30]);
     const road = new THREE.Mesh(new THREE.PlaneGeometry(W, L + 160), new THREE.MeshStandardMaterial({ map: this.asphalt, roughness: 0.5, metalness: 0.1 }));
     road.rotation.x = -Math.PI / 2; road.position.z = -L / 2 - 30; road.receiveShadow = true;
     scene.add(road);
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(700, 1200), new THREE.MeshLambertMaterial({ color: '#1d1a38' }));
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(700, 1200), new THREE.MeshBasicMaterial({ map: art('verge', [40, 70]), color: '#4a4478' }));
     ground.rotation.x = -Math.PI / 2; ground.position.set(0, -0.08, -300); scene.add(ground);
 
     // Start line, finish line and distance numbers painted on the track.
@@ -85,19 +75,8 @@ export class World {
     }));
     sky.position.set(0, 38, -200); sky.renderOrder = -10; scene.add(sky);
 
-    // Grandstand: stepped rows with a painted crowd.
-    const crowdTex = paint(1024, 256, (g, w, h) => {
-      g.fillStyle = '#191433'; g.fillRect(0, 0, w, h);
-      const tones = ['#ff6a8a', '#ffd25e', '#5ed0ff', '#f0f0ff', '#8affa0', '#c08bff', '#ff9a4d'], skin = ['#f0c8a0', '#c98d62', '#8a5a3c', '#e8b48a'];
-      for (let y = 0; y < 8; y++) for (let x = 0; x < 64; x++) {
-        if (r() < 0.12) continue;
-        const px = x * 16 + 3 + r() * 4, py = y * 32 + 6 + r() * 4;
-        g.fillStyle = tones[Math.floor(r() * 7)]; g.beginPath(); g.roundRect(px - 1, py + 9, 12, 20, 5); g.fill();
-        g.fillStyle = skin[Math.floor(r() * 4)]; g.beginPath(); g.arc(px + 5, py + 5, 5, 0, 7); g.fill();
-      }
-    }, { repeat: [1, 1] });
-    crowdTex.wrapS = THREE.RepeatWrapping; crowdTex.repeat.set(7, 1);
-    const stand = new THREE.Mesh(new THREE.PlaneGeometry(L * 0.92, 15), new THREE.MeshLambertMaterial({ map: crowdTex, emissive: '#ffffff', emissiveMap: crowdTex, emissiveIntensity: 0.32 }));
+    // Grandstand: stepped rows, full of people.
+    const stand = new THREE.Mesh(new THREE.PlaneGeometry(L * 0.92, 15), new THREE.MeshBasicMaterial({ map: art('crowd', [L * 0.92 / 24, 1]) }));
     stand.rotation.set(-0.72, Math.PI / 2, 0, 'YXZ'); stand.position.set(-W / 2 - 13, 6.6, -L / 2); scene.add(stand);
     const roof = new THREE.Mesh(slab(14, 0.5, L * 0.94, 0.2), new THREE.MeshLambertMaterial({ color: '#3a2f74' }));
     roof.position.set(-W / 2 - 15, 16, -L / 2); roof.rotation.z = -0.1; scene.add(roof);
@@ -105,9 +84,9 @@ export class World {
     edge.position.set(-W / 2 - 8, 15.5, -L / 2); scene.add(edge);
     // Sponsor boards (made-up brands).
     const names = [['TURBO COLA', '#ff3b5c'], ['NITRO+', '#1fb6ff'], ['BOLT TYRES', '#ffb400'], ['PARTY HUB', '#8a4dff'], ['REDLINE OIL', '#00b884']];
-    const ads = paint(2048, 128, (g, w, h) => names.forEach(([t, c], i) => {
-      const x = (i * w) / 5; g.fillStyle = c; g.fillRect(x, 0, w / 5 - 6, h);
-      g.fillStyle = '#fff'; g.font = '800 78px "Baloo 2"'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, x + w / 10 - 3, h / 2 + 6, w / 5 - 40);
+    const ads = paint(4096, 256, (g, w, h) => names.forEach(([t, c], i) => {
+      const x = (i * w) / 5; g.fillStyle = c; g.fillRect(x, 0, w / 5 - 10, h); const sh = g.createLinearGradient(0, 0, 0, h); sh.addColorStop(0, 'rgba(255,255,255,.28)'); sh.addColorStop(0.5, 'rgba(255,255,255,0)'); sh.addColorStop(1, 'rgba(0,0,0,.3)'); g.fillStyle = sh; g.fillRect(x, 0, w / 5 - 10, h);
+      g.fillStyle = '#fff'; g.font = '800 156px "Baloo 2"'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, x + w / 10 - 3, h / 2 + 12, w / 5 - 80);
     }));
     ads.wrapS = THREE.RepeatWrapping; ads.repeat.set(6, 1);
     const boards = new THREE.Mesh(new THREE.PlaneGeometry(L + 40, 1.9), new THREE.MeshBasicMaterial({ map: ads }));
@@ -123,8 +102,8 @@ export class World {
     for (let i = 0; i < 7; i++) { const z = 20 - i * 72; towers.put(new THREE.Matrix4().makeTranslation(-W / 2 - 25, 0, z), null); this.floods.push(z); }
     towers.flush();
 
-    const city = new Towers(scene, 50, 8, 1);
-    for (let i = 0; i < 46; i++) city.put(-95 - r() * 120, 60 - i * 13 + r() * 8, 11 + r() * 9, 22 + r() ** 2 * 80, 12 + r() * 8, ['#ffffff', '#ffb0e0', '#a8c0ff', '#c8a8ff'][Math.floor(r() * 4)]);
+    const city = new Towers(scene, 24);
+    for (let i = 0; i < 46; i++) city.put(-95 - r() * 120, 60 - i * 13 + r() * 8, 11 + r() * 9, 22 + r() ** 2 * 80, 12 + r() * 8, ['#8f86c8', '#a07ab8', '#7a88c8', '#8a78c0'][Math.floor(r() * 4)], i);
     city.flush();
 
     // Finish arch.

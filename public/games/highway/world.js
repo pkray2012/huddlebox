@@ -1,11 +1,13 @@
-// Highway Rush in 3D: a coastal highway at sunset, seen from a chase camera.
+// Highway Rush: a coastal highway at sunset, seen from a chase camera. The camera moves, so
+// this is live 3D, but its surfaces (sky, buildings, palms, ground) are detailed drawings
+// made ahead of time (tools/scenery/racing).
 // Reads the simulation and draws it; it never changes the rules.
 //
 // Simulation x (how far up the road) becomes -z, simulation y (lane) becomes x.
 
-import { THREE, Stage3D, Fx, Tags, Crowd, paint, makeNoise, slab, tint, merge, rng, contactShadow } from '../kit/gfx.js';
+import { THREE, Stage3D, Fx, Tags, Crowd, paint, slab, tint, merge, rng, contactShadow } from '../kit/gfx.js';
 import { Fleet } from '../kit/cars.js';
-import { skyTexture, Sky, palmGeo, lampGeo, Towers } from '../kit/scenery.js';
+import { art, Sky, Palms, lampGeo, Towers } from '../kit/scenery.js';
 import { RULES } from './sim.js';
 
 const M = 0.045;                       // metres per simulation pixel, along the road
@@ -31,10 +33,7 @@ export class World {
     this.sun = s.keyLight('#ffbe8a', 2.6, [-16, 30, -26], 26, [0, 0, -18]);
     scene.add(new THREE.HemisphereLight('#c9b0ff', '#5a3040', 0.7));
 
-    this.sky = new Sky(scene, skyTexture({
-      stops: [[0, '#2b2466'], [0.35, '#7a3f95'], [0.62, '#e0607f'], [0.84, '#ff9a6b'], [1, '#ffd08a']],
-      sun: [0.46, 0.55, 58, '#ffe9a8', 'rgba(255,214,130,.85)'], hills: ['#a8567c', '#6f3a68'], city: '#4a2a58', stars: 60,
-    }), { dist: 520, width: 1150 });
+    this.sky = new Sky(scene, art('coast'), { dist: 520, width: 1150 });
 
     this.#ground();
     this.fx = new Fx(scene, 900);
@@ -50,51 +49,29 @@ export class World {
     this.shake = 0;
     this.m = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.e = new THREE.Euler(); this.v = new THREE.Vector3(); this.one = new THREE.Vector3(1, 1, 1);
     this.wrecks = [];
-    s.renderer.compile(scene, s.camera);
   }
 
   // ---- Building the place ---------------------------------------------------------
 
   #ground() {
     const scene = this.stage.scene, r = rng(11);
-    // Road: worn asphalt with painted lanes. The texture scrolls, the mesh stays put.
-    const noise = makeNoise(9);
-    const tile = 24; // metres of road per texture repeat
-    this.roadTex = paint(1024, 1024, (g, w, h) => {
-      const img = g.createImageData(256, 256);
-      for (let i = 0; i < 256 * 256; i++) {
-        const x = i % 256, y = (i / 256) | 0, wheel = Math.abs(Math.sin((x / 256) * RULES.lanes * Math.PI * 2)) * 7;
-        const v = 47 + noise(x / 4, y / 4) * 8 + (r() - 0.5) * 11 - wheel + noise.fbm(x / 32, y / 32, 3) * 10;
-        img.data.set([v, v * 0.96, v * 1.12, 255], i * 4);
-      }
-      const c = document.createElement('canvas'); c.width = c.height = 256; c.getContext('2d').putImageData(img, 0, 0);
-      g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, w, h);
-      const shoulder = 1.3 / (ROAD + 2.6), lane = (1 - shoulder * 2) / RULES.lanes;
-      g.fillStyle = '#fff3dc';
-      for (let l = 1; l < RULES.lanes; l++) for (let k = 0; k < 2; k++) g.fillRect(w * (shoulder + lane * l) - 4, h * (k * 0.5 + 0.1), 8, h * 0.2);
-      g.fillStyle = '#ffc13b';
-      g.fillRect(w * shoulder - 7, 0, 9, h); g.fillRect(w * (1 - shoulder) - 2, 0, 9, h);
-    }, { repeat: [1, 340 / tile] });
-    this.tile = tile;
+    // The ground scrolls, the meshes stay put.
+    this.tile = 24; // metres of road per texture repeat
+    this.roadTex = art('road', [1, 340 / this.tile]);
     const road = new THREE.Mesh(new THREE.PlaneGeometry(ROAD + 2.6, 340), new THREE.MeshStandardMaterial({ map: this.roadTex, roughness: 0.42, metalness: 0.15 }));
     road.rotation.x = -Math.PI / 2; road.position.z = -125; road.receiveShadow = true;
     scene.add(road);
 
-    // Verges, beach and sea on the left, city ground on the right.
-    const flat = (color, w, x, y, rough = 1) => {
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, 600), rough < 1 ? new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 0.3 }) : new THREE.MeshLambertMaterial({ color }));
-      m.rotation.x = -Math.PI / 2; m.position.set(x, y, -220); scene.add(m); return m;
+    // Beach and sea on the left, pavement and grass on the right. `size` is how many metres one drawing covers.
+    this.grounds = [];
+    const flat = (name, size, w, x, y, tone = '#ffffff') => {
+      const map = art(name, [w / size, 600 / size]), m = new THREE.Mesh(new THREE.PlaneGeometry(w, 600), new THREE.MeshBasicMaterial({ map, color: tone }));
+      m.rotation.x = -Math.PI / 2; m.position.set(x, y, -220); scene.add(m); this.grounds.push([map, size]); return map;
     };
-    flat('#c98a66', 26, -ROAD / 2 - 13, -0.12);
-    this.sea = flat('#3f4f8f', 400, -ROAD / 2 - 215, -0.4, 0.16);
-    flat('#5b4058', 300, ROAD / 2 + 150, -0.12);
-    this.waves = this.sea.material.normalMap = paint(256, 256, (g, w, h) => {
-      const n = makeNoise(3, 16), img = g.createImageData(w, h), H = (x, y) => n.fbm(x / 16, y / 16, 3);
-      for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i += 4) {
-        img.data.set([128 + (H(x + 1, y) - H(x - 1, y)) * 420, 128 + (H(x, y + 1) - H(x, y - 1)) * 420, 235, 255], i);
-      }
-      g.putImageData(img, 0, 0);
-    }, { srgb: false, repeat: [40, 60] });
+    flat('sand', 14, 26, -ROAD / 2 - 13, -0.12);
+    this.sea = flat('sea', 46, 500, -ROAD / 2 - 270, -0.4);
+    flat('verge', 16, 300, ROAD / 2 + 150, -0.14);
+    flat('paving', 6, 9, ROAD / 2 + 6, -0.1);
 
     // Barriers: concrete base with a glowing rail.
     for (const [x, col] of [[-ROAD / 2 - 1.5, '#ff5fa8'], [ROAD / 2 + 1.5, '#4fd8ff']]) {
@@ -104,22 +81,21 @@ export class World {
       rail.position.set(x, 0.82, -170); scene.add(rail);
     }
 
-    const veg = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
-    this.palms = new Crowd(scene, palmGeo(3), veg, 34, { shadow: true });
+    this.palms = new Palms(scene, 30);
     this.lamps = new Crowd(scene, lampGeo(), new THREE.MeshLambertMaterial({ vertexColors: true, emissive: '#554433' }), 24);
-    this.towers = new Towers(scene, 60, 5, 0.8);
+    this.towers = new Towers(scene, 30);
     this.board = new Crowd(scene, this.#billboardGeo(), new THREE.MeshLambertMaterial({ vertexColors: true }), 2);
     this.signs = new THREE.Mesh(new THREE.PlaneGeometry(10.8, 3.1), new THREE.MeshBasicMaterial({ map: this.#signTexture(), toneMapped: false }));
     scene.add(this.signs);
 
     // Fixed layout along the loop.
     this.layout = { palms: [], towers: [] };
-    for (let i = 0; i < 17; i++) this.layout.palms.push({ d: (i / 17) * LOOP + r() * 4, x: -ROAD / 2 - 5 - r() * 7, s: 0.9 + r() * 0.5, a: r() * 6.28 });
-    for (let i = 0; i < 9; i++) this.layout.palms.push({ d: (i / 9) * LOOP + r() * 8, x: ROAD / 2 + 4.6, s: 0.85 + r() * 0.3, a: r() * 6.28 });
-    const tones = ['#ffffff', '#ffc9b8', '#c9c0ff', '#ffd9a8', '#a8d8ff'];
+    for (let i = 0; i < 17; i++) this.layout.palms.push({ d: (i / 17) * LOOP + r() * 4, x: -ROAD / 2 - 5 - r() * 7, s: 0.9 + r() * 0.5, k: i });
+    for (let i = 0; i < 9; i++) this.layout.palms.push({ d: (i / 9) * LOOP + r() * 8, x: ROAD / 2 + 4.6, s: 0.85 + r() * 0.3, k: i + 1 });
+    const tones = ['#ffffff', '#ffe4d8', '#e8dcff', '#fff0d8', '#dcecff'];
     for (let row = 0; row < 3; row++) for (let d = 0; d < LOOP;) {
       const w = 9 + r() * 8;
-      this.layout.towers.push({ d: d + w / 2, x: ROAD / 2 + 21 + row * 17 + r() * 4, w, h: 11 + r() * 16 + row * 13 + (r() < 0.15 ? 22 : 0), t: tones[Math.floor(r() * tones.length)] });
+      this.layout.towers.push({ d: d + w / 2, x: ROAD / 2 + 21 + row * 17 + r() * 4, w, h: 11 + r() * 16 + row * 13 + (r() < 0.15 ? 22 : 0), t: tones[Math.floor(r() * tones.length)], k: Math.floor(r() * 4) });
       d += w + 2 + r() * 7 + row * 4;
     }
   }
@@ -187,7 +163,8 @@ export class World {
     const { fx, stage } = this;
     const run = sim.scroll * M;
     this.roadTex.offset.y = (run / this.tile) % 1;
-    this.waves.offset.set(now * 0.02, ((run / 10) % 1) + now * 0.03);
+    for (const [map, size] of this.grounds) map.offset.y = (run / size) % 1;
+    this.sea.offset.set(Math.sin(now * 0.2) * 0.02 + now * 0.004, this.sea.offset.y);
     this.#camera(sim, dt, phase);
     this.#scenery(run);
 
@@ -287,13 +264,15 @@ export class World {
     const near = this.stage.camera.position.z + 4;
     // Position of something `d` metres along the loop, wrapped so it's always ahead of the camera.
     const wrap = (d) => { let z = (run - d) % LOOP; if (z < 0) z += LOOP; return near - LOOP + z; };
-    for (const p of this.layout.palms) this.palms.put(this.#at(p.x, -0.1, wrap(p.d), p.a, 0, p.s));
+    for (const p of this.layout.palms) p.z = wrap(p.d);
+    this.layout.palms.sort((a, b) => a.z - b.z);
+    for (const p of this.layout.palms) this.palms.put(p.x, p.z, p.s, p.k);
     for (let i = 0; i < 8; i++) for (const s of [-1, 1]) {
       const x = s * (ROAD / 2 + 2.2), z = wrap(i * 30 + (s > 0 ? 15 : 0));
       this.lamps.put(this.#at(x, 0, z, s > 0 ? Math.PI : 0));
       if (z > -190) this.fx.glow(x - s * 2.4, 7.7, z, '#ffd9a0', 3.4, 0.55);
     }
-    for (const t of this.layout.towers) this.towers.put(t.x, wrap(t.d), t.w, t.h, t.w, t.t);
+    for (const t of this.layout.towers) this.towers.put(t.x, wrap(t.d), t.w, t.h, t.w, t.t, t.k);
     const bx = ROAD / 2 + 8.5, bz = wrap(100);
     this.board.put(this.#at(bx, 0, bz, -0.22));
     this.signs.position.set(bx - 0.045, 5.75, bz + 0.2); this.signs.rotation.y = -0.22;

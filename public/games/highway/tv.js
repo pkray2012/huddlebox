@@ -8,6 +8,7 @@ import {
 import { Chips, Big, countWord, hudEl, put } from '../kit/hud.js';
 import { HighwaySim, RULES } from './sim.js';
 import { World } from './world.js';
+import { artReady } from '../kit/scenery.js';
 
 const TITLE = 'Highway Rush';
 const COLOR = NEON.orange;
@@ -113,6 +114,7 @@ hub.on('lane', (slot, m) => { if (phase === 'race') sim.steer(slot, m.d); });
 hub.on('nitro', (slot, m) => sim.setNitro(slot, phase === 'race' && m.on));
 hub.on('start', () => start());
 addEventListener('keydown', (e) => { if (isOk(e)) start(); });
+await artReady(); // the drawings, so they're there when the loading screen goes away
 hub.connect();
 setPhase('lobby');
 

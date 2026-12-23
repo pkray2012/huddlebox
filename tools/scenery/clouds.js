@@ -4,7 +4,7 @@ import { THREE } from '/games/kit/gfx.js';
 
 const SHADER = /* glsl */`
 precision highp float; precision highp int;
-uniform vec2 size; uniform vec3 eye, sun, shade, blush, light; uniform mat3 view; uniform float zoom, top, bottom, cover, grain;
+uniform vec2 size; uniform vec3 eye, sun, shade, blush, light; uniform mat3 view; uniform float zoom, top, bottom, cover, grain, far;
 float hash(vec3 p) { uvec3 q = uvec3(ivec3(p) + 4096) * uvec3(1597334673u, 3812015801u, 2798796415u); uint n = (q.x ^ q.y ^ q.z) * 1597334673u; n ^= n >> 15; n *= 2246822519u; n ^= n >> 13; return float(n) / 4294967295.0; }
 float noise(vec3 p) {
   vec3 i = floor(p), f = fract(p); f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
@@ -31,11 +31,11 @@ out vec4 color;
 void main() {
   vec2 q = (gl_FragCoord.xy * 2.0 - size) / size.y * zoom;
   vec3 dir = normalize(view * vec3(q, -1.0)), c = vec3(0.0); float left = 1.0;
-  float a = (top - eye.y) / dir.y, b = (bottom - eye.y) / dir.y, t = max(min(a, b), 0.0), end = min(max(a, b), 260.0);
+  float a = (top - eye.y) / dir.y, b = (bottom - eye.y) / dir.y, t = max(min(a, b), 0.0), end = min(max(a, b), far);
   float stepSize = (end - t) / 150.0;
   t += stepSize * hash(vec3(gl_FragCoord.xy, 1.0));
   for (int i = 0; i < 150 && left > 0.01; i++, t += stepSize) {
-    vec3 p = eye + dir * t; float d = field(p, true) * smoothstep(260.0, 200.0, t);
+    vec3 p = eye + dir * t; float d = field(p, true) * smoothstep(far, far * 0.77, t);
     if (d <= 0.0) continue;
     // How much cloud is between here and the sun: a few steps toward it.
     float block = 0.0; for (int k = 1; k <= 5; k++) block += max(0.0, field(p + sun * float(k) * float(k) * 0.05 / grain, k < 3)) * float(k);
@@ -51,7 +51,7 @@ void main() {
 }`;
 
 /** camera: the game's CAMERA. top, bottom: heights of the cloud layer. grain: larger is smaller clouds. cover: larger is fewer clouds. */
-export function clouds({ camera, sun, top, bottom, cover = 0.8, grain = 0.13, shade, blush, light, w = 2560, h = w * 9 / 16 }) {
+export function clouds({ camera, sun, top, bottom, cover = 0.8, grain = 0.13, shade, blush, light, far = 260, w = 2560, h = w * 9 / 16 }) {
   const gl = new THREE.WebGLRenderer({ preserveDrawingBuffer: true, antialias: false, alpha: true });
   gl.setPixelRatio(1); gl.setSize(w, h, false); gl.outputColorSpace = THREE.LinearSRGBColorSpace; gl.autoClear = false;
   const cam = new THREE.PerspectiveCamera(camera.fov, w / h); cam.position.set(...camera.from); cam.lookAt(...camera.to); cam.updateMatrixWorld();
@@ -60,7 +60,7 @@ export function clouds({ camera, sun, top, bottom, cover = 0.8, grain = 0.13, sh
     glslVersion: THREE.GLSL3, vertexShader: 'in vec3 position; void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: SHADER,
     uniforms: {
       size: u(new THREE.Vector2(w, h)), eye: u(cam.position), view: u(new THREE.Matrix3().setFromMatrix4(cam.matrixWorld)), zoom: u(Math.tan(camera.fov * Math.PI / 360)),
-      sun: u(new THREE.Vector3(...sun).normalize()), top: u(top), bottom: u(bottom), cover: u(cover), grain: u(grain), shade: u(c(shade)), blush: u(c(blush)), light: u(c(light)),
+      sun: u(new THREE.Vector3(...sun).normalize()), top: u(top), bottom: u(bottom), cover: u(cover), grain: u(grain), far: u(far), shade: u(c(shade)), blush: u(c(blush)), light: u(c(light)),
     },
   });
   const scene = new THREE.Scene(); scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat)); scene.children[0].frustumCulled = false;

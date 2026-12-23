@@ -138,6 +138,9 @@ Most of a game's scene never moves, yet live 3D draws all of it again every fram
 - `Pawns` and `Die` take `sun`, and then cast a painted shadow in the picture's direction. `Casts` does it for chess pieces.
 - Glows over a picture must use the `GLOW` blending.
 - Something in the picture that a piece can stand behind needs an invisible stand-in (`snakeBlockers`).
+- Jetstorm has one picture per arena (`jetpack/arenas/`), with the still platforms in it. Moving platforms are cut-outs (`<arena>-<n>.webp`) on cards. `buildArena()` adds only light, air effects and the stand-ins, `stage.show(picture)` swaps arenas, and the next one loads ahead. Export with `jetpack/<arena>`. A platform moved in `map.js` needs a new picture.
+- Highway Rush and Drag Duel have a moving camera, so no single picture fits. They put drawn textures from `kit/art/` (building fronts, palms, crowd, skyline, asphalt) on simple shapes: `art(name)`, `Towers` and `Palms` in `kit/scenery.js`, with `await artReady()` before `hub.connect()`. `ONLY=palm0,crowd` before `racing/render.py` redraws just those.
+- On slow TVs glossy materials turn matte. One with `userData.shine` (car paint) gets painted reflections instead.
 
 ## Loading
 

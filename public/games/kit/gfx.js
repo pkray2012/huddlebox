@@ -79,6 +79,19 @@ export class Governor {
   }
 }
 
+/** Stand-in for polished things on slow TVs (userData.shine): their reflections come from one painted ball. */
+let ball = null;
+function painted({ color, vertexColors, fog }) {
+  ball ||= paint(256, 256, (g, w, h) => {
+    const l = g.createLinearGradient(0, 0, 0, h);
+    [[0, '#ffffff'], [0.2, '#e6e6e6'], [0.42, '#b8b8b8'], [0.5, '#d2d2d2'], [0.54, '#6e6e6e'], [0.75, '#7c7c7c'], [1, '#4a4a4a']].forEach(([k, c]) => l.addColorStop(k, c)); g.fillStyle = l; g.fillRect(0, 0, w, h);
+    g.filter = 'blur(5px)'; g.fillStyle = '#ffffff'; g.beginPath(); g.ellipse(w * 0.34, h * 0.24, 34, 13, -0.5, 0, 7); g.fill(); g.fillRect(w * 0.12, h * 0.45, w * 0.76, 5); g.filter = 'none';
+  });
+  const m = new THREE.MeshMatcapMaterial({ color, vertexColors, fog, matcap: ball });
+  m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('vec3 outgoingLight = diffuseColor.rgb * matcapColor.rgb;', 'vec3 outgoingLight = diffuseColor.rgb * matcapColor.rgb * 1.5 + max(matcapColor.rgb - 0.72, 0.0) * 1.6;'); };
+  return m;
+}
+
 export class Stage3D {
   /**
    * @param {object} o
@@ -191,7 +204,7 @@ export class Stage3D {
       if (!m?.isMeshStandardMaterial) return;
       if (!this.plain.has(m)) {
         const { color, map, emissive, emissiveMap, emissiveIntensity, vertexColors, transparent, opacity, side, alphaTest, depthWrite, depthTest, blending, toneMapped, fog, flatShading } = m;
-        this.plain.set(m, new THREE.MeshLambertMaterial({ color, map, emissive, emissiveMap, emissiveIntensity, vertexColors, transparent, opacity, side, alphaTest, depthWrite, depthTest, blending, toneMapped, fog, flatShading }));
+        this.plain.set(m, m.userData.shine ? painted(m) : new THREE.MeshLambertMaterial({ color, map, emissive, emissiveMap, emissiveIntensity, vertexColors, transparent, opacity, side, alphaTest, depthWrite, depthTest, blending, toneMapped, fog, flatShading }));
       }
       o.material = this.plain.get(m);
     });

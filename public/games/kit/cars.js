@@ -181,6 +181,7 @@ export class Fleet {
       new Crowd(scene, g.trim, new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.35, roughness: 0.18 }), max, { shadow: true }),
       new Crowd(scene, g.lights, new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }), max),
     ];
+    for (const p of this.parts.slice(0, 2)) p.mesh.material.userData.shine = true;
   }
   put(matrix, color) { this.parts.forEach((p, i) => p.put(matrix, i === 0 ? color : null)); }
   flush() { this.parts.forEach((p) => p.flush()); }
