@@ -37,6 +37,16 @@
   <!-- The running game -->
   <iframe id="game" class="hidden" title="Game" allow="autoplay; fullscreen"></iframe>
 
+  <!-- Covers the game until its first picture is on screen -->
+  <div id="loader" class="hidden" role="status">
+    <img id="l-cover" alt="">
+    <div class="copy">
+      <h2 id="l-title"></h2>
+      <p id="l-tagline"></p>
+      <p class="wait"><span class="dots"><i></i><i></i><i></i></span>Getting the game ready</p>
+    </div>
+  </div>
+
   <div id="notice" class="hidden"></div>
   <div id="toasts"></div>
 

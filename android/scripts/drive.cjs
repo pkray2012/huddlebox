@@ -83,6 +83,7 @@ const FPS = `new Promise((res) => { const w = document.getElementById('game').co
 
   await phones[0].click('#games button');
   check('TV runs Jetstorm', await until(tv, `!document.getElementById('game').classList.contains('hidden') && document.getElementById('game').contentDocument?.querySelectorAll('#slots li:not(.empty)').length === 3`));
+  check('Loading screen goes away', await until(tv, `document.getElementById('loader').classList.contains('hidden')`));
   check('Guest controller loaded', await phones[1].frameLocator('#game').locator('#pad').isVisible());
   console.log('Guest lag:', await phones[1].frameLocator('#game').locator('#ping').textContent());
 

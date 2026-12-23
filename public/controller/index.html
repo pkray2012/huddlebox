@@ -45,6 +45,13 @@
   <!-- The running game's controller -->
   <iframe id="game" class="hidden" title="Controller" allow="fullscreen; accelerometer; gyroscope"></iframe>
 
+  <!-- Covers the controller until the game is up on the TV -->
+  <div id="loader" class="hidden" role="status">
+    <span class="dots"><i></i><i></i><i></i></span>
+    <h2 id="l-title"></h2>
+    <p>Starting on the TV</p>
+  </div>
+
   <div id="connecting" class="hidden"><p>Reconnecting...</p></div>
 
   <script type="module" src="/controller/controller.js"></script>

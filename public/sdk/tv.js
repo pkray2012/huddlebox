@@ -51,6 +51,10 @@ export class Hub {
       }
     });
     this.#post({ hub: 'ready' });
+    // Once a few frames have been drawn, the hub takes its loading screen away.
+    let frames = 0;
+    const count = () => { if (++frames < 4) requestAnimationFrame(count); else this.#post({ hub: 'shown' }); };
+    requestAnimationFrame(count);
   }
 
   /** Send to one phone. */

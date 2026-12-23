@@ -113,6 +113,10 @@ A game keeps its rules in plain files that Node can test, and a `world.js` that 
 
 **Staying smooth.** The kit measures frame time and steps quality down by itself: shadows first, then glossy materials, and resolution last (900, then 720 lines, and 540 only under 25 frames a second), always with smooth edges, because blocky edges are what people notice on a big TV. If lowering the resolution doesn't help, it goes back up. The level is remembered in `localStorage` as `hub-gfx-quality`, from 0 (full, 1440 lines on 4K screens) to 7 (lightest). It never draws more lines than the screen has. On slow TVs the kit swaps `MeshStandardMaterial` for a matte one, so keep a reference to any texture you animate instead of reading it from `mesh.material`. Use `Crowd` for anything that repeats, reuse objects instead of creating them each frame, and avoid full-screen effects. The menu paints round corners and fades into its pictures once (`artOf` in `public/tv/shell.js`); rounding them in CSS freezes the Android TV emulator.
 
+## Loading
+
+The hub covers a starting game with a loading screen, on the TV and on every phone, and takes it away once the game has drawn a few frames after `hub.connect()`. So build the world before calling `connect()`. A game that shows nothing within a minute is closed and the menu comes back with a message.
+
 ## Ending a game
 
 A game decides its own rounds and rematches. To go back to the menu, call `hub.exitToMenu()` on the TV, or let the host call `phone.exitToMenu()`. Jetstorm shows a "‹ Games" button to the host between matches. The remote's Back button (pressed twice) always works.
