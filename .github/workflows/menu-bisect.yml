@@ -10,18 +10,18 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        without: [nothing, photos, shadows, rounding, fonts]
+        without: [new-menu, new-icons, everything-new]
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
       - name: Take one part out
         run: |
           case "${{ matrix.without }}" in
-            photos) sed -i '/"card"/d; /"cover"/d' public/games/*/game.json ;;
-            shadows) sed -i -E 's/(box|text)-shadow:[^;}]*;?//g' public/tv/shell.css ;;
-            rounding) sed -i -E 's/border-radius:[^;}]*;?//g; s/overflow: hidden;?//g' public/tv/shell.css ;;
-            fonts) sed -i '/fonts.css/d' public/tv/index.html ;;
+            new-menu) git checkout 19be1cc -- public/tv ;;
+            new-icons) git checkout 19be1cc -- android/app ;;
+            everything-new) git checkout 19be1cc -- public android/app ;;
           esac
-          git diff --stat
+          git diff --cached --stat | tail -5
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
