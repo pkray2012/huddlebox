@@ -8,7 +8,7 @@ html, body {
   margin: 0; height: 100%; overflow: hidden; background: #07060d;
   color: #f4f1ff; font-family: Outfit, system-ui, sans-serif; cursor: none;
 }
-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; object-fit: contain; display: block; }
+canvas, #backdrop { position: fixed; inset: 0; width: 100vw; height: 100vh; object-fit: contain; display: block; }
 .hidden { display: none !important; }
 h1, h2, h3, .display { font-family: "Baloo 2", system-ui, sans-serif; }
 .no-webgl { position: fixed; inset: 40% 20% auto; text-align: center; font: 600 1.6vw/1.5 Outfit, sans-serif; }
