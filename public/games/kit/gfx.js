@@ -23,7 +23,21 @@ const LEVELS = [
   { height: 432, shadows: 0, aa: false },
 ];
 const KEY = 'hub-gfx-level';
-const readLevel = () => { try { return Math.min(LEVELS.length - 1, Math.max(0, Number(localStorage.getItem(KEY)) || 0)); } catch { return 0; } };
+const readLevel = () => {
+  try {
+    const saved = localStorage.getItem(KEY);
+    if (saved === null) return noGraphicsChip() ? LEVELS.length - 1 : 0;
+    return Math.min(LEVELS.length - 1, Math.max(0, Number(saved) || 0));
+  } catch { return 0; }
+};
+/** True when the processor draws everything itself, which is far too slow for full quality. */
+function noGraphicsChip() {
+  const gl = document.createElement('canvas').getContext('webgl');
+  const info = gl?.getExtension('WEBGL_debug_renderer_info');
+  const name = info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : '';
+  gl?.getExtension('WEBGL_lose_context')?.loseContext();
+  return /swiftshader|llvmpipe|software/i.test(name);
+}
 const saveLevel = (l) => { try { localStorage.setItem(KEY, String(l)); } catch { /* private mode */ } };
 
 /**

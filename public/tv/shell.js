@@ -192,6 +192,7 @@ function toMenu() {
   frame.classList.add('hidden');
   frame.src = 'about:blank';
   $('menu').classList.remove('hidden');
+  backUntil = 0;
   hideNotice();
   renderCards();
   renderPlayers();
@@ -252,7 +253,8 @@ setInterval(() => {
 
 // ---- TV remote --------------------------------------------------------------------
 
-let backArmed = 0;
+const BACK_WINDOW = 4000; // ms to press Back a second time
+let backUntil = 0;
 
 /**
  * Back on the remote. In a game: press twice to return to the menu.
@@ -260,9 +262,15 @@ let backArmed = 0;
  */
 function back() {
   if (!current) return false;
-  if (performance.now() - backArmed < 3000) { toMenu(); return true; }
-  backArmed = performance.now();
-  showNotice('Press Back again for the games menu', 3000);
+  if (performance.now() < backUntil) { toMenu(); return true; }
+  backUntil = performance.now() + BACK_WINDOW;
+  showNotice('Press Back again for the games menu', BACK_WINDOW);
+  // Count from when the hint is on screen, so a slow TV gives the same time to react.
+  requestAnimationFrame(() => setTimeout(() => {
+    if (!backUntil) return;
+    backUntil = performance.now() + BACK_WINDOW;
+    showNotice('Press Back again for the games menu', BACK_WINDOW);
+  }));
   return true;
 }
 window.hubBack = back; // called by the Android app
