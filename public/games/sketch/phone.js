@@ -1,9 +1,8 @@
 // Sketch Clash phone: pick a word and draw it, or type guesses.
 import { PhoneShell, $, buzz, escapeHtml } from '../kit/phone.js';
+import { INKS as COLORS, ERASER } from './rules.js';
 
 const ui = new PhoneShell({ orientation: 'portrait' });
-const COLORS = ['#ffffff', '#39f0ff', '#ff4fd8', '#ffd23f', '#7dff6a', '#ff8a3d', '#a77bff', '#ff4f6a'];
-const ERASER = '#0c1020'; // the canvas colour
 let role = null;
 
 // ---- Drawing ------------------------------------------------------------------------------
@@ -14,7 +13,7 @@ let stroke = null, sent = 0, strokeNo = 0;
 const strokes = []; // local copy for undo
 
 $('palette').innerHTML = COLORS.map((c, i) => `<button style="background:${c}" data-c="${c}" class="${i ? '' : 'sel'}" aria-label="colour"></button>`).join('') +
-  `<button class="eraser" data-c="${ERASER}" aria-label="eraser"></button>`;
+  `<button class="eraser" data-c="${ERASER}" aria-label="eraser">⌫</button>`;
 $('palette').addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
   color = b.dataset.c;
@@ -51,7 +50,8 @@ canvas.addEventListener('pointerup', end);
 canvas.addEventListener('pointercancel', end);
 
 function paint(s, from) {
-  g.strokeStyle = s.c; g.fillStyle = s.c; g.lineWidth = s.w; g.lineCap = 'round'; g.lineJoin = 'round';
+  const ink = s.c === ERASER ? '#fffdf6' : s.c;
+  g.strokeStyle = ink; g.fillStyle = ink; g.lineWidth = s.w; g.lineCap = 'round'; g.lineJoin = 'round';
   const p = s.p;
   if (p.length === 2) { g.beginPath(); g.arc(p[0], p[1], s.w / 2, 0, Math.PI * 2); g.fill(); return; }
   const a = Math.max(0, from - 2);

@@ -5,7 +5,7 @@
 #wrap { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; }
 #canvas {
   max-width: 100%; max-height: 100%; aspect-ratio: 16 / 9; width: 100%; height: auto;
-  background: #0c1020; border-radius: 12px; border: 2px solid var(--me); touch-action: none;
+  background: #23423c; border-radius: 12px; border: 2px solid var(--me); touch-action: none;
 }
 @supports (width: min(1px, 1px)) {
   /* Fit 16:9 inside the box whichever side is the limit. */
@@ -15,7 +15,7 @@
 #palette { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; padding: 4px; }
 #palette button { aspect-ratio: 1; padding: 0; border-radius: 50%; border: 3px solid transparent; }
 #palette button.sel { border-color: #fff; transform: scale(1.12); box-shadow: 0 0 10px #ffffff66; }
-#palette button.eraser { background: #0c1020; border: 2px dashed #ffffff77; font-size: 16px; color: var(--text); }
+#palette button.eraser { background: #23423c; border: 2px dashed #ffffff77; font-size: 16px; color: var(--text); }
 #palette button.eraser.sel { border: 3px solid #fff; }
 #sizes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 #sizes button { aspect-ratio: 1; padding: 0; display: flex; align-items: center; justify-content: center; }

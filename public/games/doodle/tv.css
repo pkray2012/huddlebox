@@ -1,0 +1,10 @@
+/* Doodle Board on the TV. Shared look: ../kit/tv.css */
+#art { position: fixed; inset: auto; left: calc(184vw / 19.2); top: calc(92vw / 19.2); width: calc(1552vw / 19.2); height: calc(873vw / 19.2); z-index: 1; }
+.board-title { position: absolute; left: 0; right: 0; bottom: .2vw; text-align: center; font: 800 1.3vw/1 "Baloo 2"; color: #fff3dc; text-shadow: 0 .1vw .4vw rgba(60, 20, 10, .8); }
+.who-row { position: absolute; left: .7vw; top: 5vw; width: 7.9vw; display: grid; gap: .5vw; justify-items: center; }
+.who-row > span { display: flex; flex-direction: column; align-items: center; gap: .1vw; max-width: 7.4vw; font-weight: 700; font-size: 1vw; color: #fff; text-shadow: 0 .1vw .4vw rgba(60, 20, 10, .9); }
+.who-row .avatar { --s: 2.9vw; }
+.empty-hint { position: absolute; left: 0; right: 0; top: 22vw; text-align: center; color: #f0f6ee; }
+.empty-hint b { font: 800 4.4vw/1.1 "Baloo 2"; opacity: .95; }
+.empty-hint p { margin: .4vw 0 0; font-size: 1.5vw; opacity: .8; }
+.pen { position: absolute; left: .8vw; top: .5vw; padding: .1vw .8vw; border-radius: .3vw 99vw 99vw 99vw; background: var(--c); color: #14101f; font-weight: 700; font-size: 1.05vw; box-shadow: 0 .2vw .6vw rgba(0, 0, 0, .4); transition: transform .08s linear, opacity .2s; }

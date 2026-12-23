@@ -2,25 +2,24 @@
 // on it from their phone. No turns, no scores, no timer.
 
 import { Hub } from '/sdk/tv.js';
-import { NEON, createStage, loop, backdrop, withAlpha, roundRect, glow, mountTvChrome, renderLobby, toast } from '../kit/tv.js';
+import { NEON, loop, mountTvChrome, renderLobby, toast, escapeHtml } from '../kit/tv.js';
+import { hudEl, put, avatar } from '../kit/hud.js';
+import { buildRoom } from './world.js';
 import { BW, BH, cleanStroke, paint, repaint, pointCount, snapshotParts, MAX_POINTS } from './board.js';
 
 const COLOR = NEON.yellow;
 mountTvChrome({ title: 'Doodle Board', color: COLOR });
 renderLobby(false, new Map());
 
-// Board area on the TV: 16:9, as big as fits under the title bar.
-const TOP = 96, PAD = 24;
-const A = { h: 1080 - TOP - PAD };
-A.w = Math.round((A.h * BW) / BH);
-A.x = Math.round((1920 - A.w) / 2);
-A.y = TOP;
+// Board area on the TV, 16:9 inside the chalkboard frame.
+const A = { x: 184, y: 92, w: 1552, h: 873 };
 const K = A.w / BW;
+buildRoom(A);
 
-const { ctx } = createStage(document.getElementById('stage'));
-const bg = backdrop({ tint: COLOR });
 const art = document.createElement('canvas');
+art.id = 'art';
 art.width = A.w; art.height = A.h;
+document.body.appendChild(art);
 const actx = art.getContext('2d', { alpha: false });
 const hub = new Hub();
 
@@ -97,48 +96,23 @@ hub.connect();
 
 // ---- Rendering -----------------------------------------------------------------------------
 
+const title = hudEl('board-title');
+title.textContent = 'Doodle Board';
+const who = hudEl('who-row');
+const hint = hudEl('empty-hint');
+const pens = new Map();   // slot -> the name tag that follows a player's chalk
+
 loop(() => {
-  ctx.drawImage(bg, 0, 0);
-  // Frame.
-  ctx.fillStyle = withAlpha(COLOR, 0.25);
-  roundRect(ctx, A.x - 6, A.y - 6, A.w + 12, A.h + 12, 18); ctx.fill();
-  ctx.drawImage(art, A.x, A.y);
-
-  // Title and who is here.
-  ctx.textBaseline = 'alphabetic';
-  ctx.textAlign = 'left';
-  ctx.font = '900 46px system-ui, sans-serif';
-  ctx.fillStyle = COLOR;
-  ctx.fillText('DOODLE BOARD', A.x, 68);
-  ctx.textAlign = 'right';
-  ctx.font = '700 26px system-ui, sans-serif';
-  let x = A.x + A.w;
-  for (const p of [...players.values()].reverse()) {
-    ctx.fillStyle = p.color;
-    ctx.fillText(p.name, x, 64);
-    x -= ctx.measureText(p.name).width + 18;
-    ctx.beginPath(); ctx.arc(x, 55, 8, 0, Math.PI * 2); ctx.fill();
-    x -= 30;
-  }
-
-  // Empty board hint.
-  if (!strokes.length) {
-    ctx.textAlign = 'center';
-    ctx.fillStyle = NEON.muted;
-    ctx.font = '800 44px system-ui, sans-serif';
-    ctx.fillText(players.size ? 'Draw on your phone' : 'Join with your phone to draw', A.x + A.w / 2, A.y + A.h / 2);
-    ctx.font = '600 26px system-ui, sans-serif';
-    ctx.fillText('Pick colours and brush size on the right side of your phone', A.x + A.w / 2, A.y + A.h / 2 + 50);
-  }
-
-  // A soft glow where each person is drawing right now.
+  put(who, [...players.values()].map((p) => `<span>${avatar(p.name, p.color)}${escapeHtml(p.name)}</span>`).join(''));
+  put(hint, strokes.length ? '' : `<b>${players.size ? 'Draw on your phone' : 'Join with your phone to draw'}</b><p>Everyone draws here together. Pick chalk and brush size on your phone.</p>`);
   const now = performance.now();
-  for (const p of players.values()) {
-    if (!p.pen) continue;
-    const age = (now - p.pen.at) / 1000;
-    if (age > 0.6) continue;
-    ctx.globalAlpha = 1 - age / 0.6;
-    glow(ctx, A.x + p.pen.x * K, A.y + p.pen.y * K, p.color, 34);
-    ctx.globalAlpha = 1;
+  for (const [slot, p] of players) {
+    const age = p.pen ? (now - p.pen.at) / 1000 : 9;
+    let el = pens.get(slot);
+    if (age > 0.9) { if (el) el.style.opacity = 0; continue; }
+    if (!el) { el = hudEl('pen'); el.style.setProperty('--c', p.color); el.textContent = p.name; pens.set(slot, el); }
+    el.style.opacity = Math.min(1, (0.9 - age) * 4);
+    el.style.transform = `translate(${(A.x + p.pen.x * K) / 19.2}vw, ${(A.y + p.pen.y * K) / 19.2}vw)`;
   }
+  for (const [slot, el] of pens) if (!players.has(slot)) { el.remove(); pens.delete(slot); }
 });

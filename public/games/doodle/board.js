@@ -3,7 +3,7 @@
 // { id, s (slot), c (colour), w (width in units), p: [x, y, x, y, ...] }.
 
 export const BW = 1600, BH = 900;
-export const BG = '#0c1020';
+export const BG = '#23423c';
 export const ERASER = 'eraser';
 export const COLORS = ['#ffffff', '#39f0ff', '#3d7bff', '#a77bff', '#ff4fd8', '#ff4f6a', '#ff8a3d', '#ffd23f', '#7dff6a', '#9b6b43'];
 export const SIZES = [5, 12, 26, 52];

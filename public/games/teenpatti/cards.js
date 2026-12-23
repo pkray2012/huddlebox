@@ -61,7 +61,7 @@ function rr(g, x, y, w, h, r) {
   g.closePath();
 }
 
-const SERIF = 'Georgia, "Noto Serif", "Times New Roman", serif';
+const SERIF = '"Baloo 2", Georgia, serif';
 
 /** A face-up card image, w x h (cached). */
 export function cardImage(c, w, h) {
@@ -83,13 +83,13 @@ export function cardImage(c, w, h) {
   const r = rankLabel(c.r);
   g.fillStyle = col;
   g.textAlign = 'center'; g.textBaseline = 'alphabetic';
-  g.font = `700 ${Math.round(w * 0.3)}px ${SERIF}`;
-  const cx = w * 0.19;
+  g.font = `700 ${Math.round(w * 0.36)}px ${SERIF}`;
+  const cx = w * 0.2;
   g.fillText(r, cx, h * 0.25);
-  drawSuit(g, c.s, cx, h * 0.36, w * 0.2);
+  drawSuit(g, c.s, cx, h * 0.38, w * 0.22);
   g.save(); g.translate(w, h); g.rotate(Math.PI);
   g.fillText(r, cx, h * 0.25);
-  drawSuit(g, c.s, cx, h * 0.36, w * 0.2);
+  drawSuit(g, c.s, cx, h * 0.38, w * 0.22);
   g.restore();
   if (c.r >= 11 && c.r <= 13) {
     // Court cards: a gold frame with a big serif letter.
@@ -144,33 +144,4 @@ export function backImage(w, h) {
   return cv;
 }
 
-export const CHIP_COLORS = ['#d23a4a', '#2d6fd6', '#1f9d63', '#26222e', '#e0a92e', '#8a3fd1'];
-
-/** A casino chip seen from the top, d pixels wide (cached). */
-export function chipImage(color, d) {
-  const key = `chip:${color}:${d}`;
-  if (cache.has(key)) return cache.get(key);
-  const cv = document.createElement('canvas');
-  cv.width = cv.height = d + 4;
-  const g = cv.getContext('2d');
-  const r = d / 2, c = r + 2;
-  g.beginPath(); g.arc(c, c, r, 0, Math.PI * 2);
-  g.fillStyle = color; g.fill();
-  g.lineWidth = 1; g.strokeStyle = 'rgba(0,0,0,.5)'; g.stroke();
-  // Edge stripes.
-  g.fillStyle = '#fff';
-  for (let k = 0; k < 6; k++) {
-    g.save(); g.translate(c, c); g.rotate((k * Math.PI) / 3);
-    g.fillRect(-r * 0.12, -r, r * 0.24, r * 0.26);
-    g.restore();
-  }
-  g.beginPath(); g.arc(c, c, r * 0.62, 0, Math.PI * 2);
-  g.strokeStyle = 'rgba(255,255,255,.75)'; g.setLineDash([3, 3]); g.lineWidth = 1.5; g.stroke();
-  g.setLineDash([]);
-  g.beginPath(); g.arc(c, c, r * 0.5, 0, Math.PI * 2);
-  const ig = g.createRadialGradient(c - r * 0.2, c - r * 0.2, 1, c, c, r * 0.5);
-  ig.addColorStop(0, 'rgba(255,255,255,.35)'); ig.addColorStop(1, 'rgba(255,255,255,.05)');
-  g.fillStyle = ig; g.fill();
-  cache.set(key, cv);
-  return cv;
-}
+export const CHIP_COLORS = ['#e0344a', '#2f7bf0', '#22b573', '#2c2838', '#f0b52e', '#9a48e8'];

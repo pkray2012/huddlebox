@@ -1,0 +1,29 @@
+/* Sketch Clash on the TV. Shared look: ../kit/tv.css */
+#art { position: fixed; inset: auto; left: calc(72vw / 19.2); top: calc(172vw / 19.2); width: calc(1120vw / 19.2); height: calc(840vw / 19.2); z-index: 1; }
+.idle #art { visibility: hidden; }
+.word-bar { position: absolute; left: 3.1vw; top: 1.4vw; width: 60vw; height: 5.4vw; display: flex; align-items: center; justify-content: space-between; gap: 1vw; }
+.artist { display: flex; align-items: center; gap: .7vw; padding: .4vw 1.4vw .4vw .5vw; border-radius: 99vw; background: rgba(35, 24, 60, .94); box-shadow: 0 .4vw 1vw rgba(70, 30, 10, .35); max-width: 15vw; }
+.artist .avatar { --s: 3.3vw; } .artist span { min-width: 0; line-height: 1.15; }
+.artist b { display: block; font-size: 1.25vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .artist small { font-size: .95vw; color: #cfc6ea; white-space: nowrap; }
+.letters { flex: 1; display: flex; justify-content: center; gap: .3vw; min-width: 0; }
+.letters u { flex: 0 1 3.3vw; height: 3.9vw; border-radius: .6vw; text-decoration: none; display: grid; place-items: center; padding-top: .3vw; font: 800 2.6vw/1 "Baloo 2"; color: #2a1c48; background: linear-gradient(180deg, #fff, #ece4ff); box-shadow: 0 .35vw 0 #a996d8, 0 .6vw 1vw rgba(70, 30, 10, .35); }
+.letters u:not(.on) { background: rgba(35, 24, 60, .3); box-shadow: inset 0 0 0 .15vw rgba(35, 24, 60, .45); }
+.letters s { flex: 0 1 1.4vw; }
+.letters.done u { background: linear-gradient(180deg, #ffe89a, #ffb52e); box-shadow: 0 .35vw 0 #c07a10; animation: panel-tile .4s cubic-bezier(.2, 1.7, .4, 1) backwards; }
+@keyframes panel-tile { from { transform: scale(.4); } }
+.clock { flex: none; width: 5vw; height: 5vw; border-radius: 50%; display: grid; place-items: center; padding-top: .3vw; font: 800 2.7vw/1 "Baloo 2"; color: #fff; background: radial-gradient(circle at 35% 28%, #ff9ad0, #f03ca0 60%, #a81a6c); box-shadow: 0 .4vw 1vw rgba(70, 30, 10, .4), inset 0 0 0 .22vw #fff; font-variant-numeric: tabular-nums; }
+.clock.low { background: radial-gradient(circle at 35% 28%, #ff9a8a, #f0283c 60%, #a01020); animation: throb .5s infinite alternate; }
+@keyframes throb { to { transform: scale(1.12); } }
+
+.sketch-side { position: absolute; left: 65.4vw; right: 1.6vw; top: 1.4vw; }
+.sketch-side .title { margin: 0; font: 800 4vw/1 "Baloo 2"; color: #fff; -webkit-text-stroke: .7vw #5a2a86; paint-order: stroke fill; text-align: center; filter: drop-shadow(0 .3vw 0 #35164f); }
+.turn-no { margin: .4vw 0 .7vw; text-align: center; font-weight: 700; font-size: 1.1vw; color: #5a2a10; }
+.sketch-side .row { height: 3.1vw; } .sketch-side .row .avatar { --s: 2.3vw; } .sketch-side .row span:not(.avatar) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sketch-side .players .row.on { background: color-mix(in srgb, #2ec86a 45%, #17122b); box-shadow: inset 0 0 0 .16vw #6affa0; }
+.row em { font: 600 .92vw/1 Outfit; padding: .3vw .7vw; border-radius: 99vw; background: rgba(255, 255, 255, .16); flex: none; } .row em.ok { background: #6affa0; color: #0a3018; }
+.chat { margin-top: 1vw; display: grid; gap: .4vw; justify-items: start; }
+.chat p { margin: 0; max-width: 100%; padding: .4vw 1vw; border-radius: .3vw 1.2vw 1.2vw 1.2vw; font-size: 1.15vw; font-weight: 600; color: #2a1c48; background: #fff; box-shadow: 0 .25vw .7vw rgba(70, 30, 10, .3), inset .35vw 0 0 var(--c); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat p.quiet { font-weight: 500; background: #f4eeff; }
+.waiting { position: absolute; left: 3.75vw; width: 58.3vw; top: 27vw; text-align: center; color: #3a2a5a; }
+.waiting b { font: 800 3.6vw/1.1 "Baloo 2"; } .waiting p { margin: .3vw 0 0; font-size: 1.6vw; opacity: .75; }
+.pop.pts { font-size: 4.4vw; }
