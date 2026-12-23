@@ -116,7 +116,7 @@ export class Towers {
     const g = new THREE.BoxGeometry(1, 1, 1); g.translate(0, 0.5, 0);
     for (let i = 8; i < 16; i++) g.attributes.uv.setXY(i, 0.004, 0.004);   // plain roofs, no windows on top
     const tex = windowTexture(seed, lit);
-    this.crowd = new Crowd(scene, g, new THREE.MeshStandardMaterial({ color: '#8a7fa8', map: tex, emissiveMap: tex, emissive: '#ffffff', emissiveIntensity: glow, roughness: 0.35, metalness: 0.2 }), max, { colors: true });
+    this.crowd = new Crowd(scene, g, new THREE.MeshLambertMaterial({ color: '#a99fc4', map: tex, emissiveMap: tex, emissive: '#ffffff', emissiveIntensity: glow }), max, { colors: true });
     this.m = new THREE.Matrix4();
   }
   put(x, z, w, h, d, tone = '#ffffff') { this.m.makeScale(w, h, d).setPosition(x, 0, z); this.crowd.put(this.m, tone); }

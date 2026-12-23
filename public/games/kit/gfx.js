@@ -79,6 +79,8 @@ export class Stage3D {
     this.camera = new THREE.PerspectiveCamera(fov, 16 / 9, near, far);
     this.governor = new Governor((n) => this.#drop(n));
     this.onLevel = null;
+    this.frames = 0;
+    this.plain = new Map(); // full material -> its cheap stand-in
     this.#apply();
   }
 
@@ -100,6 +102,28 @@ export class Stage3D {
     this.#apply();
     if (had !== this.renderer.shadowMap.enabled) this.scene.traverse((o) => { if (o.material) for (const m of [].concat(o.material)) m.needsUpdate = true; });
     this.onLevel?.(this.level);
+  }
+
+  /**
+   * On slow TVs, swaps glossy materials for matte ones, which cost a fraction as much per
+   * pixel, and drops texture sharpening. Matte surfaces don't see the reflections, so a soft light stands in for them.
+   */
+  #simplify() {
+    if (this.fill && !this.fillLight) {
+      const [top, floor, k] = this.fill;
+      this.fillLight = new THREE.HemisphereLight(top, floor, k * 1.5);
+      this.scene.add(this.fillLight);
+    }
+    this.scene.traverse((o) => {
+      const m = o.material;
+      for (const t of [m?.map, m?.emissiveMap]) if (t?.anisotropy > 1) { t.anisotropy = 1; t.needsUpdate = true; }
+      if (!m?.isMeshStandardMaterial) return;
+      if (!this.plain.has(m)) {
+        const { color, map, emissive, emissiveMap, emissiveIntensity, vertexColors, transparent, opacity, side, alphaTest, depthWrite, depthTest, blending, toneMapped, fog } = m;
+        this.plain.set(m, new THREE.MeshLambertMaterial({ color, map, emissive, emissiveMap, emissiveIntensity, vertexColors, transparent, opacity, side, alphaTest, depthWrite, depthTest, blending, toneMapped, fog }));
+      }
+      o.material = this.plain.get(m);
+    });
   }
 
   /** A sun or lamp that casts soft shadows over a `size`-wide area. */
@@ -141,6 +165,7 @@ export class Stage3D {
     const pm = new THREE.PMREMGenerator(this.renderer);
     this.scene.environment = pm.fromScene(s, 0.03).texture;
     this.scene.environmentIntensity = intensity;
+    this.fill = [top, floor, intensity];
     pm.dispose();
   }
 
@@ -152,6 +177,7 @@ export class Stage3D {
 
   render() {
     this.governor.frame(performance.now());
+    if (this.low && this.frames++ % 60 === 0) this.#simplify(); // also catches scenery added later
     this.renderer.render(this.scene, this.camera);
   }
 }
