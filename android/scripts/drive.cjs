@@ -95,10 +95,17 @@ const FPS = `new Promise((res) => { const w = document.getElementById('game').co
   await phones[0].screenshot({ path: 'out/3-host-playing.png' });
   clearInterval(moving);
 
+  // The page notes the hint itself: asking it from here can take longer than the time
+  // to press Back again when the emulator is slow.
+  await tv.eval(`(() => {
+    const shown = (id) => !document.getElementById(id).classList.contains('hidden');
+    new MutationObserver(() => { if (shown('notice') && !shown('menu')) window.sawBackHint = true; })
+      .observe(document.getElementById('notice'), { attributes: true });
+  })()`);
   key('KEYCODE_BACK');
-  await sleep(800);
-  check('First Back shows a hint', await tv.eval(`!document.getElementById('notice').classList.contains('hidden')`));
+  await sleep(1000);
   key('KEYCODE_BACK');
+  check('First Back shows a hint', await until(tv, `window.sawBackHint === true`, 20000));
   check('Second Back returns to the menu', await until(tv, `!document.getElementById('menu').classList.contains('hidden')`, 20000));
   check('Phones return to the menu', await phones[0].locator('#menu').waitFor({ timeout: 15000 }).then(() => true, () => false));
   await tv.shot('4-tv-back-in-menu');
