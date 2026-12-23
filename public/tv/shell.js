@@ -303,11 +303,17 @@ let shownCover = null;
 /** Cards are built once per library; after that only classes change, so images never reload. */
 function buildCards() {
   const html = games.map((g) => `<div class="card" style="--c:${g.color}" role="option">
-    ${g.card ? `<img src="/games/${g.id}/${encodeURI(g.card)}" alt="">` : ''}
+    ${g.card ? '<img alt="">' : ''}
     <div class="label">${escapeHtml(g.title)}</div><span class="need hidden">${g.minPlayers}+ players</span></div>`);
   // Fill the last row so the library doesn't look cut off.
   for (let i = games.length; i % COLUMNS; i++) html.push('<div class="card soon">More games coming soon</div>');
   $('cards').innerHTML = html.join('');
+  games.forEach((g, i) => {
+    if (!g.card) return;
+    const el = $('cards').children[i].querySelector('img'), img = new Image();
+    img.onload = () => { el.src = cardArt(img, el); };
+    img.src = `/games/${g.id}/${encodeURI(g.card)}`;
+  });
 }
 
 function renderCards() {
@@ -334,6 +340,63 @@ function renderCards() {
   renderMenuHint();
 }
 
+// Rounded corners, fades and edge lines are painted into the pictures once, when they load.
+// Doing it with CSS means clipping on every frame, which is slow on small TV chips and
+// freezes the Android TV emulator.
+
+/** Fits `img` to the size `el` has on screen, lets `finish` paint over it, and returns it as a data URL. */
+function artOf(img, el, fallback, finish) {
+  const k = Math.min(2, devicePixelRatio || 1);
+  const w = Math.round((el.clientWidth || fallback[0]) * k), h = Math.round((el.clientHeight || fallback[1]) * k);
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  ctx.imageSmoothingQuality = 'high';
+  const z = Math.max(w / img.naturalWidth, h / img.naturalHeight);
+  ctx.drawImage(img, (w - img.naturalWidth * z) / 2, (h - img.naturalHeight * z) / 2, img.naturalWidth * z, img.naturalHeight * z);
+  finish(ctx, w, h, k);
+  return c.toDataURL('image/webp', 0.9);
+}
+const vw = (n) => innerWidth * n / 100;
+const fade = (ctx, box, ...stops) => {
+  const f = ctx.createLinearGradient(...box);
+  for (const [at, color] of stops) f.addColorStop(at, color);
+  return f;
+};
+/** Path of a box with rounded corners: left radius, right radius. */
+function roundBox(ctx, x, y, w, h, left, right) {
+  ctx.beginPath();
+  ctx.moveTo(x + left, y);
+  ctx.arcTo(x + w, y, x + w, y + h, right);
+  ctx.arcTo(x + w, y + h, x, y + h, right);
+  ctx.arcTo(x, y + h, x, y, left);
+  ctx.arcTo(x, y, x + w, y, left);
+  ctx.closePath();
+}
+
+const cardArt = (img, el) => artOf(img, el, [vw(16), vw(9)], (ctx, w, h, k) => {
+  const radius = vw(1.2) * k;
+  ctx.fillStyle = fade(ctx, [0, h * .5, 0, h], [0, 'rgba(18, 8, 44, 0)'], [1, 'rgba(18, 8, 44, .92)']);
+  ctx.fillRect(0, h * .5, w, h * .5);
+  ctx.globalCompositeOperation = 'destination-in';
+  ctx.fillStyle = '#000';
+  roundBox(ctx, 0, 0, w, h, radius, radius);
+  ctx.fill();
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.strokeStyle = 'rgba(255, 255, 255, .22)';
+  ctx.lineWidth = k;
+  roundBox(ctx, k / 2, k / 2, w - k, h - k, radius - k / 2, radius - k / 2);
+  ctx.stroke();
+});
+
+/** The banner picture melts into the panel on its left side. */
+const coverArt = (img, el) => artOf(img, el, [vw(50), vw(17)], (ctx, w, h, k) => {
+  ctx.globalCompositeOperation = 'destination-in';
+  ctx.fillStyle = fade(ctx, [0, 0, w, 0], [.02, 'rgba(0, 0, 0, 0)'], [.22, 'rgba(0, 0, 0, .18)'], [.62, '#000']);
+  roundBox(ctx, 0, 0, w, h, 0, vw(2) * k - k);
+  ctx.fill();
+});
+
 /** A picture's colors as a tiny image. Drawn in memory, so the menu needs no graphics-chip canvas. */
 function glowOf(img) {
   const small = (src, w, h) => {
@@ -356,7 +419,7 @@ function showCover(g) {
   img.onload = () => {
     if (shownCover !== src) return; // moved on while it loaded
     const el = $('d-cover');
-    el.src = src;
+    el.src = coverArt(img, el);
     el.classList.remove('swap');
     requestAnimationFrame(() => el.classList.add('swap'));
     $('glow').style.backgroundImage = `url(${glowOf(img)})`;

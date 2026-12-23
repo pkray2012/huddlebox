@@ -1,8 +1,8 @@
 /* TV hub: games menu and the frame that runs a game. Sized in vw/vh so it
    looks the same on 720p, 1080p and 4K screens. Only transform and opacity
-   animate, so moving around the menu stays smooth on small TV chips. Pictures
-   round their own corners: a rounded box that clips an animated picture is slow,
-   and it crashes the Android TV emulator. */
+   animate, so moving around the menu stays smooth on small TV chips. The
+   pictures' round corners and fades are painted once by shell.js (see artOf):
+   rounding them here clips every frame and freezes the Android TV emulator. */
 html, body {
   margin: 0; height: 100%; overflow: hidden; background: #150d2e;
   color: #fff; font-family: "Outfit", system-ui, sans-serif; cursor: none;
@@ -59,12 +59,12 @@ html, body {
 #library { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 #details {
   position: relative; flex: none; height: 31vh; border-radius: 2vw; background: #241546;
+  border: 1px solid rgba(255, 255, 255, .2); box-sizing: border-box; background-clip: padding-box;
   box-shadow: 0 2vh 5vh rgba(8, 3, 26, .45);
 }
-#d-cover { position: absolute; right: 0; top: 0; width: 74%; height: 100%; object-fit: cover; border-radius: 0 2vw 2vw 0; }
+#d-cover { position: absolute; right: 0; top: 0; width: 74%; height: 100%; }
 #d-cover.swap { animation: cover-in .4s ease-out; }
 @keyframes cover-in { from { opacity: 0; } }
-#details::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(90deg, #241546 27%, rgba(36, 21, 70, .82) 42%, rgba(36, 21, 70, 0) 72%); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .2); }
 #details .copy { position: absolute; z-index: 1; left: 2.2vw; top: 0; bottom: 0; width: 46%; display: flex; flex-direction: column; justify-content: center; }
 #d-title { margin: 0; font: 800 4vw/1 "Baloo 2", sans-serif; text-shadow: 0 .4vh 1.6vh rgba(8, 3, 26, .55); }
 #d-tagline { margin: .9vh 0 1.8vh; font-size: 1.4vw; line-height: 1.35; color: #efe9ff; }
@@ -83,13 +83,11 @@ html, body {
   position: relative; border-radius: 1.2vw; background: #2a1a52;
   box-shadow: 0 .8vh 2vh rgba(8, 3, 26, .4); transition: transform .16s ease-out;
 }
-.card img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: inherit; }
+.card img { width: 100%; height: 100%; display: block; }
 .card .label {
-  position: absolute; left: 0; right: 0; bottom: 0; padding: 3.6vh .9vw .7vh; border-radius: 0 0 1.2vw 1.2vw;
-  background: linear-gradient(transparent, rgba(18, 8, 44, .92));
+  position: absolute; left: 0; right: 0; bottom: 0; padding: 3.6vh .9vw .7vh;
   font: 700 1.36vw/1.15 "Baloo 2", sans-serif;
 }
-.card::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .22); }
 .card.sel { transform: scale(1.055); z-index: 1; box-shadow: 0 0 0 .3vw #fff, 0 0 1.2vw .4vw var(--c); }
 .card.disabled img { opacity: .5; }
 .card .need { position: absolute; top: .7vh; right: .5vw; padding: .3vh .6vw; border-radius: 99px; background: rgba(18, 8, 44, .82); font-size: .86vw; font-weight: 700; color: #ffd23f; }
