@@ -253,7 +253,7 @@ function toast(text, color = '#e8ecff') {
 let last = performance.now();
 
 function frame(now) {
-  const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
+  const dt = Math.min(0.1, Math.max(0.001, (now - last) / 1000));
   last = now;
 
   if (phase === 'countdown') {

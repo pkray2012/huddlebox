@@ -145,6 +145,7 @@ async function loadGames() {
   games = list.filter(Boolean);
   buildCards();
   renderCards();
+  for (const g of games) queueArt(() => paintCover(g));
   toAll(lobbyMsg());
 }
 
@@ -181,16 +182,16 @@ function launch(id) {
   current = g;
   frameReady = false;
   showLoader(g);
-  $('menu').classList.add('hidden');
   hideNotice();
   toAll(launchMsg(g));
-  // Building a game keeps this page busy for a moment, so get the loader on screen first.
+  // Building a game keeps this page busy for a moment, so let the loader fade in over the menu first.
   requestAnimationFrame(() => setTimeout(() => {
     if (current !== g) return;
+    $('menu').classList.add('hidden');
     const frame = $('game');
     frame.src = `/games/${g.id}/${g.tv}`;
     frame.classList.remove('hidden');
-  }, 50));
+  }, 230));
 }
 
 // ---- Loading screen -----------------------------------------------------------------
@@ -236,11 +237,17 @@ function toMenu() {
   if (!current) return;
   current = null;
   frameReady = false;
-  const frame = $('game');
-  frame.classList.add('hidden');
-  frame.src = 'about:blank';
-  hideLoader();
+  resumeArt?.();
+  // The menu fades in over the last picture of the game. Closing the game takes a moment, so that comes after.
+  $('menu').classList.add('back');
   $('menu').classList.remove('hidden');
+  setTimeout(() => {
+    $('menu').classList.remove('back');
+    if (current) return; // already starting the next one
+    $('game').classList.add('hidden');
+    $('game').src = 'about:blank';
+  }, 260);
+  hideLoader();
   backUntil = 0;
   hideNotice();
   renderCards();
@@ -343,12 +350,11 @@ addEventListener('keydown', (e) => {
 function select(i) {
   selected = i;
   renderCards();
+  $('cards').children[i].scrollIntoView({ block: 'nearest' }); // long libraries scroll
   toAll({ t: 'sel', id: games[selected].id });
 }
 
 // ---- Rendering --------------------------------------------------------------------
-
-let shownCover = null;
 
 /** Cards are built once per library; after that only classes change, so images never reload. */
 function buildCards() {
@@ -360,10 +366,18 @@ function buildCards() {
   $('cards').innerHTML = html.join('');
   games.forEach((g, i) => {
     if (!g.card) return;
-    const el = $('cards').children[i].querySelector('img'), img = new Image();
-    img.onload = () => { el.src = cardArt(img, el); };
-    img.src = `/games/${g.id}/${encodeURI(g.card)}`;
+    const el = $('cards').children[i].querySelector('img');
+    queueArt(async () => { el.src = await cardArt(await picture(g, g.card), el); });
   });
+}
+
+/** Sets an element's HTML only when it changed: phones report their lag every two seconds, and that mustn't redraw the menu. */
+const lastHtml = new WeakMap();
+function put(el, html) {
+  if (lastHtml.get(el) === html) return false;
+  lastHtml.set(el, html);
+  el.innerHTML = html;
+  return true;
 }
 
 function renderCards() {
@@ -375,8 +389,6 @@ function renderCards() {
     cards[i].setAttribute('aria-selected', sel);
     cards[i].querySelector('.need').classList.toggle('hidden', ready);
   });
-  // Long libraries scroll: keep the selected card on screen.
-  cards[selected]?.scrollIntoView({ block: 'nearest' });
 
   const g = games[selected];
   if (!g) return;
@@ -385,7 +397,7 @@ function renderCards() {
   $('d-tagline').textContent = g.tagline || '';
   const range = g.minPlayers === g.maxPlayers ? `${g.maxPlayers}` : `${g.minPlayers}-${g.maxPlayers}`;
   const missing = g.minPlayers - players.size;
-  $('d-meta').innerHTML = `<span>${range} players</span>` + (canStart(g) ? '<span class="play">Ready to play</span>' : `<span class="warn">Needs ${missing} more</span>`);
+  put($('d-meta'), `<span>${range} players</span>` + (canStart(g) ? '<span class="play">Ready to play</span>' : `<span class="warn">Needs ${missing} more</span>`));
   showCover(g);
   renderMenuHint();
 }
@@ -393,8 +405,36 @@ function renderCards() {
 // Rounded corners, fades and edge lines are painted into the pictures once, when they load.
 // Doing it with CSS means clipping on every frame, which is slow on small TV chips and
 // freezes the Android TV emulator.
+//
+// Painting takes a slow TV up to half a second a picture, so it is never done on a button
+// press: all of it is prepared one by one when the menu opens, and moving around only swaps pictures.
 
-/** Fits `img` to the size `el` has on screen, lets `finish` paint over it, and returns it as a data URL. */
+const artQueue = [];
+let artBusy = false;
+/** Runs jobs one at a time, with room between them for the remote. `first` jumps the queue. */
+function queueArt(job, first = false) {
+  if (first) artQueue.unshift(job); else artQueue.push(job);
+  if (!artBusy) { artBusy = true; nextArt(); }
+}
+async function nextArt() {
+  const job = artQueue.shift();
+  if (!job) { artBusy = false; return; }
+  try { await job(); } catch { /* a broken picture shouldn't stop the others */ }
+  if (current) await new Promise((r) => { resumeArt = r; }); // a game needs the whole processor
+  setTimeout(nextArt, 30);
+}
+let resumeArt = null;
+
+/** A game's picture, unpacked without holding up the page. */
+async function picture(g, file) {
+  const blob = await fetch(`/games/${g.id}/${encodeURI(file)}`).then((r) => r.blob());
+  return createImageBitmap(blob);
+}
+const saveArt = (canvas) => new Promise((done, fail) => {
+  canvas.toBlob((b) => (b ? done(URL.createObjectURL(b)) : fail(new Error('no picture'))), 'image/webp', 0.9);
+});
+
+/** Fits `img` to the size `el` has on screen, lets `finish` paint over it, and returns its address. */
 function artOf(img, el, fallback, finish) {
   const k = Math.min(3, devicePixelRatio || 1);
   const w = Math.round((el.clientWidth || fallback[0]) * k), h = Math.round((el.clientHeight || fallback[1]) * k);
@@ -402,10 +442,10 @@ function artOf(img, el, fallback, finish) {
   c.width = w; c.height = h;
   const ctx = c.getContext('2d', { willReadFrequently: true });
   ctx.imageSmoothingQuality = 'high';
-  const z = Math.max(w / img.naturalWidth, h / img.naturalHeight);
-  ctx.drawImage(img, (w - img.naturalWidth * z) / 2, (h - img.naturalHeight * z) / 2, img.naturalWidth * z, img.naturalHeight * z);
+  const z = Math.max(w / img.width, h / img.height);
+  ctx.drawImage(img, (w - img.width * z) / 2, (h - img.height * z) / 2, img.width * z, img.height * z);
   finish(ctx, w, h, k);
-  return c.toDataURL('image/webp', 0.9);
+  return saveArt(c);
 }
 const vw = (n) => innerWidth * n / 100;
 const fade = (ctx, box, ...stops) => {
@@ -458,35 +498,51 @@ function glowOf(img) {
     return c;
   };
   // Enlarged in steps: stretching a tiny image over a whole TV shows blocks.
-  return small(small(small(img, 6, 4), 48, 27), 384, 216).toDataURL('image/webp', 0.95);
+  return saveArt(small(small(small(img, 6, 4), 48, 27), 384, 216));
 }
 
+/** game id -> { cover, glow } picture addresses, once painted */
+const covers = new Map();
+async function paintCover(g) {
+  const file = g.cover || g.card;
+  if (covers.has(g.id) || !file) return;
+  const img = await picture(g, file);
+  covers.set(g.id, { cover: await coverArt(img, $('d-cover')), glow: await glowOf(img) });
+  img.close();
+  if (games[selected] === g) showCover(g);
+}
+
+let shownCover = null;
 /** Puts the selected game's art in the banner and its colors behind the whole menu. */
 function showCover(g) {
-  const src = g.cover || g.card ? `/games/${g.id}/${encodeURI(g.cover || g.card)}` : '';
-  if (shownCover === src) return;
-  shownCover = src;
-  const img = new Image();
-  img.onload = () => {
-    if (shownCover !== src) return; // moved on while it loaded
-    const el = $('d-cover');
-    el.src = coverArt(img, el);
-    el.classList.remove('swap');
-    requestAnimationFrame(() => el.classList.add('swap'));
-    $('glow').style.backgroundImage = `url(${glowOf(img)})`;
-  };
-  img.src = src;
+  if (shownCover === g.id) return;
+  const art = covers.get(g.id);
+  if (!art) { queueArt(() => paintCover(g), true); return; } // shows itself when it's done
+  shownCover = g.id;
+  crossfade($('d-cover'), art.cover, () => shownCover === g.id);
+  crossfade($('glow'), art.glow, () => shownCover === g.id);
+}
+
+/** Fades from the picture in `box` to the one at `src`, unless the selection has moved on (`still`) before it is ready. */
+async function crossfade(box, src, still) {
+  const now = box.querySelector('.on'), next = [...box.children].find((el) => el !== now);
+  next.src = src;
+  try { await next.decode(); } catch { return; } // also ends here when a newer picture replaced this one
+  if (!still()) return;
+  now?.classList.remove('on');
+  next.classList.add('on');
 }
 
 function renderMenuHint() {
   const host = players.get(hostSlot);
-  $('menu-hint').innerHTML = host
+  put($('menu-hint'), host
     ? `Press <b class="key">OK</b> to play, or <b style="color:${host.color}">${escapeHtml(host.name)}</b> picks on their phone`
-    : 'Scan the QR code to join, then press <b class="key">OK</b> to play';
+    : 'Scan the QR code to join, then press <b class="key">OK</b> to play');
 }
 
 const CROWN = '<svg class="host" viewBox="0 0 24 24" fill="currentColor"><path d="M3 7l4.5 4L12 4l4.5 7L21 7l-2 12H5z"/></svg>';
 
+let shownPlayers = -1;
 function renderPlayers() {
   const items = [];
   for (let slot = 0; slot < maxPlayers; slot++) {
@@ -496,8 +552,10 @@ function renderPlayers() {
     const face = escapeHtml([...p.name][0]?.toUpperCase() || '?');
     items.push(`<li class="${p.connected ? '' : 'lost'}" style="--p:${p.color}"><span class="face">${face}${slot === hostSlot ? CROWN : ''}</span><span class="who"><span class="name">${escapeHtml(p.name)}</span>${lag}</span></li>`);
   }
-  $('players').innerHTML = items.join('');
-  if (!current) renderCards();
+  const joined = players.size !== shownPlayers;
+  shownPlayers = players.size;
+  put($('players'), items.join(''));
+  if (!current && joined) renderCards();
 }
 
 let noticeTimer = 0;

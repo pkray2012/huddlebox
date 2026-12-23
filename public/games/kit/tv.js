@@ -8,11 +8,11 @@ export const NEON = {
   cyan: '#39f0ff', pink: '#ff4fd8', yellow: '#ffd23f', green: '#7dff6a', orange: '#ff8a3d', red: '#ff4f6a',
 };
 
-/** Run fn(dt) every frame with dt in seconds, capped so a hiccup never teleports things. */
+/** Run fn(dt) every frame with dt in seconds. Capped so a hiccup never teleports things, but high enough that a TV at 10 frames a second still plays at full speed. */
 export function loop(fn) {
   let last = performance.now();
   const frame = (now) => {
-    const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
+    const dt = Math.min(0.1, Math.max(0.001, (now - last) / 1000));
     last = now;
     fn(dt, now / 1000);
     requestAnimationFrame(frame);
