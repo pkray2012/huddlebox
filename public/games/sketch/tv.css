@@ -15,7 +15,7 @@
 .clock.low { background: radial-gradient(circle at 35% 28%, #ff9a8a, #f0283c 60%, #a01020); animation: throb .5s infinite alternate; }
 @keyframes throb { to { transform: scale(1.12); } }
 
-.sketch-side { position: absolute; left: 65.4vw; right: 1.6vw; top: 1.4vw; }
+.sketch-side { position: absolute; left: 65.4vw; right: 2.6vw; top: 1.5vw; }
 .sketch-side .title { margin: 0; font: 800 4vw/1 "Baloo 2"; color: #fff; -webkit-text-stroke: .7vw #5a2a86; paint-order: stroke fill; text-align: center; filter: drop-shadow(0 .3vw 0 #35164f); }
 .turn-no { margin: .4vw 0 .7vw; text-align: center; font-weight: 700; font-size: 1.1vw; color: #5a2a10; }
 .sketch-side .row { height: 3.1vw; } .sketch-side .row .avatar { --s: 2.3vw; } .sketch-side .row span:not(.avatar) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

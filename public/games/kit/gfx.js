@@ -6,30 +6,44 @@
 import * as THREE from '/vendor/three.min.js';
 export { THREE };
 
+// Some TV brands ship older browser software without this (before Chrome 99).
+CanvasRenderingContext2D.prototype.roundRect ??= function (x, y, w, h, r = 0) {
+  r = Math.min(Array.isArray(r) ? r[0] : r, w / 2, h / 2);
+  this.moveTo(x + r, y);
+  this.arcTo(x + w, y, x + w, y + h, r);
+  this.arcTo(x + w, y + h, x, y + h, r);
+  this.arcTo(x, y + h, x, y, r);
+  this.arcTo(x, y, x + w, y, r);
+  this.closePath();
+};
+
 // Signs and name tags are painted onto textures, so the fonts must be in before anything draws.
 await Promise.all([['Baloo 2', 'baloo2', '400 800'], ['Outfit', 'outfit', '100 900']].map(([name, file, weight]) =>
   new FontFace(name, `url(/fonts/${file}.woff2)`, { weight }).load().then((f) => document.fonts.add(f)).catch(() => {})));
 
 // ---- Quality ------------------------------------------------------------------
 // The stage starts at full quality and steps down when frames take too long.
+// Sharpness goes last: on a big TV, missing shadows go unnoticed but blocky edges don't.
+// So shadows go first, then glossy materials, and only then resolution, and edges
+// are always smoothed.
 // The level is remembered, so a slow TV starts the next game at the right one.
 
 const LEVELS = [
-  { height: 1080, shadows: 2048, aa: true },
-  { height: 900, shadows: 1024, aa: true },
-  { height: 720, shadows: 1024, aa: true },
-  { height: 720, shadows: 0, aa: false },
-  { height: 540, shadows: 0, aa: false },
-  { height: 432, shadows: 0, aa: false },
+  { height: 1440, shadows: 2048 }, // for 4K screens; see `height` below
+  { height: 1080, shadows: 2048 },
+  { height: 1080, shadows: 1024 },
+  { height: 1080, shadows: 0 },
+  { height: 1080, shadows: 0, matte: true },
+  { height: 900, shadows: 0, matte: true },
+  { height: 720, shadows: 0, matte: true },
+  { height: 540, shadows: 0, matte: true }, // only for TVs under 25 fps at 720
 ];
-const KEY = 'hub-gfx-level';
-const readLevel = () => {
-  try {
-    const saved = localStorage.getItem(KEY);
-    if (saved === null) return noGraphicsChip() ? LEVELS.length - 1 : 0;
-    return Math.min(LEVELS.length - 1, Math.max(0, Number(saved) || 0));
-  } catch { return 0; }
-};
+const LOWEST = LEVELS.length - 2, LAST_RESORT = LEVELS.length - 1, SHARPEST_MATTE = LEVELS.findIndex((l) => l.matte);
+// Without a graphics chip nothing sharp is playable. Only emulators and test machines end up here.
+const SOFTWARE = { height: 432, shadows: 0, matte: true };
+
+const KEY = 'hub-gfx-quality';
+const readLevel = () => { try { return Math.min(LAST_RESORT, Math.max(0, Number(localStorage.getItem(KEY)) || 0)); } catch { return 0; } };
 /** True when the processor draws everything itself, which is far too slow for full quality. */
 function noGraphicsChip() {
   const gl = document.createElement('canvas').getContext('webgl');
@@ -38,32 +52,34 @@ function noGraphicsChip() {
   gl?.getExtension('WEBGL_lose_context')?.loseContext();
   return /swiftshader|llvmpipe|software/i.test(name);
 }
+/** Lines the screen itself has. Drawing more than that is wasted work. */
+const screenLines = () => Math.max(720, Math.round(Math.min(innerHeight, innerWidth * 9 / 16) * (devicePixelRatio || 1)));
 const saveLevel = (l) => { try { localStorage.setItem(KEY, String(l)); } catch { /* private mode */ } };
 
 /**
- * Watches frame times and says how many levels to drop. A hiccup (a scene loading, a
+ * Watches frame times and says how many levels to drop, and the frame time that led to it. A hiccup (a scene loading, a
  * hidden tab) never counts, but a TV that stays slow is judged by the clock, not by a
  * number of frames, so the slowest TVs are helped soonest.
  */
 export class Governor {
-  constructor(onDrop) { this.onDrop = onDrop; this.last = 0; this.stalls = 0; this.#wait(0, 1500); }
+  constructor(onDrop) { this.onDrop = onDrop; this.last = 0; this.stalls = 0; this.#wait(0, 3000); }
   #wait(now, ms) { this.times = []; this.since = now; this.from = now + ms; }
   frame(now) {
-    if (!this.last) { this.last = now; this.#wait(now, 1500); return; }
+    if (!this.last) { this.last = now; this.#wait(now, 3000); return; }
     const ms = now - this.last;
     this.last = now;
     if (now < this.from) return;
     if (ms > 250) {
       // One long frame is a hiccup. Six in a row means this TV can't draw the scene.
-      if (++this.stalls >= 6) { this.stalls = 0; this.#wait(now, 1500); this.onDrop(9); }
+      if (++this.stalls >= 6) { this.stalls = 0; this.#wait(now, 1500); this.onDrop(9, ms); }
       return;
     }
     this.stalls = 0;
     this.times.push(ms);
     if (this.times.length < 90 && !(this.times.length >= 12 && now - this.since > 4000)) return;
     const mid = this.times.sort((a, b) => a - b)[this.times.length >> 1];
-    this.#wait(now, mid > 23.5 ? 1000 : 0);
-    if (mid > 23.5) this.onDrop(mid > 90 ? 9 : mid > 45 ? 2 : 1); // below ~43 fps (50 Hz TVs run at 20 ms)
+    this.#wait(now, mid > 23.5 ? 1500 : 0);
+    if (mid > 23.5) this.onDrop(mid > 90 ? 9 : mid > 45 ? 2 : 1, mid); // below ~43 fps (50 Hz TVs run at 20 ms)
   }
 }
 
@@ -74,13 +90,15 @@ export class Stage3D {
    * @param {boolean} o.shadows   allow real-time shadows (dropped on slow TVs)
    */
   constructor({ fov = 45, near = 0.1, far = 400, shadows = true, exposure = 1 } = {}) {
-    this.level = readLevel();
+    this.software = noGraphicsChip();
+    this.level = Math.max(readLevel(), screenLines() > 1080 ? 0 : 1); // level 0 only differs on 4K
+    this.sharpMs = 0; // frame time measured at full resolution, before lowering it
     this.wantShadows = shadows;
     const canvas = document.createElement('canvas');
     canvas.id = 'stage3d';
     document.body.prepend(canvas);
     try {
-      this.renderer = new THREE.WebGLRenderer({ canvas, antialias: LEVELS[this.level].aa, powerPreference: 'high-performance', stencil: false });
+      this.renderer = new THREE.WebGLRenderer({ canvas, antialias: !this.software, powerPreference: 'high-performance', stencil: false });
     } catch (e) {
       document.body.insertAdjacentHTML('beforeend', '<p class="no-webgl">This TV can\'t show 3D graphics. Update "Android System WebView" from the Play Store and try again.</p>');
       throw e;
@@ -91,26 +109,37 @@ export class Stage3D {
     r.shadowMap.type = THREE.PCFShadowMap;
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(fov, 16 / 9, near, far);
-    this.governor = new Governor((n) => this.#drop(n));
+    this.governor = new Governor((n, ms) => this.#drop(n, ms));
     this.onLevel = null;
     this.frames = 0;
     this.plain = new Map(); // full material -> its cheap stand-in
     this.#apply();
   }
 
-  get shadowsOn() { return this.wantShadows && LEVELS[this.level].shadows > 0; }
-  /** 0 = best. Games can skip extras when this is 3 or more. */
-  get low() { return this.level >= 3; }
+  get quality() { return this.software ? SOFTWARE : LEVELS[this.level]; }
+  get shadowsOn() { return this.wantShadows && this.quality.shadows > 0; }
+  /** True on slow TVs. Games can skip extras then. */
+  get low() { return !!this.quality.matte; }
 
   #apply() {
-    const L = LEVELS[this.level];
-    this.renderer.setSize(Math.round(L.height * 16 / 9), L.height, false);
+    const height = Math.min(this.quality.height, screenLines());
+    this.renderer.setSize(Math.round(height * 16 / 9), height, false);
     this.renderer.shadowMap.enabled = this.shadowsOn;
   }
 
-  #drop(n) {
-    if (this.level >= LEVELS.length - 1) return;
-    this.level = Math.min(LEVELS.length - 1, this.level + n);
+  #drop(n, ms) {
+    if (this.software || this.settled) return;
+    if (this.level >= LOWEST) {
+      const helped = !this.sharpMs || ms < this.sharpMs * 0.85, lower = helped && ms > 40 && this.level === LOWEST;
+      this.settled = !lower;
+      // If fewer pixels barely helped, pixels aren't what's slow: take the sharp picture back.
+      if (lower) this.level = LAST_RESORT; else if (!helped) this.level = SHARPEST_MATTE; else return;
+    } else {
+      // Try every step that keeps the picture sharp before touching the resolution.
+      const next = Math.min(LOWEST, this.level + n);
+      if (this.level >= SHARPEST_MATTE) this.sharpMs ||= ms;
+      this.level = this.level < SHARPEST_MATTE ? Math.min(next, SHARPEST_MATTE) : next;
+    }
     saveLevel(this.level);
     const had = this.renderer.shadowMap.enabled;
     this.#apply();
@@ -120,7 +149,7 @@ export class Stage3D {
 
   /**
    * On slow TVs, swaps glossy materials for matte ones, which cost a fraction as much per
-   * pixel, and drops texture sharpening. Matte surfaces don't see the reflections, so a soft light stands in for them.
+   * pixel, and halves texture sharpening. Matte surfaces don't see the reflections, so a soft light stands in for them.
    */
   #simplify() {
     if (this.fill && !this.fillLight) {
@@ -130,11 +159,11 @@ export class Stage3D {
     }
     this.scene.traverse((o) => {
       const m = o.material;
-      for (const t of [m?.map, m?.emissiveMap]) if (t?.anisotropy > 1) { t.anisotropy = 1; t.needsUpdate = true; }
+      for (const t of [m?.map, m?.emissiveMap]) if (t?.anisotropy > 2) { t.anisotropy = 2; t.needsUpdate = true; }
       if (!m?.isMeshStandardMaterial) return;
       if (!this.plain.has(m)) {
-        const { color, map, emissive, emissiveMap, emissiveIntensity, vertexColors, transparent, opacity, side, alphaTest, depthWrite, depthTest, blending, toneMapped, fog } = m;
-        this.plain.set(m, new THREE.MeshLambertMaterial({ color, map, emissive, emissiveMap, emissiveIntensity, vertexColors, transparent, opacity, side, alphaTest, depthWrite, depthTest, blending, toneMapped, fog }));
+        const { color, map, emissive, emissiveMap, emissiveIntensity, vertexColors, transparent, opacity, side, alphaTest, depthWrite, depthTest, blending, toneMapped, fog, flatShading } = m;
+        this.plain.set(m, new THREE.MeshLambertMaterial({ color, map, emissive, emissiveMap, emissiveIntensity, vertexColors, transparent, opacity, side, alphaTest, depthWrite, depthTest, blending, toneMapped, fog, flatShading }));
       }
       o.material = this.plain.get(m);
     });
@@ -146,7 +175,7 @@ export class Stage3D {
     l.position.set(...pos);
     l.target.position.set(...target);
     l.castShadow = this.wantShadows;
-    const s = LEVELS[this.level].shadows || 1024;
+    const s = this.quality.shadows || 1024;
     l.shadow.mapSize.set(s, s);
     Object.assign(l.shadow.camera, { left: -size, right: size, top: size, bottom: -size, near: 0.5, far: l.position.length() * 2 + size });
     l.shadow.bias = -0.0006;

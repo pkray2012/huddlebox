@@ -79,3 +79,11 @@ body.touch #ring { width: min(40vw, 20vh); }
 
 #haptic { position: fixed; left: -100px; top: 0; opacity: 0; pointer-events: none; }
 body.touch #trigger { order: 5; }
+
+/* Older phones can't mix colors in CSS: use plain colors instead. */
+@supports not (color: color-mix(in srgb, red, blue)) {
+  #trigger { background: rgba(12, 5, 34, .38); }
+  #ring { background: radial-gradient(circle at 40% 26%, #fff, var(--me) 42%); }
+  #flash { background: radial-gradient(circle at 50% 70%, #fff, transparent 75%); }
+  #calib-trigger { box-shadow: 0 0 30px var(--me); }
+}

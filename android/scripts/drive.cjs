@@ -90,15 +90,22 @@ const FPS = `new Promise((res) => { const w = document.getElementById('game').co
   await until(tv, `document.getElementById('game').contentDocument.getElementById('lobby').classList.contains('hidden')`, 10000);
   const moving = setInterval(() => { for (const p of phones) p.frameLocator('#game').locator('body').press(Math.random() < 0.5 ? 'a' : 'd').catch(() => {}); }, 400);
   check('Match started from the remote', await tv.eval(`document.getElementById('game').contentDocument.getElementById('lobby').classList.contains('hidden')`));
-  console.log('TV frames per second during play (software-rendered emulator):', await tv.eval(FPS), 'at quality level', await tv.eval(`localStorage.getItem('hub-gfx-level')`));
+  console.log('TV frames per second during play (software-rendered emulator):', await tv.eval(FPS));
   await tv.shot('3-tv-match');
   await phones[0].screenshot({ path: 'out/3-host-playing.png' });
   clearInterval(moving);
 
+  // The page notes the hint itself: asking it from here can take longer than the time
+  // to press Back again when the emulator is slow.
+  await tv.eval(`(() => {
+    const shown = (id) => !document.getElementById(id).classList.contains('hidden');
+    new MutationObserver(() => { if (shown('notice') && !shown('menu')) window.sawBackHint = true; })
+      .observe(document.getElementById('notice'), { attributes: true });
+  })()`);
   key('KEYCODE_BACK');
-  await sleep(800);
-  check('First Back shows a hint', await tv.eval(`!document.getElementById('notice').classList.contains('hidden')`));
+  await sleep(1000);
   key('KEYCODE_BACK');
+  check('First Back shows a hint', await until(tv, `window.sawBackHint === true`, 20000));
   check('Second Back returns to the menu', await until(tv, `!document.getElementById('menu').classList.contains('hidden')`, 20000));
   check('Phones return to the menu', await phones[0].locator('#menu').waitFor({ timeout: 15000 }).then(() => true, () => false));
   await tv.shot('4-tv-back-in-menu');

@@ -346,7 +346,7 @@ function renderCards() {
 
 /** Fits `img` to the size `el` has on screen, lets `finish` paint over it, and returns it as a data URL. */
 function artOf(img, el, fallback, finish) {
-  const k = Math.min(2, devicePixelRatio || 1);
+  const k = Math.min(3, devicePixelRatio || 1);
   const w = Math.round((el.clientWidth || fallback[0]) * k), h = Math.round((el.clientHeight || fallback[1]) * k);
   const c = document.createElement('canvas');
   c.width = w; c.height = h;
@@ -407,7 +407,8 @@ function glowOf(img) {
     ctx.drawImage(src, 0, 0, w, h);
     return c;
   };
-  return small(small(img, 6, 4), 48, 27).toDataURL();
+  // Enlarged in steps: stretching a tiny image over a whole TV shows blocks.
+  return small(small(small(img, 6, 4), 48, 27), 384, 216).toDataURL('image/webp', 0.95);
 }
 
 /** Puts the selected game's art in the banner and its colors behind the whole menu. */

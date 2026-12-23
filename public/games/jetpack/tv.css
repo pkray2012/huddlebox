@@ -24,13 +24,13 @@
 #next-arena { font-size: 1.3vw; font-weight: 600; }
 
 /* Score bar. It stays above the flight ceiling, so nobody hides behind it. */
-.clock-box { position: absolute; left: 50%; top: .55vw; transform: translateX(-50%); width: 9.6vw; padding: .5vw 0 .4vw; text-align: center; border-radius: 1.2vw; background: linear-gradient(180deg, rgba(44, 35, 78, .94), rgba(14, 11, 28, .94)); box-shadow: 0 .3vw 1vw rgba(0, 0, 0, .45), inset 0 .1vw 0 rgba(255, 255, 255, .25); }
+.clock-box { position: absolute; left: 50%; top: 1.4vw; transform: translateX(-50%); width: 9.6vw; padding: .5vw 0 .4vw; text-align: center; border-radius: 1.2vw; background: linear-gradient(180deg, rgba(44, 35, 78, .94), rgba(14, 11, 28, .94)); box-shadow: 0 .3vw 1vw rgba(0, 0, 0, .45), inset 0 .1vw 0 rgba(255, 255, 255, .25); }
 .clock-box:empty { display: none; }
 .clock-box b { display: block; font: 800 2.5vw/.9 "Baloo 2", sans-serif; font-variant-numeric: tabular-nums; }
 .clock-box b.low { color: #ff6b7e; animation: throb .5s ease-in-out infinite alternate; }
 .clock-box small { font-size: .8vw; color: #c3badf; font-weight: 600; }
 @keyframes throb { to { transform: scale(1.1); } }
-.scores { position: absolute; top: .9vw; display: flex; gap: .5vw; width: 42vw; }
+.scores { position: absolute; top: 1.75vw; display: flex; gap: .5vw; width: 42vw; }
 .scores.left { right: calc(50% + 5.6vw); justify-content: flex-end; }
 .scores.right { left: calc(50% + 5.6vw); }
 .score {
@@ -44,7 +44,7 @@
 .score.lead i { background: linear-gradient(180deg, #ffe48a, #ffb52e); color: #3a2200; }
 .score.dim { opacity: .5; filter: saturate(.4); }
 
-.feed { position: absolute; right: 1.4vw; top: 5.8vw; display: grid; gap: .4vw; justify-items: end; }
+.feed { position: absolute; right: 2.6vw; top: 6.6vw; display: grid; gap: .4vw; justify-items: end; }
 .feed p { margin: 0; padding: .35vw 1vw; border-radius: 99vw; font-size: 1.05vw; font-weight: 600; background: rgba(20, 16, 38, .85); box-shadow: inset 0 0 0 .12vw var(--c); animation: toast-in .3s; }
 
 .arena-title { position: absolute; left: 0; right: 0; top: 12vw; text-align: center; }
