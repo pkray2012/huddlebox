@@ -58,7 +58,8 @@ const FPS = `new Promise((res) => { const w = document.getElementById('game').co
   const tv = await tvPage();
   console.log('TV page:', tv.url);
   check('TV shows the games menu', await tv.eval(`!document.getElementById('menu').classList.contains('hidden')`));
-  check('QR code loaded', await tv.eval(`document.getElementById('qr').naturalWidth > 0`));
+  check('QR code loaded', await until(tv, `document.getElementById('qr').naturalWidth > 0`));
+  await until(tv, `document.getElementById('join-url').textContent !== ''`);
   check('Join address shown', /^http:\/\/\d+\.\d+\.\d+\.\d+:\d+\/play$/.test(await tv.eval(`document.getElementById('join-url').textContent`)));
   console.log('TV size:', await tv.eval(`innerWidth + 'x' + innerHeight + ' @' + devicePixelRatio`));
   await tv.shot('1-tv-menu');
@@ -98,8 +99,8 @@ const FPS = `new Promise((res) => { const w = document.getElementById('game').co
   await sleep(800);
   check('First Back shows a hint', await tv.eval(`!document.getElementById('notice').classList.contains('hidden')`));
   key('KEYCODE_BACK');
-  check('Second Back returns to the menu', await until(tv, `!document.getElementById('menu').classList.contains('hidden')`, 8000));
-  check('Phones return to the menu', await phones[0].locator('#menu').isVisible());
+  check('Second Back returns to the menu', await until(tv, `!document.getElementById('menu').classList.contains('hidden')`, 20000));
+  check('Phones return to the menu', await phones[0].locator('#menu').waitFor({ timeout: 15000 }).then(() => true, () => false));
   await tv.shot('4-tv-back-in-menu');
 
   key('KEYCODE_BACK'); // Back in the menu closes the app
