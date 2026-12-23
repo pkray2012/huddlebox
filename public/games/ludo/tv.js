@@ -229,6 +229,7 @@ addEventListener('keydown', (e) => {
   if (phase !== 'play') start();
   else if (step === 'roll') doRoll(turns.current);
 });
+await world.ready; // the board picture, so it's there when the loading screen goes away
 hub.connect();
 setPhase('lobby');
 

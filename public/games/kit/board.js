@@ -28,6 +28,28 @@ const pawnCast = (slope) => soft(384, 256, 12, (g) => {
   disc(0.82, 0.205); g.fill();
 });
 
+/** Painted shadows for turned chess-like pieces, `h` high and up to 0.38 wide, on a pre-drawn picture. */
+export class Casts {
+  constructor(scene, sun, max) {
+    this.dx = -sun[0] / sun[1]; this.dz = -sun[2] / sun[1];
+    const slope = Math.hypot(this.dx, this.dz), u = 224;
+    const map = soft(384, 224, 12, (g) => {
+      const disc = (h, r) => { g.moveTo((0.5 + h * slope + r) * u, u / 2); g.arc((0.5 + h * slope) * u, u / 2, r * u, 0, 7); };
+      g.beginPath(); disc(0, 0.36); disc(0.1, 0.34);
+      for (let k = 0; k <= 1; k += 0.05) disc(0.15 + k * 0.6, 0.28 - Math.sin(Math.min(1, k * 1.4) * 1.57) * 0.13);
+      disc(0.78, 0.2); disc(0.9, 0.2); disc(1, 0.12); g.fill();
+    });
+    const g = new THREE.PlaneGeometry(384 / 224, 1); g.rotateX(-Math.PI / 2); g.translate(384 / 448 - 0.5, 0, 0);
+    this.crowd = new Crowd(scene, g, castMaterial(map), max);
+    this.turn = new THREE.Matrix4().makeRotationY(Math.atan2(-this.dz, this.dx));
+    this.m = new THREE.Matrix4(); this.v = new THREE.Vector3();
+  }
+  put(x, z, ground, h, { up = 0, scale = 1 } = {}) {
+    this.crowd.put(this.m.copy(this.turn).scale(this.v.set(scale * h, scale, scale)).setPosition(x + this.dx * up, ground + 0.005, z + this.dz * up));
+  }
+  flush() { this.crowd.flush(); }
+}
+
 /** All pawns on the board, drawn together. */
 export class Pawns {
   /** `sun`: where the light in a pre-drawn picture comes from, so pieces cast a shadow that matches it. */

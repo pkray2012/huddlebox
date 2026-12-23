@@ -121,20 +121,23 @@ A game keeps its rules in plain files that Node can test, and a `world.js` that 
 
 ## Pre-drawn scenery
 
-Most of a board game never moves, yet a live 3D scene draws all of it again every frame. Snakes & Ladders shows a picture instead (`board.webp`), with grass, soft shadows and materials no TV could draw live, and draws only the pieces, the die and the sparks in 3D on top.
+Most of a game's scene never moves, yet live 3D draws all of it again every frame. So most games show a picture instead, with soft shadows, clouds and materials no TV could draw live, and draw only what moves (pieces, cars, targets, sparks) in 3D on top. All art is still made in code:
 
-- `tools/scenery/ladders/scene.js` builds the detailed model in three.js, `tools/scenery/export.cjs` saves it, and `render.py` draws it with Blender. All art is still made in code. To redraw the board after changing the squares, snakes or ladders:
+- `tools/scenery/<game>/scene.js` builds the detailed model in three.js, `tools/scenery/export.cjs` saves it, and `render.py` draws it with Blender. `parts.js`, `clouds.js` and `blender.py` are shared. To redraw a picture:
 
   ```
-  node tools/scenery/export.cjs ladders /tmp/ladders          # needs Playwright
+  node tools/scenery/export.cjs chess /tmp/chess          # needs Playwright
   pip install bpy pillow
-  python tools/scenery/ladders/render.py /tmp/ladders /tmp/board.png 2560 96
-  python -c "from PIL import Image; Image.open('/tmp/board.png').convert('RGB').save('public/games/ladders/board.webp', quality=88, method=6)"
+  python tools/scenery/chess/render.py /tmp/chess /tmp/board.png 2560 96
+  python tools/scenery/webp.py /tmp/board.png public/games/chess/board.webp
   ```
 
-- Pass `backdrop` to `Stage3D` and `await world.stage.ready` before `hub.connect()`. The camera must stay exactly where the picture was drawn from, so the game exports `CAMERA` and `SUN` and both sides use them.
-- `Pawns` and `Die` take `sun`, and then cast a painted shadow in the picture's direction.
-- Something tall in the picture that a piece can stand behind needs an invisible stand-in (`snakeBlockers`).
+  Add a small width and sample count (`640 8`) for a quick try.
+- Pass `backdrop` to `Stage3D` and `await world.stage.ready` before `hub.connect()`. The camera must stay exactly where the picture was drawn from, so the game exports `CAMERA` and `SUN` and both sides use them. `stage.slide()` moves the picture a little, for a shake.
+- Ludo's seats are white in its picture. `paintBoard()` gives them the players' colors through the `seat<n>.webp` masks.
+- `Pawns` and `Die` take `sun`, and then cast a painted shadow in the picture's direction. `Casts` does it for chess pieces.
+- Glows over a picture must use the `GLOW` blending.
+- Something in the picture that a piece can stand behind needs an invisible stand-in (`snakeBlockers`).
 
 ## Loading
 

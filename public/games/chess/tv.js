@@ -178,6 +178,7 @@ hub.on('move', (slot, m) => tryMove(slot, { from: Number(m.from), to: Number(m.t
 hub.on('resign', (slot) => resign(slot));
 hub.on('start', () => start());
 addEventListener('keydown', (e) => { if (isOk(e) && phase !== 'play') start(); });
+await world.stage.ready; // the board picture, so it's there when the loading screen goes away
 hub.connect();
 setPhase('lobby');
 

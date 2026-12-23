@@ -41,7 +41,7 @@ export function trackIndex(seat, p) { return p >= 0 && p <= 50 ? (13 * seat + p)
 export function cellOf(seat, p, i) {
   if (p < 0) {
     const [c, r] = YARD[seat];
-    return [c + 1.5 + (i % 2) * 2, r + 1.5 + Math.floor(i / 2) * 2];
+    return [c + 2 + (i % 2) * 2, r + 2 + Math.floor(i / 2) * 2]; // around the middle of the base
   }
   if (p <= 50) { const [c, r] = TRACK[trackIndex(seat, p)]; return [c + 0.5, r + 0.5]; }
   if (p < HOME) { const [c, r] = HOME_COLUMNS[seat][p - 51]; return [c + 0.5, r + 0.5]; }
