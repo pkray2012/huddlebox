@@ -1,0 +1,11 @@
+{
+  "id": "cricket",
+  "title": "Sixer Smash",
+  "tagline": "Two-over cricket duels. Swipe to smash it, aim to bowl them out.",
+  "minPlayers": 1,
+  "maxPlayers": 8,
+  "color": "#ff7a3d",
+  "card": "thumb.jpg",
+  "cover": "cover.jpg",
+  "orientation": "portrait"
+}

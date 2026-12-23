@@ -142,6 +142,13 @@ Most of a game's scene never moves, yet live 3D draws all of it again every fram
 - Highway Rush and Drag Duel have a moving camera, so no single picture fits. They put drawn textures from `kit/art/` (building fronts, palms, crowd, skyline, asphalt) on simple shapes: `art(name)`, `Towers` and `Palms` in `kit/scenery.js`, with `await artReady()` before `hub.connect()`. `ONLY=palm0,crowd` before `racing/render.py` redraws just those.
 - On slow TVs glossy materials turn matte. One with `userData.shine` (car paint) gets painted reflections instead.
 
+Sixer Smash builds its stadium right in Blender, so it needs no export step, and it uses two pictures: the TV cuts from the low camera to the high one when the ball is hit. `World` zooms and pans inside a picture by moving the image (`transform`) and the 3D camera (`setViewOffset`) together. That works for zooming and panning, never for moving or turning the camera. Cameras and light are in `public/games/cricket/view.js`.
+
+```
+python tools/scenery/cricket/render.py pitch /tmp/pitch.png 2880 72
+python tools/scenery/cricket/render.py field /tmp/field.png 3840 48
+```
+
 ## Loading
 
 The hub covers a starting game with a loading screen, on the TV and on every phone, and takes it away once the game has drawn a few frames after `hub.connect()`. So build the world before calling `connect()`. A game that shows nothing within two minutes is closed and the menu comes back with a message.
