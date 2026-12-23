@@ -2,7 +2,7 @@
 
 A games app for the living-room TV. Up to 8 players share one screen and use their phones as controllers: scan the QR code on the TV, type a name, and pick a game. No app on the phones, no gamepads, no computer. The TV app runs everything.
 
-Games plug in as folders (see [docs/GAMES.md](docs/GAMES.md)). There are 11 so far: **Jetstorm** (3D jetpack shooter) plus [ten more](#more-games): Bumper Brawl, Snakes & Ladders, Ludo, Chess, Highway Rush, Drag Duel, Holo Range, Sketch Clash, Doodle Board and Teen Patti.
+Games plug in as folders (see [docs/GAMES.md](docs/GAMES.md)). There are 12 so far: **Jetstorm** (3D jetpack shooter) plus [eleven more](#more-games): Sixer Smash, Bumper Brawl, Snakes & Ladders, Ludo, Chess, Highway Rush, Drag Duel, Holo Range, Sketch Clash, Doodle Board and Teen Patti.
 
 ![Games menu](docs/menu.jpg)
 
@@ -55,6 +55,7 @@ Each game has its own 3D setting and matching phone controller. Classic board ga
 
 | Game | Players | Phone | How it plays |
 | --- | --- | --- | --- |
+| **Sixer Smash** | 2 at a time (solo plays the computer, others queue) | Aim, ball type + Release / swipe to bat | Cricket in two overs and three wickets each. The bowler picks a ball and its landing spot in secret, then stops a needle in the green; past the line is a no-ball and a free hit. The batter swipes toward a gap as the ball arrives, along the ground or lofted, and can risk one more run. Most runs wins; winner stays on. |
 | **Bumper Brawl** | 2-8 | Thumb stick + Boost | Bumper pods on a shrinking sky arena. Ram everyone off; last pod standing takes the round, first to 3 rounds wins. Boosting pods hit 3x harder. |
 | **Snakes & Ladders** | 1-6 | Dice (tap or shake) | The classic race to 100. A 6 rolls again, three 6s end your turn, overshooting 100 bounces back. |
 | **Ludo** | 2-4 | Dice + token buttons | Classic rules: a 6 to leave the yard, captures send tokens home, ★ squares are safe, 6s, captures and getting home roll again, exact roll to finish. |

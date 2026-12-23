@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Sixer Smash controller</title>
+<link rel="stylesheet" href="../kit/phone.css">
+<link rel="stylesheet" href="phone.css">
+</head>
+<body>
+  <p id="line"></p>
+  <section id="bowl" class="screen hidden">
+    <div class="pad"><canvas id="pitch"></canvas></div>
+    <div class="row" id="kinds">
+      <button data-kind="fast">Fast</button><button data-kind="slow">Slower</button><button data-kind="in">Swing in</button><button data-kind="out">Swing out</button>
+    </div>
+    <div class="row small" id="fields"><span>Field</span><button data-field="normal">Balanced</button><button data-field="attack">Attack</button><button data-field="deep">Boundary</button></div>
+    <div id="meter"><i class="good"></i><i class="line"></i><i class="now"></i></div>
+    <button id="ball">BOWL</button>
+  </section>
+  <section id="bat" class="screen hidden">
+    <div class="pad"><canvas id="oval"></canvas><p id="tip"></p></div>
+    <div class="row" id="lofts"><button data-loft="0">Along the ground</button><button data-loft="1">Loft</button></div>
+    <button id="run" disabled>RUN</button>
+  </section>
+  <section id="toss" class="screen hidden">
+    <h2>You won the toss!</h2>
+    <button data-pick="bat">Bat first</button>
+    <button data-pick="bowl">Bowl first</button>
+  </section>
+  <section id="watch" class="screen hidden"><h2 id="watching"></h2></section>
+  <script type="module" src="phone.js"></script>
+</body>
+</html>
