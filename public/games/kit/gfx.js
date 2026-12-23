@@ -60,7 +60,7 @@ export class Stage3D {
       throw e;
     }
     const r = this.renderer;
-    r.toneMapping = THREE.ACESFilmicToneMapping;
+    r.toneMapping = THREE.NeutralToneMapping;   // keeps player colors vivid
     r.toneMappingExposure = exposure;
     r.shadowMap.type = THREE.PCFShadowMap;
     this.scene = new THREE.Scene();
