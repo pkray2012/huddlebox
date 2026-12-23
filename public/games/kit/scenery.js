@@ -4,7 +4,7 @@
 import { THREE, paint, rng, makeNoise, tint, merge, slab, Crowd } from './gfx.js';
 
 /** Painted sky with sun, clouds, mountains and a far skyline. Horizon sits at `horizon` (0..1 from the top). */
-export function skyTexture({ stops, sun = null, clouds = '#ffb08a', cloudAlpha = 0.6, hills = ['#6a3a6e', '#43284f'], city = '#2c1c3c', stars = 0, horizon = 0.62, seed = 4 }) {
+export function skyTexture({ stops, sun = null, clouds = '#ffb08a', cloudAlpha = 0.6, hills = ['#6a3a6e', '#43284f'], city = '#2c1c3c', stars = 0, horizon = 0.62, seed = 4, ground = null }) {
   return paint(2048, 1024, (g, w, h) => {
     const hz = h * horizon, r = rng(seed), n = makeNoise(seed);
     const sky = g.createLinearGradient(0, 0, 0, hz);
@@ -34,7 +34,7 @@ export function skyTexture({ stops, sun = null, clouds = '#ffb08a', cloudAlpha =
     cg.putImageData(img, 0, 0);
     g.imageSmoothingQuality = 'high';
     g.drawImage(c, 0, 0, w, hz);
-    g.fillStyle = city || hills[hills.length - 1] || stops[stops.length - 1][1]; g.fillRect(0, hz, w, h - hz);
+    g.fillStyle = ground || city || hills[hills.length - 1] || stops[stops.length - 1][1]; g.fillRect(0, hz, w, h - hz);
     // Mountains, two ranges.
     hills.forEach((col, k) => {
       g.fillStyle = col; g.beginPath(); g.moveTo(0, hz + 4);

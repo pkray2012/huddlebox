@@ -1,5 +1,6 @@
 // Arenas. Each one fits a single TV screen (1920x1080 world units) and has its
 // own layout, theme and twist. A new arena is used for every match.
+// How each one looks is in arenas.js; theme.edge is its color in menus and on phones.
 //
 // Block types:
 //   oneWay  – thin platform: fly or jump up through it, land on top, hold down to drop
@@ -20,12 +21,7 @@ export const MAPS = [
   {
     id: 'neon-city',
     name: 'Neon City',
-    theme: {
-      bgTop: '#0d1230', bgBottom: '#05070f', grid: 'rgba(120,140,255,0.06)',
-      edge: '#39f0ff', solidEdge: '#7f8cff', fill: '#121a33',
-      glows: [[400, 300, 500, 'rgba(255,79,216,0.07)'], [1500, 700, 600, 'rgba(57,240,255,0.06)']],
-      deco: 'skyline',
-    },
+    theme: { edge: '#39f0ff' },
     blocks: [
       FLOOR,
       wall(900, 930, 120, 110),
@@ -42,12 +38,7 @@ export const MAPS = [
     id: 'lava-core',
     name: 'Lava Core',
     twist: 'Sliding platforms',
-    theme: {
-      bgTop: '#1a0a0a', bgBottom: '#2a0c05', grid: 'rgba(255,120,60,0.05)',
-      edge: '#ff8a3d', solidEdge: '#ff4f4f', fill: '#24100c',
-      glows: [[960, 1100, 900, 'rgba(255,90,30,0.22)'], [300, 200, 400, 'rgba(255,60,60,0.06)']],
-      deco: 'embers',
-    },
+    theme: { edge: '#ff8a3d' },
     blocks: [
       FLOOR,
       wall(900, 760, 120, 280),
@@ -66,12 +57,7 @@ export const MAPS = [
     id: 'frost-station',
     name: 'Frost Station',
     twist: 'Rising lifts',
-    theme: {
-      bgTop: '#0a1a2e', bgBottom: '#0d2a3f', grid: 'rgba(170,230,255,0.06)',
-      edge: '#a8ecff', solidEdge: '#5fb8ff', fill: '#11263b',
-      glows: [[960, 0, 800, 'rgba(160,230,255,0.10)'], [200, 900, 400, 'rgba(120,200,255,0.06)']],
-      deco: 'snow',
-    },
+    theme: { edge: '#a8ecff' },
     blocks: [
       FLOOR,
       wall(380, 760, 60, 280), wall(1480, 760, 60, 280),
@@ -90,12 +76,7 @@ export const MAPS = [
     id: 'toxic-jungle',
     name: 'Toxic Jungle',
     twist: 'Drifting islands',
-    theme: {
-      bgTop: '#06170f', bgBottom: '#0b2414', grid: 'rgba(125,255,106,0.05)',
-      edge: '#7dff6a', solidEdge: '#d4ff3f', fill: '#0f2618',
-      glows: [[960, 1080, 700, 'rgba(125,255,106,0.12)'], [1700, 200, 400, 'rgba(212,255,63,0.06)']],
-      deco: 'vines',
-    },
+    theme: { edge: '#7dff6a' },
     blocks: [
       FLOOR,
       wall(640, 940, 40, 100), wall(1240, 940, 40, 100),
@@ -114,12 +95,7 @@ export const MAPS = [
     name: 'Orbit Station',
     twist: 'Low gravity',
     gravity: 0.55,
-    theme: {
-      bgTop: '#08061a', bgBottom: '#120a2a', grid: 'rgba(167,123,255,0.05)',
-      edge: '#a77bff', solidEdge: '#ff4fd8', fill: '#160f30',
-      glows: [[1500, 300, 380, 'rgba(167,123,255,0.14)'], [300, 900, 500, 'rgba(255,79,216,0.06)']],
-      deco: 'space',
-    },
+    theme: { edge: '#a77bff' },
     blocks: [
       FLOOR,
       wall(930, 560, 60, 60),

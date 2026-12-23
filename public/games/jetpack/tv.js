@@ -4,7 +4,8 @@
 import { Hub } from '/sdk/tv.js';
 import { JetpackGame, MATCH } from './game.js';
 import { MAPS } from './map.js';
-import { Renderer } from './render.js';
+import { World } from './world.js';
+import { Big, avatar, countWord, hudEl, put } from '../kit/hud.js';
 import { playEvent, unlockAudio } from './sound.js';
 
 const GAME_TITLE = 'Jetstorm';
@@ -18,13 +19,12 @@ const LOST_KICK = 30;   // seconds a dropped phone has to reconnect (Wi-Fi glitc
 
 document.title = GAME_TITLE;
 $('title').textContent = GAME_TITLE;
-// ?low=1 renders at 720p for slower TVs. Otherwise quality adapts on its own (see frame()).
-let renderer = new Renderer($('game'), { scale: params.has('low') ? 2 / 3 : 1 });
+const world = new World();
 const hub = new Hub();
 const killFeed = [];
 
 const game = new JetpackGame((e) => {
-  renderer.effect(e, game.players);
+  world.effect(e, game.players);
   playEvent(e);
   if (e.type === 'hit') hub.send(e.slot, { t: 'hit', big: e.big });
   if (e.type === 'gun-expired') hub.send(e.slot, { t: 'notice', text: `${e.weapon} ran out. Back to Blaster`, color: '#8a93b8' });
@@ -86,13 +86,11 @@ function endMatch(reason = '') {
   $('results-reason').textContent = reason;
   $('winner').textContent = text;
   $('winner').style.color = tie || !top ? '#e8ecff' : top.color;
-  $('winner').style.textShadow = tie || !top ? 'none' : `0 0 30px ${top.color}`;
-  $('trophy').style.color = tie || !top ? '#8a93b8' : top.color;
   $('board').innerHTML = '<tr><th></th><th></th><th>Kills</th><th>Deaths</th></tr>' + ranked.map((p, i) => {
     const gone = departed.has(p.slot) && !game.players.has(p.slot);
     return `<tr class="${i === 0 && !tie ? 'first' : ''}${gone ? ' gone' : ''}">
       <td class="rank">${i + 1}</td>
-      <td style="color:${p.color}">${escapeHtml(p.name)}${gone ? ' <small>(left)</small>' : ''}</td>
+      <td>${avatar(p.name, p.color)}${escapeHtml(p.name)}${gone ? ' <small>(left)</small>' : ''}</td>
       <td>${p.kills}</td><td>${p.deaths}</td></tr>`;
   }).join('');
   game.scoring = false;
@@ -100,6 +98,7 @@ function endMatch(reason = '') {
   $('next-arena').innerHTML = `Next arena: <b style="color:${upcoming.theme.edge}">${upcoming.name}</b>`;
   announceArena();
   setPhase('end', { text });
+  setTimeout(() => world.prepare(upcoming), 900); // build it while the results are up
   playEvent({ type: 'countdown', go: true });
 
   // Nobody left to press Rematch: go back to the lobby so new players can scan in.
@@ -200,9 +199,9 @@ function renderSlots() {
   const items = [];
   for (let slot = 0; slot < hub.maxPlayers; slot++) {
     const p = hub.players.get(slot);
-    if (!p) { items.push('<li class="empty"><span class="dot" style="background:#262d48"></span><span class="name">Open slot</span></li>'); continue; }
+    if (!p) { items.push('<li class="empty"><span class="dot"></span><span class="name">Open slot</span></li>'); continue; }
     const lag = p.lag == null ? '' : `<span class="lag ${p.lag < 60 ? 'good' : p.lag < 120 ? 'ok' : 'bad'}">${p.lag} ms</span>`;
-    items.push(`<li class="${p.connected ? '' : 'lost'}"><span class="dot" style="background:${p.color};box-shadow:0 0 12px ${p.color}"></span><span class="name" style="color:${p.color}">${escapeHtml(p.name)}</span>${lag}</li>`);
+    items.push(`<li class="${p.connected ? '' : 'lost'}">${avatar(p.name, p.color)}<span class="name">${escapeHtml(p.name)}</span>${lag}</li>`);
   }
   $('slots').innerHTML = items.join('');
   const upcoming = MAPS[nextMap];
@@ -242,7 +241,7 @@ setInterval(() => {
 function toast(text, color = '#e8ecff') {
   const el = document.createElement('div');
   el.className = 'toast';
-  el.innerHTML = `<i style="background:${color};box-shadow:0 0 10px ${color}"></i>${escapeHtml(text)}`;
+  el.innerHTML = `<i style="background:${color}"></i>${escapeHtml(text)}`;
   $('toasts').prepend(el);
   while ($('toasts').children.length > 4) $('toasts').lastChild.remove();
   setTimeout(() => el.classList.add('out'), 3500);
@@ -253,23 +252,9 @@ function toast(text, color = '#e8ecff') {
 
 let last = performance.now();
 
-// Smoothness first: if this TV can't keep up at 1080p, drop to 720p once.
-// Frame times are sampled during play, when the screen is busiest.
-const slowFrames = { n: 0, total: 0 };
-function watchFrameRate(dt) {
-  if (phase !== 'play' || renderer.scale < 1 || params.has('hq')) return;
-  slowFrames.n++;
-  slowFrames.total += dt;
-  if (slowFrames.n < 180) return;
-  const avg = slowFrames.total / slowFrames.n;
-  slowFrames.n = 0; slowFrames.total = 0;
-  if (avg > 1 / 45) renderer = new Renderer($('game'), { scale: 2 / 3 });
-}
-
 function frame(now) {
   const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
   last = now;
-  watchFrameRate(dt);
 
   if (phase === 'countdown') {
     const before = Math.ceil(countdown);
@@ -290,79 +275,36 @@ function frame(now) {
   for (const k of killFeed) k.t -= dt;
   while (killFeed.length && killFeed[0].t <= 0) killFeed.shift();
 
-  renderer.draw(game, dt, drawHud);
+  world.draw(game, dt);
+  drawHud();
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 
-// ---- HUD drawn on the canvas ------------------------------------------------------------
+// ---- HUD ------------------------------------------------------------------------------
 
-function drawHud(ctx) {
-  ctx.textBaseline = 'alphabetic';
-  if (phase === 'play' || phase === 'countdown') {
-    // Timer.
-    const m = Math.floor(timeLeft / 60), s = Math.floor(timeLeft % 60);
-    ctx.font = '700 40px system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillStyle = timeLeft < 15 ? '#ff5d7a' : '#e8ecff';
-    ctx.fillText(`${m}:${String(s).padStart(2, '0')}`, 960, 56);
+const big = new Big();
+const clock = hudEl('clock-box');
+const wings = [hudEl('scores left'), hudEl('scores right')];
+const feedEl = hudEl('feed');
+const title = hudEl('arena-title');
 
-    // Scores, split on both sides of the timer.
-    const list = [...game.players.values()].sort((a, b) => a.slot - b.slot);
-    const xs = scoreSlots(list.length);
-    list.forEach((p, i) => {
-      const x = xs[i];
-      ctx.globalAlpha = p.connected ? 1 : 0.4;
-      ctx.font = `600 ${list.length > 4 ? 18 : 22}px system-ui, sans-serif`;
-      ctx.fillStyle = p.color;
-      ctx.fillText(p.name, x, 40);
-      ctx.font = '800 30px system-ui, sans-serif';
-      ctx.fillStyle = '#e8ecff';
-      ctx.fillText(`${p.kills}`, x, 74);
-      ctx.globalAlpha = 1;
-    });
-    ctx.font = '500 16px system-ui, sans-serif';
-    ctx.fillStyle = '#8a93b8';
-    ctx.fillText(`first to ${MATCH.killsToWin}`, 960, 80);
-  }
+const scoreChip = (p, lead) => `<div class="score${p.connected ? '' : ' dim'}${lead ? ' lead' : ''}" style="--c:${p.color}">${avatar(p.name, p.color)}<b>${escapeHtml(p.name)}</b><i>${p.kills}</i></div>`;
 
-  // Kill feed.
-  ctx.textAlign = 'right';
-  ctx.font = '600 22px system-ui, sans-serif';
-  killFeed.forEach((k, i) => {
-    ctx.globalAlpha = Math.min(1, k.t);
-    ctx.fillStyle = k.color;
-    ctx.fillText(k.text, 1890, 130 + i * 32);
-  });
-  ctx.globalAlpha = 1;
+function drawHud() {
+  const live = phase === 'play' || phase === 'countdown';
+  const m = Math.floor(timeLeft / 60), s = String(Math.floor(timeLeft % 60)).padStart(2, '0');
+  put(clock, live ? `<b class="${timeLeft < 15 ? 'low' : ''}">${m}:${s}</b><small>First to ${MATCH.killsToWin}</small>` : '');
+  // Scores sit on both sides of the clock.
+  const list = live ? [...game.players.values()].sort((a, b) => a.slot - b.slot) : [];
+  const best = Math.max(1, ...list.map((p) => p.kills)), half = Math.ceil(list.length / 2);
+  put(wings[0], list.slice(0, half).map((p) => scoreChip(p, p.kills === best)).join(''));
+  put(wings[1], list.slice(half).map((p) => scoreChip(p, p.kills === best)).join(''));
+  put(feedEl, killFeed.map((k) => `<p style="--c:${k.color}">${escapeHtml(k.text)}</p>`).join(''));
 
-  // Countdown.
-  if (phase === 'countdown') {
-    ctx.fillStyle = 'rgba(5,7,15,0.45)';
-    ctx.fillRect(0, 0, 1920, 1080);
-    const n = Math.ceil(countdown) - 1;
-    ctx.textAlign = 'center';
-    ctx.font = '900 220px system-ui, sans-serif';
-    ctx.fillStyle = '#39f0ff';
-    ctx.fillText(n > 0 ? String(n) : 'GO!', 960, 620);
-    // Arena name and its twist.
-    ctx.font = '800 56px system-ui, sans-serif';
-    ctx.fillStyle = game.map.theme.edge;
-    ctx.fillText(game.map.name.toUpperCase(), 960, 330);
-    if (game.map.twist) {
-      ctx.font = '500 30px system-ui, sans-serif';
-      ctx.fillStyle = '#e8ecff';
-      ctx.fillText(game.map.twist, 960, 380);
-    }
-  }
-
-}
-
-/** x positions for n score columns: half left of the timer, half right. */
-function scoreSlots(n) {
-  const left = Math.ceil(n / 2), right = n - left;
-  const spread = (count, from, to) => Array.from({ length: count }, (_, i) => from + ((i + 0.5) * (to - from)) / count);
-  return [...spread(left, 120, 820), ...spread(right, 1100, 1800)];
+  const counting = phase === 'countdown';
+  if (counting) { const w = countWord(countdown); big.set(w, w === 'GO!' ? '#7dff6a' : game.map.theme.edge); } else big.set('');
+  put(title, counting ? `<h2 style="--c:${game.map.theme.edge}">${game.map.name}</h2>${game.map.twist ? `<p>${game.map.twist}</p>` : ''}` : '');
 }
 
 function escapeHtml(s) {
