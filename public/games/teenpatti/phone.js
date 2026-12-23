@@ -200,12 +200,11 @@ function renderBetween() {
   }
   $('result').innerHTML = html;
   $('result').classList.toggle('hidden', !html);
-  const left = Math.max(0, st.nextIn - Math.floor((performance.now() - stAt) / 1000));
-  $('next').innerHTML = left > 0 ? `Next hand in <b>${left}</b>`
-    : !st.canDeal ? 'Waiting for at least 2 players with chips' : 'Ready for the next hand';
+  $('next').innerHTML = !st.canDeal ? 'Waiting for at least 2 players with chips'
+    : 'The next hand starts when <b>someone deals</b>. Take your time.';
   $('rebuy').classList.toggle('hidden', !me?.canRebuy);
   $('rebuy').textContent = `Rebuy ${fmt(st.settings.startChips)}`;
-  $('deal-now').classList.toggle('hidden', !(ui.isHost && st.canDeal));
+  $('deal-now').classList.toggle('hidden', !(st.canDeal && me && !me.busted));
   $('end').classList.toggle('hidden', !ui.isHost);
 }
 

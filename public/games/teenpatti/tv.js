@@ -10,7 +10,6 @@ import { Table, sanitize, limits, DEFAULTS, OPTIONS } from './rules.js';
 import { fmt, GOLD, IVORY, CHIP_COLORS } from './cards.js';
 
 const SIDESHOW_SECS = 15;
-const NEXT_HAND_SECS = 7;
 const AWAY_SECS = 10;                  // a dropped phone gets this long on its turn
 
 const world = new World();
@@ -26,7 +25,6 @@ let reveal = {};                       // slot -> { cards, name, t }
 let potShown = 0;
 let turnLeft = 0, turnTotal = 0, turnSlot = null;
 let askLeft = 0;
-let nextIn = 0;
 let caller = { text: '', color: IVORY, t: 0 };
 let banner = null;                     // { title, sub, color, t }
 let quietJoins = true;
@@ -253,7 +251,6 @@ function onWin(e) {
     }
     sfx.win();
   }, delay * 1000);
-  nextIn = NEXT_HAND_SECS + delay;
 }
 
 // ---- Chips in flight ---------------------------------------------------------------------------
@@ -310,7 +307,6 @@ function stateFor(slot) {
     opts: p ? table.options(slot) : null,
     ask: asking && asking.slot === slot ? { name: asker.name, color: asker.color, left: Math.ceil(askLeft) } : null,
     waitingAsk: asker && asker.slot === slot ? asking.name : null,
-    nextIn: table.phase === 'done' ? Math.ceil(nextIn) : 0,
     canDeal: table.canDeal(),
     table: layout.map((s) => table.seat(s)).filter(Boolean).map((q) => ({
       slot: q.slot, name: q.name, color: q.color, chips: q.chips,
@@ -389,7 +385,7 @@ hub.on('setup', (slot, m) => {
 });
 hub.on('deal', () => {
   if (mode === 'setup') openTable();
-  else if (mode === 'table' && table?.phase === 'done' && table.canDeal()) { nextIn = 0; deal(); }
+  else if (mode === 'table' && table?.phase === 'done' && table.canDeal()) deal();
 });
 hub.on('act', (slot, m) => {
   if (!table || mode !== 'table') return;
@@ -405,7 +401,7 @@ addEventListener('keydown', (e) => {
   if (!isOk(e)) return;
   if (mode === 'setup') openTable();
   else if (mode === 'final') newTable();
-  else if (table?.phase === 'done' && table.canDeal()) { nextIn = 0; deal(); }
+  else if (table?.phase === 'done' && table.canDeal()) deal();
 });
 
 hub.connect();
@@ -442,12 +438,6 @@ function update(dt, now) {
   } else if (table.phase === 'bet' && turnTotal && anims.every((a) => a.kind !== 'card')) {
     turnLeft -= dt;
     if (turnLeft <= 0) { table.timeout(); flush(); }
-  } else if (table.phase === 'done' && nextIn > 0) {
-    nextIn -= dt;
-    if (nextIn <= 0) {
-      if (table.canDeal()) deal();
-      else { nextIn = 0; changed = true; }
-    }
   }
   // Phones count down on their own; refresh them once a second so they stay in step.
   if (Math.floor(now) !== lastSecond) { lastSecond = Math.floor(now); changed = true; }
@@ -527,7 +517,7 @@ function drawHud(seats) {
   put(ranks, `<h3>Best hands</h3><ol>${['Trail', 'Pure sequence', 'Sequence', 'Color', 'Pair', 'High card'].map((n) => `<li>${n}</li>`).join('')}</ol>`);
 
   let hint = '';
-  if (table.phase === 'done') hint = nextIn > 0 ? `Next hand in <b>${Math.ceil(nextIn)}</b>` : table.ready.length < 2 ? (table.s.rebuy ? 'Waiting for players with chips. Rebuy on your phone.' : 'Waiting for players with chips') : '';
+  if (table.phase === 'done') hint = table.ready.length >= 2 ? 'Tap <b>Deal next hand</b> on any phone, or press OK, when everyone is ready' : table.ready.length < 2 ? (table.s.rebuy ? 'Waiting for players with chips. Rebuy on your phone.' : 'Waiting for players with chips') : '';
   else if (table.phase === 'bet' && table.current) hint = `<b>${escapeHtml(table.current.name)}</b> to play · Blind ${fmt(table.stake)} · Chaal ${fmt(table.stake * 2)}`;
   put(hintEl, hint);
   put(bannerEl, banner && table.phase === 'done' ? `<div><h2>${escapeHtml(banner.title)}</h2><p>${escapeHtml(banner.sub)}</p></div>` : '');
