@@ -5,6 +5,7 @@
   "minPlayers": 2,
   "maxPlayers": 8,
   "color": "#ff4fd8",
-  "card": "card.svg",
+  "card": "thumb.jpg",
+  "cover": "cover.jpg",
   "orientation": "portrait"
 }

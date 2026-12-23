@@ -1,4 +1,4 @@
-// Highway Rush phone: hold it sideways. Left thumb: lane Up / Down. Right thumb: Nitro.
+// Highway Rush phone: hold it sideways. Left thumb: lane left / right. Right thumb: Nitro.
 import { PhoneShell, $, holdButton, buzz } from '../kit/phone.js';
 
 const ui = new PhoneShell({ orientation: 'landscape' });
@@ -22,8 +22,8 @@ function laneButton(el, d) {
   el.addEventListener('mouseup', up);
   el.addEventListener('mouseleave', up);
 }
-laneButton($('up'), -1);
-laneButton($('down'), 1);
+laneButton($('left'), -1);
+laneButton($('right'), 1);
 
 // Nitro: sent on press / release, and repeated so a lost message can't leave it stuck.
 let nitro = false;
@@ -33,8 +33,8 @@ setInterval(() => ui.send({ t: 'nitro', on: nitro ? 1 : 0 }), 300);
 // Laptop testing: arrow keys and space.
 addEventListener('keydown', (e) => {
   if (e.repeat) return;
-  if (e.key === 'ArrowUp') ui.send({ t: 'lane', d: -1 });
-  if (e.key === 'ArrowDown') ui.send({ t: 'lane', d: 1 });
+  if (e.key === 'ArrowLeft') ui.send({ t: 'lane', d: -1 });
+  if (e.key === 'ArrowRight') ui.send({ t: 'lane', d: 1 });
   if (e.key === ' ') { nitro = true; ui.send({ t: 'nitro', on: 1 }); }
 });
 addEventListener('keyup', (e) => { if (e.key === ' ') { nitro = false; ui.send({ t: 'nitro', on: 0 }); } });
@@ -50,10 +50,10 @@ ui.on('status', (m) => {
   $('danger').classList.toggle('hidden', !m.danger);
   if (m.danger && !lastDanger) buzz([30, 40, 30]);
   lastDanger = m.danger;
-  ui.info(m.out ? 'Wrecked' : `${m.dist} m`);
+  ui.info(m.out ? 'Busted' : `${m.dist} m`);
 });
 ui.on('phase', (m) => {
-  if (m.phase === 'lobby') ui.overlay('Hold your phone sideways.<small>Left thumb: ▲ ▼ to change lanes. Right thumb: hold Nitro.</small>', { button: 'Start' });
+  if (m.phase === 'lobby') ui.overlay('Hold your phone sideways.<small>Left thumb: ◀ ▶ to change lanes. Right thumb: hold Nitro.</small>', { button: 'Start' });
   else if (m.phase === 'countdown' || m.phase === 'race') ui.hideOverlay();
 });
 ui.on('over', (m) => { buzz([80, 60, 80]); ui.overlay(m.text, { button: 'Play again' }); });

@@ -12,7 +12,8 @@ public/games/<id>/
   game.json                    manifest (below)
   tv.html  + its scripts       the TV screen, loaded full screen in an iframe
   phone.html + its scripts     the phone controller, loaded full screen in an iframe
-  card.svg (or .png)           menu art, 16:10 (for example 640x400)
+  thumb.jpg                    menu card art, 480x300 (also shown on phones)
+  cover.jpg                    large art for the TV menu banner, 1280x800
 ```
 
 Use relative paths for a game's own files, and absolute paths for the SDK: `/sdk/tv.js` and `/sdk/phone.js`.
@@ -23,11 +24,12 @@ Use relative paths for a game's own files, and absolute paths for the SDK: `/sdk
 {
   "id": "jetpack",
   "title": "Jetstorm",
-  "tagline": "Neon jetpack battles. First to 10 takeouts wins.",
+  "tagline": "Jetpack battles across five wild arenas. First to 10 takeouts wins.",
   "minPlayers": 1,
   "maxPlayers": 8,
   "color": "#39f0ff",
-  "card": "card.svg",
+  "card": "thumb.jpg",
+  "cover": "cover.jpg",
   "tv": "tv.html",
   "phone": "phone.html",
   "orientation": "landscape"
@@ -37,6 +39,7 @@ Use relative paths for a game's own files, and absolute paths for the SDK: `/sdk
 - `id` must match the folder name.
 - `minPlayers`: the menu won't start the game with fewer players.
 - `color`: the card's highlight color.
+- `card` and `cover`: menu art. Without `cover`, the banner uses `card`.
 - `orientation`: `landscape`, `portrait` or `any`. Phones try to lock to it (Android); also show a "turn your phone" hint yourself.
 - `tv` and `phone` default to `tv.html` and `phone.html`.
 
@@ -64,7 +67,7 @@ hub.kick(slot, reason)  // remove a player (they can rejoin from their phone)
 hub.exitToMenu()     // close the game and show the games menu
 ```
 
-There is no `start/update/render` contract. A game's TV page runs its own loop (`requestAnimationFrame`) and draws however it likes (Canvas 2D is recommended for low-end TVs). Slot numbers are 0 to 7 and stay the same when a phone reconnects.
+There is no `start/update/render` contract. A game's TV page runs its own loop (`requestAnimationFrame`) and draws however it likes (the bundled games share a small 3D kit, below). Slot numbers are 0 to 7 and stay the same when a phone reconnects.
 
 The TV remote works in the game page: arrow keys, and Enter for OK (also check `e.keyCode === 23`). The hub takes Back: pressing it twice returns to the menu. Sound can start without a key press in the Android app, but browsers still need one.
 
@@ -91,7 +94,22 @@ phone.on('motion-off', () => {}); // this server has no HTTPS: fall back to touc
 
 Phone browsers only fire `deviceorientation` and `devicemotion` on secure (https) pages, and phones join over plain http. So the hub also serves HTTPS (port 8443, or the next free one) with a self-signed certificate the TV makes once. A game that needs motion checks `phone.motionReady` and, if it's false, shows a button that calls `phone.useMotion()`: the phone reloads on the HTTPS address, shows a one-time "connection isn't private" warning (Advanced, then Proceed), and rejoins in the same slot. iPhones also need `DeviceOrientationEvent.requestPermission()` from a tap. See `games/range/phone.js`.
 
-Each game writes its own phone UI. There are no built-in layouts yet. Copy the sticks and buttons from `games/jetpack/phone.js` as a starting point. Messages sent before the controller loads are queued and delivered once `phone.connect()` runs.
+Link `../kit/phone.css` for the shared look (buttons, header, overlays) and set `--g1`, `--g2` and `--hi` in the game's `phone.css` for its own background. `kit/phone.js` has the header, start overlay, thumb stick and dice. Messages sent before the controller loads are queued and delivered once `phone.connect()` runs.
+
+## Graphics: `games/kit`
+
+Everything is drawn in code, so there are no model or texture files to license. Third-party parts are three.js (MIT, `public/vendor`) and the Baloo 2 and Outfit fonts (SIL Open Font License, `public/fonts`), all served locally.
+
+| File | What it gives you |
+| --- | --- |
+| `gfx.js` | `Stage` (renderer, camera, light), `Crowd` (many copies of a model in one draw call), `Fx` (particles and glows), name tags, painted textures |
+| `cars.js`, `scenery.js`, `board.js` | Cars, skies, towers and palms, pawns and dice |
+| `still.js` | A 3D backdrop rendered once, for games that draw on top of it |
+| `hud.js`, `tv.css` | Player plates, countdowns, results |
+
+A game keeps its rules in plain files that Node can test, and a `world.js` that draws the current state. Never let `world.js` change the game.
+
+**Staying smooth.** The kit measures frame time and steps quality down by itself (resolution, then shadows and detail, then matte materials from level 3). It remembers the level in `localStorage` as `hub-gfx-level`, from 0 (full) to 5 (lightest). Use `Crowd` for anything that repeats, reuse objects instead of creating them each frame, and avoid full-screen effects. The menu paints round corners and fades into its pictures once (`artOf` in `public/tv/shell.js`); rounding them in CSS freezes the Android TV emulator.
 
 ## Ending a game
 

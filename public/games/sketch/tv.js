@@ -3,11 +3,12 @@
 
 import { Hub } from '/sdk/tv.js';
 import {
-  NEON, createStage, loop, backdrop, withAlpha, roundRect, Particles, sfx, tone,
-  mountTvChrome, renderLobby, showResults, hideResults, toast, isOk,
+  NEON, loop, sfx, tone, mountTvChrome, renderLobby, showResults, hideResults, toast, isOk, escapeHtml,
 } from '../kit/tv.js';
+import { hudEl, put, avatar, pop } from '../kit/hud.js';
+import { buildDesk } from './world.js';
 import { WORDS } from './words.js';
-import { DRAW_SECONDS, PICK_SECONDS, REVEAL_SECONDS, check, pattern, revealFor, guessPoints, DRAWER_POINTS, pickWords } from './rules.js';
+import { DRAW_SECONDS, PICK_SECONDS, REVEAL_SECONDS, check, pattern, revealFor, guessPoints, DRAWER_POINTS, pickWords, INKS, ERASER } from './rules.js';
 
 const TITLE = 'Sketch Clash';
 const COLOR = NEON.pink;
@@ -22,15 +23,15 @@ mountTvChrome({
 });
 
 // Drawing area on the TV, 4:3 like the phone's canvas. Strokes arrive in 1000x750 units.
-const A = { x: 60, y: 150, w: 1160, h: 870 };
+const A = { x: 72, y: 172, w: 1120, h: 840 };
 const UNIT = A.w / 1000;
 
-const { ctx } = createStage(document.getElementById('stage'));
-const bg = drawBackground();
+buildDesk(A);
 const art = document.createElement('canvas');
+art.id = 'art';
 art.width = A.w; art.height = A.h;
+document.body.appendChild(art);
 const actx = art.getContext('2d');
-const fx = new Particles(300);
 const hub = new Hub();
 
 /** slot -> { slot, name, color, score, got (guessed this turn), gotAt } */
@@ -42,16 +43,6 @@ let strokes = [];      // { id, c, w, p: [x, y, ...] }
 let feed = [];
 let correct = 0;
 let quietJoins = true;
-
-function drawBackground() {
-  const c = backdrop({ tint: COLOR });
-  const g = c.getContext('2d');
-  g.fillStyle = withAlpha(COLOR, 0.3);
-  roundRect(g, A.x - 10, A.y - 10, A.w + 20, A.h + 20, 22); g.fill();
-  g.fillStyle = '#0c1020';
-  roundRect(g, A.x, A.y, A.w, A.h, 14); g.fill();
-  return c;
-}
 
 // ---- Flow -------------------------------------------------------------------------------
 
@@ -109,7 +100,7 @@ function choose(slot, i) {
 function endTurn(why) {
   if (phase !== 'draw' && phase !== 'pick') return;
   timer = REVEAL_SECONDS;
-  say(why, NEON.muted);
+  say(why, '#a9a1c8');
   if (word) say(`The word was ${word.toUpperCase()}`, NEON.yellow);
   setPhase('reveal');
 }
@@ -131,7 +122,7 @@ function finish() {
 
 const name = (slot) => players.get(slot)?.name ?? '?';
 const colorOf = (slot) => players.get(slot)?.color ?? NEON.text;
-function say(text, color = NEON.text) { feed.unshift({ text, color }); feed = feed.slice(0, 9); }
+function say(text, color = NEON.text, quiet = false) { feed.unshift({ text, color, quiet }); feed = feed.slice(0, 9); }
 
 /** Everyone's phone: role, word or blanks, time. */
 function sync() {
@@ -163,6 +154,7 @@ function redraw() {
 /** Paint a stroke from point index `from` (in pairs) to its end. */
 function paint(s, from) {
   const p = s.p;
+  actx.globalCompositeOperation = s.c === ERASER ? 'destination-out' : 'source-over';
   actx.strokeStyle = s.c; actx.fillStyle = s.c;
   actx.lineWidth = s.w * UNIT; actx.lineCap = 'round'; actx.lineJoin = 'round';
   if (p.length === 2) { actx.beginPath(); actx.arc(p[0] * UNIT, p[1] * UNIT, (s.w * UNIT) / 2, 0, Math.PI * 2); actx.fill(); return; }
@@ -173,14 +165,14 @@ function paint(s, from) {
   actx.stroke();
 }
 
-const COLORS = new Set(['#ffffff', '#39f0ff', '#ff4fd8', '#ffd23f', '#7dff6a', '#ff8a3d', '#a77bff', '#ff4f6a', '#0c1020']);
+const COLORS = new Set([...INKS, ERASER]);
 
 function onStroke(slot, m) {
   if (phase !== 'draw' || slot !== drawer || !Array.isArray(m.p)) return;
   const pts = m.p.slice(0, 400).map((v) => Math.max(0, Math.min(1000, Number(v) || 0)));
   let s = strokes.find((x) => x.id === m.id);
   if (!s) {
-    s = { id: m.id, c: COLORS.has(m.c) ? m.c : '#ffffff', w: Math.max(2, Math.min(80, Number(m.w) || 8)), p: [] };
+    s = { id: m.id, c: COLORS.has(m.c) ? m.c : INKS[0], w: Math.max(2, Math.min(80, Number(m.w) || 8)), p: [] };
     strokes.push(s);
     if (strokes.length > 600) { strokes.shift(); redraw(); }
   }
@@ -207,7 +199,7 @@ function onGuess(slot, m) {
     correct++;
     say(`${p.name} got it! +${pts}`, p.color);
     sfx.good();
-    fx.burst(1550, 300, p.color, 30, 400, 0.7);
+    pop(1540, 420, `+${pts}`, p.color, 'pts');
     hub.send(slot, { t: 'buzz', p: [40, 40, 120] });
     const guessers = [...players.values()].filter((x) => x.slot !== drawer);
     if (guessers.every((x) => x.got)) { timer = 0; endTurn('Everyone got it!'); return; }
@@ -217,7 +209,7 @@ function onGuess(slot, m) {
     say(`${p.name} is close!`, NEON.orange);
     hub.send(slot, { t: 'notice', text: `"${text}" is close!`, color: NEON.orange });
   } else {
-    say(`${p.name}: ${text}`, withAlpha(p.color, 0.85));
+    say(`${p.name}: ${text}`, p.color, true);
   }
   sync();
 }
@@ -268,56 +260,29 @@ loop((dt) => {
       else nextTurn();
     }
   }
-  fx.update(dt);
   draw();
 });
 
 // ---- Rendering ---------------------------------------------------------------------------------
 
-function draw() {
-  ctx.drawImage(bg, 0, 0);
-  ctx.drawImage(art, A.x, A.y);
-  ctx.textBaseline = 'alphabetic';
-  // Top bar: who's drawing, the blanks, the clock.
-  if (phase === 'pick' || phase === 'draw' || phase === 'reveal') {
-    ctx.textAlign = 'left';
-    ctx.font = '700 30px system-ui, sans-serif';
-    ctx.fillStyle = colorOf(drawer);
-    ctx.fillText(phase === 'pick' ? `${name(drawer)} is choosing a word...` : `${name(drawer)} is drawing`, A.x, 60);
-    ctx.font = '800 54px ui-monospace, monospace';
-    ctx.fillStyle = phase === 'reveal' ? NEON.yellow : NEON.text;
-    ctx.fillText(phase === 'reveal' ? word.toUpperCase() : word ? pattern(word, shown) : '', A.x, 124);
-    ctx.textAlign = 'right';
-    ctx.font = '900 64px system-ui, sans-serif';
-    ctx.fillStyle = timer < 10 && phase === 'draw' ? NEON.red : NEON.text;
-    ctx.fillText(String(Math.max(0, Math.ceil(timer))), A.x + A.w, 120);
-    ctx.font = '600 22px system-ui, sans-serif'; ctx.fillStyle = NEON.muted;
-    ctx.fillText(`Turn ${turn + 1} of ${order.length}`, A.x + A.w, 56);
-  }
-  // Scores.
-  const x0 = 1270, w = 610;
-  ctx.textAlign = 'left';
-  ctx.font = '900 48px system-ui, sans-serif'; ctx.fillStyle = COLOR;
-  ctx.fillText('SKETCH CLASH', x0, 100);
-  [...players.values()].sort((a, b) => b.score - a.score).forEach((p, i) => {
-    const y = 150 + i * 62;
-    roundRect(ctx, x0, y, w, 52, 12);
-    ctx.fillStyle = p.got ? withAlpha(p.color, 0.22) : 'rgba(255,255,255,0.04)'; ctx.fill();
-    ctx.font = '700 28px system-ui, sans-serif'; ctx.fillStyle = p.color; ctx.textAlign = 'left';
-    ctx.fillText(`${p.slot === drawer && phase !== 'end' ? '✎ ' : p.got ? '✓ ' : ''}${p.name}`, x0 + 18, y + 36);
-    ctx.textAlign = 'right'; ctx.fillStyle = NEON.text; ctx.font = '800 28px system-ui, sans-serif';
-    ctx.fillText(String(p.score), x0 + w - 18, y + 36);
-  });
-  // Guess feed.
-  ctx.textAlign = 'left';
-  ctx.font = '600 26px system-ui, sans-serif';
-  const top = 150 + Math.max(4, players.size) * 62 + 30;
-  feed.slice(0, Math.floor((1020 - top) / 38)).forEach((f, i) => {
-    ctx.globalAlpha = 1 - i * 0.08;
-    ctx.fillStyle = f.color;
-    ctx.fillText(f.text.length > 38 ? `${f.text.slice(0, 37)}…` : f.text, x0, top + i * 38);
-  });
-  ctx.globalAlpha = 1;
-  fx.draw(ctx);
+const top = hudEl('word-bar');
+const side = hudEl('sketch-side');
+const wait = hudEl('waiting');
 
+/** The word as letter tiles: blanks until the TV gives a letter away. */
+const tiles = (text) => [...text].map((c) => (c === ' ' ? '<s></s>' : `<u class="${c === '_' ? '' : 'on'}">${c === '_' ? '' : escapeHtml(c.toUpperCase())}</u>`)).join('');
+
+function draw() {
+  const live = phase === 'pick' || phase === 'draw' || phase === 'reveal';
+  document.body.classList.toggle('idle', !live);
+  if (!live) { put(top, ''); put(side, ''); put(wait, ''); return; }
+  const secs = Math.max(0, Math.ceil(timer));
+  const shownWord = [...word].map((c, i) => (c === ' ' || phase === 'reveal' || shown.includes(i) ? c : '_')).join('');
+  put(top, `<div class="artist">${avatar(name(drawer), colorOf(drawer))}<span><b>${escapeHtml(name(drawer))}</b><small>${phase === 'pick' ? 'is choosing a word' : phase === 'draw' ? 'is drawing' : 'drew this'}</small></span></div>
+    <div class="letters${phase === 'reveal' ? ' done' : ''}">${word ? tiles(shownWord) : ''}</div>
+    <div class="clock${secs < 10 && phase === 'draw' ? ' low' : ''}">${secs}</div>`);
+  put(wait, phase === 'pick' ? `<b>${escapeHtml(name(drawer))} is picking a word</b><p>Get your guesses ready</p>` : '');
+  put(side, `<h1 class="title">Sketch Clash</h1><p class="turn-no">Turn ${turn + 1} of ${order.length}</p>
+    <div class="players">${[...players.values()].sort((a, b) => b.score - a.score).map((p) => `<div class="row${p.got ? ' on' : ''}" style="--c:${p.color}">${avatar(p.name, p.color)}<span>${escapeHtml(p.name)}</span>${p.slot === drawer ? '<em>Drawing</em>' : p.got ? '<em class="ok">Got it!</em>' : ''}<b class="num">${p.score}</b></div>`).join('')}</div>
+    <div class="chat">${feed.slice(0, Math.max(3, 9 - players.size)).map((f) => `<p class="${f.quiet ? 'quiet' : ''}" style="--c:${f.color}">${escapeHtml(f.text)}</p>`).join('')}</div>`);
 }

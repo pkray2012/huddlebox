@@ -1,15 +1,17 @@
+:root { --g1: #b85a1e; --g2: #4a1a3a; --hi: #ffd05a; --bg: #4a1a3a; --muted: #ffe6d0; }
 html, body { touch-action: manipulation; }
 #pad { position: fixed; inset: 48px 0 0; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 10px 14px 16px; overflow: auto; }
-#title { margin: 6px 0 0; font-size: 26px; font-weight: 900; text-align: center; letter-spacing: .06em; }
-#sub { margin: 0; color: var(--muted); font-weight: 700; text-align: center; font-family: ui-monospace, monospace; font-size: 20px; }
+#title { margin: 6px 0 0; font: 800 32px/1.15 var(--head); text-align: center; }
+#sub { margin: 0; color: var(--muted); font: 600 20px/1.3 "Outfit", sans-serif; text-align: center; }
 #pick { display: grid; gap: 12px; width: 100%; max-width: 360px; margin-top: 10px; }
-#pick button { font-size: 22px; padding: 18px; text-transform: capitalize; }
+#pick button { font-size: 26px; padding: 20px 20px 17px; text-transform: capitalize; }
+#pick button:nth-child(1) { --k: #ffce4a; } #pick button:nth-child(2) { --k: #ff8ab8; } #pick button:nth-child(3) { --k: #7ae0ff; }
 #draw { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 10px; }
-#canvas { width: 100%; max-width: 70vh; aspect-ratio: 4 / 3; background: #0c1020; border-radius: 14px; border: 2px solid var(--me); touch-action: none; }
+#canvas { width: 100%; max-width: 70vh; aspect-ratio: 4 / 3; background: #fffdf6; border-radius: 16px; border: 0; box-shadow: 0 0 0 4px var(--me), 0 12px 28px rgba(40, 10, 20, .4); touch-action: none; }
 #palette { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
-#palette button { width: 38px; height: 38px; padding: 0; border-radius: 50%; border: 3px solid transparent; }
+#palette button { box-shadow: 0 3px 0 rgba(30, 8, 4, .45); width: 38px; height: 38px; padding: 0; border-radius: 50%; border: 3px solid rgba(255, 255, 255, .35); }
 #palette button.sel { border-color: #fff; transform: scale(1.12); }
-#palette button.eraser { background: #0c1020 !important; border: 2px dashed #ffffff66; }
+#palette button.eraser { background: #fffdf6 !important; color: #3a2a5a; border: 2px dashed #8a7aa8; }
 #palette button.eraser.sel { border: 3px solid #fff; }
 #tools { display: flex; gap: 8px; }
 #tools button { padding: 8px 12px; font-size: 14px; display: flex; align-items: center; justify-content: center; min-width: 44px; }
@@ -18,10 +20,10 @@ html, body { touch-action: manipulation; }
 #guess { display: flex; gap: 8px; width: 100%; max-width: 420px; margin-top: 10px; }
 #guess input {
   flex: 1; min-width: 0; font: inherit; font-size: 20px; padding: 14px; border-radius: 14px;
-  border: 2px solid var(--line); background: var(--panel); color: var(--text); outline: none;
+  border: 3px solid transparent; background: #fffdf6; color: #3a1a2e; font-weight: 600; outline: none;
 }
 #guess input:focus { border-color: var(--me); }
 #mine { list-style: none; padding: 0; margin: 0; width: 100%; max-width: 420px; color: var(--muted); display: grid; gap: 4px; }
-#mine li { padding: 6px 10px; border-radius: 8px; background: #ffffff08; }
-#mine li.close { color: #ff8a3d; }
-#mine li.right { color: #7dff6a; font-weight: 800; }
+#mine li { padding: 6px 10px; border-radius: 8px; background: rgba(40, 10, 30, .35); }
+#mine li.close { color: #ffce4a; font-weight: 700; }
+#mine li.right { color: #a4ff8a; font-weight: 800; }

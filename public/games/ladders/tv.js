@@ -3,10 +3,11 @@
 
 import { Hub } from '/sdk/tv.js';
 import {
-  W, H, NEON, createStage, loop, backdrop, glow, withAlpha, roundRect, Particles, sfx, tone,
-  mountTvChrome, renderLobby, showResults, hideResults, toast, isOk, drawDie, Turns, escapeHtml, lerp,
+  NEON, loop, sfx, mountTvChrome, renderLobby, showResults, hideResults, toast, isOk, Turns, lerp, escapeHtml,
 } from '../kit/tv.js';
-import { SIZE, LADDERS, SNAKES, MAX_SIXES, move } from './board.js';
+import { hudEl, put, avatar } from '../kit/hud.js';
+import { World, squareAt, snakePath } from './world.js';
+import { SIZE, SNAKES, MAX_SIXES, move } from './board.js';
 
 const TITLE = 'Snakes & Ladders';
 const COLOR = NEON.green;
@@ -22,128 +23,24 @@ mountTvChrome({
   ],
 });
 
-// ---- Board geometry ------------------------------------------------------------
-
-const B = { x: 70, y: 70, size: 940 };
-const CELL = B.size / 10;
-
-/** Centre of square n (1..100); square 0 is the start pad left of the board. */
-function cellXY(n) {
-  if (n <= 0) return { x: B.x - 0 + CELL * 0.5, y: B.y + B.size + 0 };
-  const row = Math.floor((n - 1) / 10), k = (n - 1) % 10;
-  const col = row % 2 === 0 ? k : 9 - k;
-  return { x: B.x + col * CELL + CELL / 2, y: B.y + B.size - row * CELL - CELL / 2 };
-}
-
-/** Points along a wavy snake body from head (top) to tail. */
-function snakePoints(head, tail, waves = 2.5) {
-  const a = cellXY(head), b = cellXY(tail);
-  const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy);
-  const nx = -dy / len, ny = dx / len;
-  const amp = Math.min(46, len * 0.12);
-  const pts = [];
-  for (let i = 0; i <= 48; i++) {
-    const t = i / 48;
-    const off = Math.sin(t * Math.PI * 2 * waves) * amp * Math.sin(t * Math.PI);
-    pts.push({ x: a.x + dx * t + nx * off, y: a.y + dy * t + ny * off });
-  }
-  return pts;
-}
-const SNAKE_PATHS = Object.fromEntries(Object.entries(SNAKES).map(([h, t]) => [h, snakePoints(+h, t)]));
-const SNAKE_COLORS = [NEON.pink, NEON.orange, NEON.red, '#a77bff'];
-
-function drawBoard() {
-  const c = backdrop({ tint: COLOR });
-  const g = c.getContext('2d');
-  // Squares.
-  for (let n = 1; n <= SIZE; n++) {
-    const { x, y } = cellXY(n);
-    const row = Math.floor((n - 1) / 10);
-    const shade = (row + (n - 1) % 10) % 2 === 0;
-    g.fillStyle = shade ? '#141b36' : '#0f1429';
-    g.fillRect(x - CELL / 2, y - CELL / 2, CELL, CELL);
-  }
-  // Finish square.
-  const f = cellXY(SIZE);
-  g.strokeStyle = NEON.yellow; g.lineWidth = 4;
-  g.strokeRect(f.x - CELL / 2 + 3, f.y - CELL / 2 + 3, CELL - 6, CELL - 6);
-  g.font = '900 30px system-ui, sans-serif'; g.textAlign = 'center'; g.fillStyle = NEON.yellow;
-  g.fillText('★', f.x, f.y + 22);
-  // Frame.
-  g.strokeStyle = withAlpha(COLOR, 0.25); g.lineWidth = 14;
-  g.strokeRect(B.x - 7, B.y - 7, B.size + 14, B.size + 14);
-  g.strokeStyle = COLOR; g.lineWidth = 3;
-  g.strokeRect(B.x - 2, B.y - 2, B.size + 4, B.size + 4);
-
-  // Ladders: two rails and rungs.
-  for (const [from, to] of Object.entries(LADDERS)) {
-    const a = cellXY(+from), b = cellXY(to);
-    const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy);
-    const nx = (-dy / len) * 16, ny = (dx / len) * 16;
-    g.lineCap = 'round';
-    for (const [w, col] of [[12, withAlpha(NEON.cyan, 0.25)], [4, NEON.cyan]]) {
-      g.strokeStyle = col; g.lineWidth = w;
-      g.beginPath();
-      g.moveTo(a.x + nx, a.y + ny); g.lineTo(b.x + nx, b.y + ny);
-      g.moveTo(a.x - nx, a.y - ny); g.lineTo(b.x - nx, b.y - ny);
-      for (let d = 26; d < len - 10; d += 34) {
-        const px = a.x + (dx * d) / len, py = a.y + (dy * d) / len;
-        g.moveTo(px + nx, py + ny); g.lineTo(px - nx, py - ny);
-      }
-      g.stroke();
-    }
-  }
-  // Snakes: a tapering wavy body with a head.
-  Object.entries(SNAKE_PATHS).forEach(([head, pts], i) => {
-    const col = SNAKE_COLORS[i % SNAKE_COLORS.length];
-    g.lineCap = 'round';
-    for (let k = 1; k < pts.length; k++) {
-      const w = lerp(20, 5, k / pts.length);
-      g.strokeStyle = withAlpha(col, 0.22); g.lineWidth = w + 12;
-      g.beginPath(); g.moveTo(pts[k - 1].x, pts[k - 1].y); g.lineTo(pts[k].x, pts[k].y); g.stroke();
-    }
-    for (let k = 1; k < pts.length; k++) {
-      g.strokeStyle = col; g.lineWidth = lerp(16, 3, k / pts.length);
-      g.beginPath(); g.moveTo(pts[k - 1].x, pts[k - 1].y); g.lineTo(pts[k].x, pts[k].y); g.stroke();
-    }
-    const h = pts[0];
-    g.fillStyle = col; g.beginPath(); g.ellipse(h.x, h.y, 17, 14, Math.atan2(pts[1].y - h.y, pts[1].x - h.x), 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#05070f';
-    g.beginPath(); g.arc(h.x - 6, h.y - 3, 3.5, 0, Math.PI * 2); g.arc(h.x + 6, h.y - 3, 3.5, 0, Math.PI * 2); g.fill();
-  });
-  // Square numbers on top, so snakes never hide them.
-  g.font = '700 22px system-ui, sans-serif';
-  g.textAlign = 'left';
-  g.lineWidth = 5;
-  g.strokeStyle = '#0b0f1a';
-  for (let n = 1; n < SIZE; n++) {
-    const { x, y } = cellXY(n);
-    g.strokeText(String(n), x - CELL / 2 + 8, y - CELL / 2 + 26);
-    g.fillStyle = withAlpha(NEON.text, 0.55);
-    g.fillText(String(n), x - CELL / 2 + 8, y - CELL / 2 + 26);
-  }
-  return c;
-}
+const SNAKE_PATHS = Object.fromEntries(Object.entries(SNAKES).map(([h, t]) => [h, snakePath(+h, t)]));
 
 // ---- State -------------------------------------------------------------------------
 
-const { ctx } = createStage(document.getElementById('stage'));
-const board = drawBoard();
-const fx = new Particles(300);
+const world = new World();
 const hub = new Hub();
 const turns = new Turns({ limit: TURN_SECONDS });
 
-/** slot -> token { slot, name, color, sq, x, y, queue: [], hopT, from, sixes, rolls, climbs, bites } */
+/** slot -> token { slot, name, color, sq, x, z, h (height), queue: [], hopT, from, sixes, rolls, climbs, bites } */
 const tokens = new Map();
 let phase = 'lobby';     // lobby | play | end
 let busy = false;        // a roll is being animated
-let die = { n: 6, spin: 0, color: COLOR };
 let log = [];
 let quietJoins = true;
 
 function addToken(p) {
-  const at = cellXY(0);
-  tokens.set(p.slot, { slot: p.slot, name: p.name, color: p.color, sq: 0, x: at.x, y: at.y, queue: [], hopT: 0, from: null, rolls: 0, climbs: 0, bites: 0 });
+  const at = squareAt(0);
+  tokens.set(p.slot, { slot: p.slot, name: p.name, color: p.color, sq: 0, x: at.x, z: at.z, h: 0, tilt: 0, queue: [], hopT: 0, from: null, rolls: 0, climbs: 0, bites: 0 });
 }
 
 function say(text, color = NEON.text) {
@@ -163,8 +60,8 @@ function setPhase(next) {
 function start() {
   if (phase === 'play' || tokens.size === 0) return;
   for (const t of tokens.values()) {
-    const at = cellXY(0);
-    Object.assign(t, { sq: 0, x: at.x, y: at.y, queue: [], from: null, rolls: 0, climbs: 0, bites: 0 });
+    const at = squareAt(0);
+    Object.assign(t, { sq: 0, x: at.x, z: at.z, h: 0, tilt: 0, queue: [], from: null, rolls: 0, climbs: 0, bites: 0 });
   }
   turns.reset([...tokens.keys()].sort((a, b) => a - b));
   sixes = 0; busy = false; log = [];
@@ -180,7 +77,7 @@ function roll(slot, auto = false) {
   const t = tokens.get(slot);
   busy = true;
   const n = 1 + Math.floor(Math.random() * 6);
-  die = { n, spin: 1, color: t.color };
+  world.die.roll(n);
   sfx.roll();
   t.rolls++;
   hub.send(slot, { t: 'rolled', n });
@@ -228,9 +125,8 @@ function nextTurn() {
 
 function finish(winner) {
   sfx.win();
-  const c = cellXY(SIZE);
-  fx.burst(c.x, c.y, winner.color, 80, 600, 1.2);
-  fx.ring(c.x, c.y, NEON.yellow, 260, 0.9);
+  const c = squareAt(SIZE);
+  world.sparkle(c.x, c.z, winner.color, true);
   const ranked = [...tokens.values()].sort((a, b) => b.sq - a.sq);
   showResults({
     title: `${winner.name} wins!`, color: winner.color,
@@ -289,36 +185,36 @@ setPhase('lobby');
 
 loop((dt, now) => {
   if (phase === 'play' && !busy && turns.tick(dt)) roll(turns.current, true);
-  if (die.spin > 0) die.spin = Math.max(0, die.spin - dt * 1.6);
   for (const t of tokens.values()) animate(t, dt);
-  fx.update(dt);
-  draw(now);
+  draw(dt, now);
 });
 
 function animate(t, dt) {
   const step = t.queue[0];
   if (!step) return;
-  if (!t.from) { t.from = { x: t.x, y: t.y }; t.hopT = 0; }
+  if (!t.from) { t.from = { x: t.x, z: t.z }; t.hopT = 0; }
   t.hopT += dt / step.dur;
   const k = Math.min(1, t.hopT);
   if (step.jump === 'snake') {
     // Slide down the snake's body, head to tail.
     const pts = SNAKE_PATHS[step.head];
     const p = pts[Math.min(pts.length - 1, Math.floor(k * (pts.length - 1)))];
-    t.x = p.x; t.y = p.y;
+    t.x = p.x; t.z = p.z; t.h = 0.3; t.tilt = Math.sin(k * 26) * 0.35;
   } else {
-    const to = cellXY(step.to);
+    const to = squareAt(step.to);
     const e = k * k * (3 - 2 * k);
     t.x = lerp(t.from.x, to.x, e);
-    t.y = lerp(t.from.y, to.y, e) - (step.jump ? 0 : Math.sin(k * Math.PI) * 26);
+    t.z = lerp(t.from.z, to.z, e);
+    // Climbing goes rung by rung; a normal step is one hop.
+    t.h = step.jump ? 0.3 + Math.abs(Math.sin(k * Math.PI * 5)) * 0.18 : Math.sin(k * Math.PI) * 0.5;
   }
   if (k >= 1) {
-    const to = cellXY(step.to);
-    t.x = to.x; t.y = to.y;
+    const to = squareAt(step.to);
+    t.x = to.x; t.z = to.z; t.h = 0; t.tilt = 0;
     t.from = null;
     t.queue.shift();
-    if (step.jump === 'ladder') { sfx.good(); fx.burst(t.x, t.y, NEON.cyan, 24, 300, 0.6); }
-    else if (step.jump === 'snake') { sfx.bad(); fx.burst(t.x, t.y, NEON.red, 24, 300, 0.6); }
+    if (step.jump === 'ladder') { sfx.good(); world.sparkle(t.x, t.z, NEON.yellow); }
+    else if (step.jump === 'snake') { sfx.bad(); world.sparkle(t.x, t.z, NEON.red); }
     else sfx.step();
     if (!t.queue.length) t.onDone?.();
   }
@@ -326,80 +222,32 @@ function animate(t, dt) {
 
 // ---- Rendering --------------------------------------------------------------------------
 
-function draw(now) {
-  ctx.drawImage(board, 0, 0);
-  // Tokens: share a square by fanning out.
+const panel = hudEl('side-panel');
+panel.innerHTML = '<h1 class="title">Snakes &amp; Ladders</h1><div class="box turn" id="turn"></div><div class="players" id="players"></div><div class="box log" id="log"></div>';
+
+function draw(dt, now) {
+  const cur = tokens.get(turns.current);
+  // Tokens sharing a square fan out.
   const bySquare = new Map();
   for (const t of tokens.values()) {
     const key = t.queue.length ? `m${t.slot}` : t.sq;
     if (!bySquare.has(key)) bySquare.set(key, []);
     bySquare.get(key).push(t);
   }
-  const cur = turns.current;
-  for (const group of bySquare.values()) {
-    group.forEach((t, i) => {
-      const spread = group.length > 1 ? 18 : 0;
-      const a = (i / group.length) * Math.PI * 2;
-      const x = t.x + Math.cos(a) * spread, y = t.y + Math.sin(a) * spread;
-      const active = phase === 'play' && t.slot === cur;
-      glow(ctx, x, y, t.color, active ? 60 + Math.sin(now * 6) * 8 : 40);
-      ctx.beginPath(); ctx.arc(x, y, 19, 0, Math.PI * 2);
-      ctx.fillStyle = t.color; ctx.fill();
-      ctx.lineWidth = 4; ctx.strokeStyle = active ? '#ffffff' : '#05070f'; ctx.stroke();
-      ctx.fillStyle = '#05070f';
-      ctx.font = '900 18px system-ui, sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText(t.name[0]?.toUpperCase() ?? '?', x, y + 6);
-    });
-  }
-  fx.draw(ctx);
-  drawSide(now);
-}
-
-function drawSide(now) {
-  const x0 = 1090, w = 770;
-  ctx.textBaseline = 'alphabetic';
-  ctx.textAlign = 'left';
-  ctx.font = '900 52px system-ui, sans-serif';
-  ctx.fillStyle = COLOR;
-  ctx.fillText('SNAKES & LADDERS', x0, 120);
-
-  const cur = tokens.get(turns.current);
-  if (phase === 'play' && cur) {
-    ctx.font = '800 44px system-ui, sans-serif';
-    ctx.fillStyle = cur.color;
-    ctx.fillText(busy ? `${cur.name} is moving...` : `${cur.name}'s turn`, x0, 200);
-    if (!busy) {
-      ctx.font = '500 26px system-ui, sans-serif';
-      ctx.fillStyle = turns.left < 6 ? NEON.orange : NEON.muted;
-      ctx.fillText(`Roll on your phone · ${Math.ceil(turns.left)}s`, x0, 242);
-    }
-  }
-  drawDie(ctx, x0 + w - 110, 190, 130, die.n, die.spin > 0 ? NEON.text : die.color, die.spin > 0.05 ? die.spin * 3 : 0);
-
-  // Players.
-  const list = [...tokens.values()].sort((a, b) => a.slot - b.slot);
-  list.forEach((t, i) => {
-    const y = 310 + i * 74;
-    roundRect(ctx, x0, y, w, 62, 14);
-    ctx.fillStyle = t.slot === turns.current && phase === 'play' ? withAlpha(t.color, 0.16) : 'rgba(255,255,255,0.04)';
-    ctx.fill();
-    ctx.beginPath(); ctx.arc(x0 + 34, y + 31, 13, 0, Math.PI * 2); ctx.fillStyle = t.color; ctx.fill();
-    ctx.font = '700 30px system-ui, sans-serif'; ctx.fillStyle = t.color; ctx.textAlign = 'left';
-    ctx.fillText(t.name, x0 + 64, y + 42);
-    // Progress bar to 100.
-    roundRect(ctx, x0 + 330, y + 26, 300, 10, 5); ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fill();
-    if (t.sq > 0) { roundRect(ctx, x0 + 330, y + 26, 300 * (t.sq / SIZE), 10, 5); ctx.fillStyle = t.color; ctx.fill(); }
-    ctx.font = '800 30px system-ui, sans-serif'; ctx.fillStyle = NEON.text; ctx.textAlign = 'right';
-    ctx.fillText(t.sq === 0 ? 'Start' : String(t.sq), x0 + w - 20, y + 42);
+  const list = [];
+  for (const group of bySquare.values()) group.forEach((t, i) => {
+    const spread = group.length > 1 ? 0.27 : 0, a = (i / group.length) * Math.PI * 2;
+    list.push({ x: t.x + Math.cos(a) * spread, z: t.z + Math.sin(a) * spread, h: t.h, tilt: t.tilt, color: t.color, name: t.name, active: phase === 'play' && t === cur });
   });
+  world.draw(list, dt, now, phase);
 
-  // Log.
-  ctx.textAlign = 'left';
-  ctx.font = '600 26px system-ui, sans-serif';
-  log.forEach((l, i) => {
-    ctx.globalAlpha = 1 - i * 0.17;
-    ctx.fillStyle = l.color;
-    ctx.fillText(l.text, x0, 830 + i * 40);
-  });
-  ctx.globalAlpha = 1;
+  panel.classList.toggle('hidden', phase === 'lobby');
+  if (phase === 'lobby') return;
+  if (cur) {
+    const secs = Math.ceil(turns.left);
+    put(document.getElementById('turn'), `${avatar(cur.name, cur.color)}<span><b>${escapeHtml(cur.name)}'s turn</b><small>${busy ? 'Moving...' : 'Roll on your phone'}</small></span>${busy ? '' : `<i class="clock${secs < 6 ? ' low' : ''}">${secs}</i>`}`);
+  }
+  put(document.getElementById('players'), [...tokens.values()].sort((a, b) => a.slot - b.slot).map((t) =>
+    `<div class="row${t === cur && phase === 'play' ? ' on' : ''}" style="--c:${t.color}">${avatar(t.name, t.color)}<span class="name">${escapeHtml(t.name)}</span><i class="bar"><u style="width:${t.sq}%"></u></i><span class="num">${t.sq === 0 ? 'Start' : t.sq}</span></div>`).join(''));
+  put(document.getElementById('log'), log.map((l) => `<p>${escapeHtml(l.text)}</p>`).join(''));
 }

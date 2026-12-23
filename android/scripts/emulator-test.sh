@@ -15,7 +15,14 @@ adb shell wm size
 adb install -r "$APK"
 adb logcat -c
 adb shell am start -n $PKG/hub.tv.MainActivity
-sleep 10
+sleep 20
+# On first boot Google Play services restarts itself, and Android kills apps that were
+# using it, ours included. Open the app again if so. A real crash still fails the test below.
+if [ -z "$(adb shell pidof $PKG | tr -d '\r')" ]; then
+  echo "Android closed the app while Play services restarted; opening it again"
+  adb shell am start -n $PKG/hub.tv.MainActivity
+  sleep 10
+fi
 PID=$(adb shell pidof $PKG | tr -d '\r')
 echo "App pid: $PID"
 adb forward tcp:8080 tcp:8080
@@ -26,7 +33,7 @@ status=0
 node drive.cjs || status=$?
 
 echo "::group::App log"
-adb logcat -d | grep -iE "chromium|PartyHub|AndroidRuntime|FATAL" | tail -80 || true
+timeout 60 adb logcat -d | grep -iE "chromium|PartyHub|AndroidRuntime|FATAL" | tail -80 || true
 echo "::endgroup::"
-if adb logcat -d | grep -q "FATAL EXCEPTION"; then echo "App crashed"; status=1; fi
+if timeout 60 adb logcat -d | grep -q "FATAL EXCEPTION"; then echo "App crashed"; status=1; fi
 exit $status

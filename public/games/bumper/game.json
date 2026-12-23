@@ -1,10 +1,11 @@
 {
   "id": "bumper",
   "title": "Bumper Brawl",
-  "tagline": "Ram everyone off the shrinking neon disc. Last pod standing wins.",
+  "tagline": "Ram everyone off the shrinking sky arena. Last pod standing wins.",
   "minPlayers": 2,
   "maxPlayers": 8,
   "color": "#ff4fd8",
-  "card": "card.svg",
+  "card": "thumb.jpg",
+  "cover": "cover.jpg",
   "orientation": "landscape"
 }

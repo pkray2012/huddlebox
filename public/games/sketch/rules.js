@@ -54,3 +54,7 @@ export function pickWords(all, used, n = 3, rand = Math.random) {
   while (out.length < n && pool.length) out.push(pool.splice(Math.floor(rand() * pool.length), 1)[0]);
   return out;
 }
+
+/** Ink colors on the white paper. The TV and the phone both use this list. */
+export const INKS = ['#1d1a2b', '#e8283c', '#ff7a1a', '#f5b800', '#1fa84a', '#1487e0', '#7a3ff0', '#f03ca0', '#8a5230'];
+export const ERASER = 'eraser';

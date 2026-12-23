@@ -1,10 +1,11 @@
 {
   "id": "highway",
   "title": "Highway Rush",
-  "tagline": "Weave through neon traffic. Last car on the road wins.",
+  "tagline": "Weave through sunset traffic. Last car on the road wins.",
   "minPlayers": 1,
   "maxPlayers": 8,
   "color": "#ff8a3d",
-  "card": "card.svg",
+  "card": "thumb.jpg",
+  "cover": "cover.jpg",
   "orientation": "landscape"
 }

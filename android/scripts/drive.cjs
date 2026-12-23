@@ -9,7 +9,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const key = (k) => execSync(`adb shell input keyevent ${k}`);
 let failures = 0;
 /** Polls a TV expression until it's true (the emulator renders slowly). */
-async function until(tv, expr, ms = 20000) {
+async function until(tv, expr, ms = 45000) {
   const end = Date.now() + ms;
   while (Date.now() < end) { if (await tv.eval(expr).catch(() => false)) return true; await sleep(500); }
   return false;
@@ -58,7 +58,8 @@ const FPS = `new Promise((res) => { const w = document.getElementById('game').co
   const tv = await tvPage();
   console.log('TV page:', tv.url);
   check('TV shows the games menu', await tv.eval(`!document.getElementById('menu').classList.contains('hidden')`));
-  check('QR code loaded', await tv.eval(`document.getElementById('qr').naturalWidth > 0`));
+  check('QR code loaded', await until(tv, `document.getElementById('qr').naturalWidth > 0`));
+  await until(tv, `document.getElementById('join-url').textContent !== ''`);
   check('Join address shown', /^http:\/\/\d+\.\d+\.\d+\.\d+:\d+\/play$/.test(await tv.eval(`document.getElementById('join-url').textContent`)));
   console.log('TV size:', await tv.eval(`innerWidth + 'x' + innerHeight + ' @' + devicePixelRatio`));
   await tv.shot('1-tv-menu');
@@ -89,7 +90,7 @@ const FPS = `new Promise((res) => { const w = document.getElementById('game').co
   await until(tv, `document.getElementById('game').contentDocument.getElementById('lobby').classList.contains('hidden')`, 10000);
   const moving = setInterval(() => { for (const p of phones) p.frameLocator('#game').locator('body').press(Math.random() < 0.5 ? 'a' : 'd').catch(() => {}); }, 400);
   check('Match started from the remote', await tv.eval(`document.getElementById('game').contentDocument.getElementById('lobby').classList.contains('hidden')`));
-  console.log('TV frames per second during play (software-rendered emulator):', await tv.eval(FPS));
+  console.log('TV frames per second during play (software-rendered emulator):', await tv.eval(FPS), 'at quality level', await tv.eval(`localStorage.getItem('hub-gfx-level')`));
   await tv.shot('3-tv-match');
   await phones[0].screenshot({ path: 'out/3-host-playing.png' });
   clearInterval(moving);
@@ -98,8 +99,8 @@ const FPS = `new Promise((res) => { const w = document.getElementById('game').co
   await sleep(800);
   check('First Back shows a hint', await tv.eval(`!document.getElementById('notice').classList.contains('hidden')`));
   key('KEYCODE_BACK');
-  check('Second Back returns to the menu', await until(tv, `!document.getElementById('menu').classList.contains('hidden')`, 8000));
-  check('Phones return to the menu', await phones[0].locator('#menu').isVisible());
+  check('Second Back returns to the menu', await until(tv, `!document.getElementById('menu').classList.contains('hidden')`, 20000));
+  check('Phones return to the menu', await phones[0].locator('#menu').waitFor({ timeout: 15000 }).then(() => true, () => false));
   await tv.shot('4-tv-back-in-menu');
 
   key('KEYCODE_BACK'); // Back in the menu closes the app

@@ -1,19 +1,20 @@
-#drive { position: fixed; left: 0; top: 0; bottom: 0; width: 62%; border-right: 1px solid #ffffff0d; }
+:root { --g1: #6a44e0; --g2: #2a1270; --hi: #ff6ac0; --bg: #2a1270; }
+#drive { position: fixed; left: 0; top: 0; bottom: 0; width: 62%; }
+#drive::before { content: ""; position: absolute; left: 50%; top: 47%; width: 44vh; height: 44vh; margin: -22vh 0 0 -22vh; border-radius: 50%; border: 3px dashed rgba(255, 255, 255, .28); }
 #boost {
-  position: fixed; right: max(28px, env(safe-area-inset-right)); top: 50%; transform: translateY(-40%);
-  width: min(30vw, 58vh); aspect-ratio: 1; border-radius: 50%; padding: 0; overflow: hidden;
-  background: var(--panel); color: var(--me); border: 3px solid var(--me);
-  box-shadow: 0 0 40px color-mix(in srgb, var(--me) 45%, transparent);
-  font-size: 24px; letter-spacing: 3px;
+  position: fixed; right: max(28px, env(safe-area-inset-right)); top: 50%; margin-top: calc(min(30vw, 62vh) / -2 + 14px);
+  width: min(30vw, 62vh); height: min(30vw, 62vh); border-radius: 50%; padding: 0; overflow: hidden;
+  background: #241058; color: #fff; font-size: 32px;
 }
-#boost span { position: relative; z-index: 1; }
-#boost i { position: absolute; left: 0; right: 0; bottom: 0; height: 100%; background: color-mix(in srgb, var(--me) 28%, transparent); }
-#boost.cooling { border-color: var(--line); box-shadow: none; color: var(--muted); }
-#boost.down { background: var(--me); color: var(--bg); }
+#boost span { position: relative; z-index: 1; text-shadow: 0 2px 8px rgba(20, 5, 60, .7); }
+#boost i { position: absolute; left: 0; right: 0; bottom: 0; height: 100%; background: radial-gradient(circle at 50% 20%, #ffffffaa, transparent 45%), var(--me); }
+#boost.cooling { color: rgba(255, 255, 255, .75); }
+#boost.cooling i { filter: saturate(.55) brightness(.8); }
 #out {
   position: fixed; inset: 0; z-index: 4; pointer-events: none;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
-  background: radial-gradient(circle, #ff4f6a22, transparent 70%); color: #ff8095;
+  background: radial-gradient(circle, rgba(200, 24, 80, .88), rgba(42, 18, 112, .85) 80%);
 }
-#out b { font-size: 30px; letter-spacing: 3px; text-transform: uppercase; }
-#out span { color: var(--text); }
+#out b { font: 800 44px/1 var(--head); }
+#out span { font-size: 19px; }
+.zone-hint { bottom: 11%; }

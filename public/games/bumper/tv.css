@@ -1,0 +1,9 @@
+.round-tag { position: absolute; left: 0; right: 0; top: 1.4vw; text-align: center; }
+.round-tag b { font: 800 2.7vw/1 "Baloo 2"; text-shadow: 0 .2vw .7vw rgba(0, 0, 0, .6); }
+.round-tag span { display: table; margin: .5vw auto 0; padding: .35vw 1.3vw; border-radius: 99vw; background: #ff3d5c; font-weight: 700; font-size: 1.2vw; animation: throb .5s ease-in-out infinite alternate; }
+@keyframes throb { to { transform: scale(1.07); } }
+.feed { position: absolute; right: 1.8vw; top: 1.8vw; display: grid; gap: .45vw; justify-items: end; }
+.feed p { margin: 0; padding: .45vw 1.1vw; border-radius: 99vw; font-size: 1.1vw; font-weight: 600; background: rgba(20, 16, 38, .88); box-shadow: inset 0 0 0 .12vw var(--c); animation: toast-in .3s; }
+.pips { display: flex; gap: .3vw; margin-top: .15vw; }
+.pips u { width: .75vw; height: .75vw; border-radius: 50%; background: rgba(255, 255, 255, .18); }
+.pips u.on { background: #ffd76a; box-shadow: 0 0 .6vw #ffb52e; }

@@ -108,9 +108,9 @@ function renderMenu() {
   $('games').innerHTML = lobby.games.map((g) => `
     <div class="game${g.id === lobby.selected ? ' sel' : ''}" style="--c:${g.color}">
       ${g.card ? `<img src="${encodeURI(g.card)}" alt="">` : ''}
-      <div><h3>${escapeHtml(g.title)}</h3><p>${escapeHtml(g.tagline || '')}</p>
+      <div class="text"><h3>${escapeHtml(g.title)}</h3>
       <p>${g.minPlayers === g.maxPlayers ? g.maxPlayers : `${g.minPlayers}-${g.maxPlayers}`} players</p></div>
-      ${host ? `<button data-id="${escapeHtml(g.id)}">Play</button>` : ''}
+      ${host ? `<button data-id="${escapeHtml(g.id)}" aria-label="Play ${escapeHtml(g.title)}">Play</button>` : ''}
     </div>`).join('');
 }
 

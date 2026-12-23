@@ -142,6 +142,7 @@ async function loadGames() {
     } catch { return null; } // a broken game folder shouldn't take the menu down
   }));
   games = list.filter(Boolean);
+  buildCards();
   renderCards();
   toAll(lobbyMsg());
 }
@@ -191,6 +192,7 @@ function toMenu() {
   frame.classList.add('hidden');
   frame.src = 'about:blank';
   $('menu').classList.remove('hidden');
+  backUntil = 0;
   hideNotice();
   renderCards();
   renderPlayers();
@@ -251,7 +253,8 @@ setInterval(() => {
 
 // ---- TV remote --------------------------------------------------------------------
 
-let backArmed = 0;
+const BACK_WINDOW = 4000; // ms to press Back a second time
+let backUntil = 0;
 
 /**
  * Back on the remote. In a game: press twice to return to the menu.
@@ -259,9 +262,15 @@ let backArmed = 0;
  */
 function back() {
   if (!current) return false;
-  if (performance.now() - backArmed < 3000) { toMenu(); return true; }
-  backArmed = performance.now();
-  showNotice('Press Back again for the games menu', 3000);
+  if (performance.now() < backUntil) { toMenu(); return true; }
+  backUntil = performance.now() + BACK_WINDOW;
+  showNotice('Press Back again for the games menu', BACK_WINDOW);
+  // Count from when the hint is on screen, so a slow TV gives the same time to react.
+  requestAnimationFrame(() => setTimeout(() => {
+    if (!backUntil) return;
+    backUntil = performance.now() + BACK_WINDOW;
+    showNotice('Press Back again for the games menu', BACK_WINDOW);
+  }));
   return true;
 }
 window.hubBack = back; // called by the Android app
@@ -289,33 +298,140 @@ function select(i) {
 
 // ---- Rendering --------------------------------------------------------------------
 
-function renderCards() {
-  const html = games.map((g, i) => {
-    const cls = ['card', i === selected ? 'sel' : '', canStart(g) ? '' : 'disabled'].join(' ');
-    const art = g.card ? `<img src="/games/${g.id}/${encodeURI(g.card)}" alt="">` : '';
-    return `<div class="${cls}" style="--c:${g.color}" role="option">${art}<div class="label">${escapeHtml(g.title)}</div></div>`;
-  });
-  // Fill the first row so a short library doesn't look empty.
-  for (let i = games.length; i < COLUMNS; i++) html.push('<div class="card soon">More games coming soon</div>');
+let shownCover = null;
+
+/** Cards are built once per library; after that only classes change, so images never reload. */
+function buildCards() {
+  const html = games.map((g) => `<div class="card" style="--c:${g.color}" role="option">
+    ${g.card ? '<img alt="">' : ''}
+    <div class="label">${escapeHtml(g.title)}</div><span class="need hidden">${g.minPlayers}+ players</span></div>`);
+  // Fill the last row so the library doesn't look cut off.
+  for (let i = games.length; i % COLUMNS; i++) html.push('<div class="card soon">More games coming soon</div>');
   $('cards').innerHTML = html.join('');
+  games.forEach((g, i) => {
+    if (!g.card) return;
+    const el = $('cards').children[i].querySelector('img'), img = new Image();
+    img.onload = () => { el.src = cardArt(img, el); };
+    img.src = `/games/${g.id}/${encodeURI(g.card)}`;
+  });
+}
+
+function renderCards() {
+  const cards = $('cards').children;
+  games.forEach((g, i) => {
+    const ready = canStart(g), sel = i === selected;
+    cards[i].classList.toggle('sel', sel);
+    cards[i].classList.toggle('disabled', !ready);
+    cards[i].setAttribute('aria-selected', sel);
+    cards[i].querySelector('.need').classList.toggle('hidden', ready);
+  });
   // Long libraries scroll: keep the selected card on screen.
-  $('cards').children[selected]?.scrollIntoView({ block: 'nearest' });
+  cards[selected]?.scrollIntoView({ block: 'nearest' });
 
   const g = games[selected];
   if (!g) return;
+  $('details').style.setProperty('--c', g.color);
   $('d-title').textContent = g.title;
-  $('d-title').style.color = g.color;
   $('d-tagline').textContent = g.tagline || '';
   const range = g.minPlayers === g.maxPlayers ? `${g.maxPlayers}` : `${g.minPlayers}-${g.maxPlayers}`;
-  $('d-meta').innerHTML = `${range} players` + (canStart(g) ? '' : ` · <span class="warn">needs ${g.minPlayers - players.size} more to start</span>`);
+  const missing = g.minPlayers - players.size;
+  $('d-meta').innerHTML = `<span>${range} players</span>` + (canStart(g) ? '<span class="play">Ready to play</span>' : `<span class="warn">Needs ${missing} more</span>`);
+  showCover(g);
   renderMenuHint();
+}
+
+// Rounded corners, fades and edge lines are painted into the pictures once, when they load.
+// Doing it with CSS means clipping on every frame, which is slow on small TV chips and
+// freezes the Android TV emulator.
+
+/** Fits `img` to the size `el` has on screen, lets `finish` paint over it, and returns it as a data URL. */
+function artOf(img, el, fallback, finish) {
+  const k = Math.min(2, devicePixelRatio || 1);
+  const w = Math.round((el.clientWidth || fallback[0]) * k), h = Math.round((el.clientHeight || fallback[1]) * k);
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  ctx.imageSmoothingQuality = 'high';
+  const z = Math.max(w / img.naturalWidth, h / img.naturalHeight);
+  ctx.drawImage(img, (w - img.naturalWidth * z) / 2, (h - img.naturalHeight * z) / 2, img.naturalWidth * z, img.naturalHeight * z);
+  finish(ctx, w, h, k);
+  return c.toDataURL('image/webp', 0.9);
+}
+const vw = (n) => innerWidth * n / 100;
+const fade = (ctx, box, ...stops) => {
+  const f = ctx.createLinearGradient(...box);
+  for (const [at, color] of stops) f.addColorStop(at, color);
+  return f;
+};
+/** Path of a box with rounded corners: left radius, right radius. */
+function roundBox(ctx, x, y, w, h, left, right) {
+  ctx.beginPath();
+  ctx.moveTo(x + left, y);
+  ctx.arcTo(x + w, y, x + w, y + h, right);
+  ctx.arcTo(x + w, y + h, x, y + h, right);
+  ctx.arcTo(x, y + h, x, y, left);
+  ctx.arcTo(x, y, x + w, y, left);
+  ctx.closePath();
+}
+
+const cardArt = (img, el) => artOf(img, el, [vw(16), vw(9)], (ctx, w, h, k) => {
+  const radius = vw(1.2) * k;
+  ctx.fillStyle = fade(ctx, [0, h * .5, 0, h], [0, 'rgba(18, 8, 44, 0)'], [1, 'rgba(18, 8, 44, .92)']);
+  ctx.fillRect(0, h * .5, w, h * .5);
+  ctx.globalCompositeOperation = 'destination-in';
+  ctx.fillStyle = '#000';
+  roundBox(ctx, 0, 0, w, h, radius, radius);
+  ctx.fill();
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.strokeStyle = 'rgba(255, 255, 255, .22)';
+  ctx.lineWidth = k;
+  roundBox(ctx, k / 2, k / 2, w - k, h - k, radius - k / 2, radius - k / 2);
+  ctx.stroke();
+});
+
+/** The banner picture melts into the panel on its left side. */
+const coverArt = (img, el) => artOf(img, el, [vw(50), vw(17)], (ctx, w, h, k) => {
+  ctx.globalCompositeOperation = 'destination-in';
+  ctx.fillStyle = fade(ctx, [0, 0, w, 0], [.02, 'rgba(0, 0, 0, 0)'], [.22, 'rgba(0, 0, 0, .18)'], [.62, '#000']);
+  roundBox(ctx, 0, 0, w, h, 0, vw(2) * k - k);
+  ctx.fill();
+});
+
+/** A picture's colors as a tiny image. Drawn in memory, so the menu needs no graphics-chip canvas. */
+function glowOf(img) {
+  const small = (src, w, h) => {
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(src, 0, 0, w, h);
+    return c;
+  };
+  return small(small(img, 6, 4), 48, 27).toDataURL();
+}
+
+/** Puts the selected game's art in the banner and its colors behind the whole menu. */
+function showCover(g) {
+  const src = g.cover || g.card ? `/games/${g.id}/${encodeURI(g.cover || g.card)}` : '';
+  if (shownCover === src) return;
+  shownCover = src;
+  const img = new Image();
+  img.onload = () => {
+    if (shownCover !== src) return; // moved on while it loaded
+    const el = $('d-cover');
+    el.src = coverArt(img, el);
+    el.classList.remove('swap');
+    requestAnimationFrame(() => el.classList.add('swap'));
+    $('glow').style.backgroundImage = `url(${glowOf(img)})`;
+  };
+  img.src = src;
 }
 
 function renderMenuHint() {
   const host = players.get(hostSlot);
   $('menu-hint').innerHTML = host
-    ? `Press <b>OK</b> to play, or <b style="color:${host.color}">${escapeHtml(host.name)}</b> picks on their phone`
-    : 'Scan the QR code to join, then press <b>OK</b> to play';
+    ? `Press <b class="key">OK</b> to play, or <b style="color:${host.color}">${escapeHtml(host.name)}</b> picks on their phone`
+    : 'Scan the QR code to join, then press <b class="key">OK</b> to play';
 }
 
 const CROWN = '<svg class="host" viewBox="0 0 24 24" fill="currentColor"><path d="M3 7l4.5 4L12 4l4.5 7L21 7l-2 12H5z"/></svg>';
@@ -324,9 +440,10 @@ function renderPlayers() {
   const items = [];
   for (let slot = 0; slot < maxPlayers; slot++) {
     const p = players.get(slot);
-    if (!p) { items.push('<li class="empty"><span class="dot" style="background:#262d48"></span><span class="name">Open slot</span></li>'); continue; }
+    if (!p) { items.push('<li class="empty"><span class="face">+</span><span class="who"><span class="name">Join in</span></span></li>'); continue; }
     const lag = p.lag == null ? '' : `<span class="lag ${p.lag < 60 ? 'good' : p.lag < 120 ? 'ok' : 'bad'}">${p.lag} ms</span>`;
-    items.push(`<li class="${p.connected ? '' : 'lost'}"><span class="dot" style="background:${p.color};box-shadow:0 0 12px ${p.color}"></span><span class="name" style="color:${p.color}">${escapeHtml(p.name)}</span>${slot === hostSlot ? CROWN : ''}${lag}</li>`);
+    const face = escapeHtml([...p.name][0]?.toUpperCase() || '?');
+    items.push(`<li class="${p.connected ? '' : 'lost'}" style="--p:${p.color}"><span class="face">${face}${slot === hostSlot ? CROWN : ''}</span><span class="who"><span class="name">${escapeHtml(p.name)}</span>${lag}</span></li>`);
   }
   $('players').innerHTML = items.join('');
   if (!current) renderCards();
@@ -344,7 +461,7 @@ function hideNotice() { $('notice').classList.add('hidden'); }
 function toast(text, color = '#e8ecff') {
   const el = document.createElement('div');
   el.className = 'toast';
-  el.innerHTML = `<i style="background:${color};box-shadow:0 0 10px ${color}"></i>${escapeHtml(text)}`;
+  el.innerHTML = `<i style="background:${color}"></i>${escapeHtml(text)}`;
   $('toasts').prepend(el);
   while ($('toasts').children.length > 4) $('toasts').lastChild.remove();
   setTimeout(() => el.classList.add('out'), 3500);

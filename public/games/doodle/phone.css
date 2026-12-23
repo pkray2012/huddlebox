@@ -1,3 +1,4 @@
+:root { --g1: #a85a3c; --g2: #4a2018; --hi: #ffcf8a; --bg: #4a2018; --muted: #f6dcca; }
 #pad {
   position: fixed; inset: 48px 0 0; display: flex; gap: 10px;
   padding: 4px max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
@@ -5,7 +6,7 @@
 #wrap { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; }
 #canvas {
   max-width: 100%; max-height: 100%; aspect-ratio: 16 / 9; width: 100%; height: auto;
-  background: #0c1020; border-radius: 12px; border: 2px solid var(--me); touch-action: none;
+  background: #23423c; border-radius: 12px; border: 9px solid #a8622e; box-shadow: 0 0 0 1.5px #ffd68a, 0 12px 26px rgba(30, 8, 4, .5); touch-action: none;
 }
 @supports (width: min(1px, 1px)) {
   /* Fit 16:9 inside the box whichever side is the limit. */
@@ -13,15 +14,15 @@
 }
 #tools { flex: none; width: 168px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; padding-bottom: 4px; }
 #palette { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; padding: 4px; }
-#palette button { aspect-ratio: 1; padding: 0; border-radius: 50%; border: 3px solid transparent; }
+#palette button { box-shadow: 0 3px 0 rgba(30, 8, 4, .45); aspect-ratio: 1; padding: 0; border-radius: 50%; border: 3px solid rgba(255, 255, 255, .3); }
 #palette button.sel { border-color: #fff; transform: scale(1.12); box-shadow: 0 0 10px #ffffff66; }
-#palette button.eraser { background: #0c1020; border: 2px dashed #ffffff77; font-size: 16px; color: var(--text); }
+#palette button.eraser { background: #23423c; border: 2px dashed #ffffff77; font-size: 16px; color: var(--text); }
 #palette button.eraser.sel { border: 3px solid #fff; }
 #sizes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 #sizes button { aspect-ratio: 1; padding: 0; display: flex; align-items: center; justify-content: center; }
 #sizes i { display: block; border-radius: 50%; background: var(--text); }
-#sizes button.sel { border-color: var(--me); box-shadow: 0 0 8px var(--me); }
+#sizes button.sel { background: rgba(255, 255, 255, .3); box-shadow: inset 0 0 0 3px #fff; }
 #actions { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
-#actions button { padding: 9px 4px; font-size: 14px; }
-#clear.armed { background: #ff4f6a; color: #fff; border-color: #ff4f6a; }
+#actions button { padding: 11px 4px 9px; font-size: 15px; }
+#clear.armed { background: #ff4f6a; color: #fff; }
 #games { grid-column: span 2; }

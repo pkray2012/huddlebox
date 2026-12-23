@@ -1,0 +1,7 @@
+.side-panel { width: 26vw; } .side-panel .title { font-size: 3vw; }
+.box { background: linear-gradient(170deg, rgba(18, 72, 48, .93), rgba(8, 34, 26, .95)); }
+.players .row { background: rgba(10, 42, 30, .92); }
+.players .name { width: 6.4vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.players .bar { flex: 1; height: .65vw; border-radius: 9vw; background: rgba(255, 255, 255, .14); overflow: hidden; }
+.players .bar u { display: block; height: 100%; border-radius: 9vw; background: var(--c); transition: width .5s; }
+.players .num { min-width: 2.6vw; text-align: right; }

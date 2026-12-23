@@ -1,0 +1,6 @@
+.speedo { position: absolute; right: 1.8vw; top: 1vw; text-align: right; text-shadow: 0 .2vw .6vw rgba(0, 0, 0, .6); }
+.speedo b { font: 800 4.6vw/1 "Baloo 2"; font-variant-numeric: tabular-nums; }
+.speedo span { display: block; font-size: 1.1vw; font-weight: 600; margin-top: -.6vw; color: #ffe3c9; }
+.danger { box-shadow: inset 0 -5vw 7vw -2vw rgba(255, 30, 60, .75), inset 0 0 6vw rgba(30, 80, 255, .4); animation: siren .5s steps(2) infinite; }
+@keyframes siren { 50% { box-shadow: inset 0 -5vw 7vw -2vw rgba(40, 90, 255, .75), inset 0 0 6vw rgba(255, 30, 60, .4); } }
+.tank { flex: none; width: .55vw; height: 1.9vw; border-radius: 9vw; background: linear-gradient(0deg, #ffd23f var(--n), rgba(255, 255, 255, .16) var(--n)); }

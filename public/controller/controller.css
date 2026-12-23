@@ -1,72 +1,61 @@
-:root {
-  --bg: #0b0f1a;
-  --panel: #141a2b;
-  --text: #e8ecff;
-  --muted: #8a93b8;
-  --accent: #39f0ff;
-  --me: #39f0ff;
-}
-* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html, body {
-  margin: 0; height: 100%; height: 100dvh; overflow: hidden;
-  background: radial-gradient(circle at 50% 30%, #18203a, var(--bg) 70%);
-  color: var(--text);
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  user-select: none; -webkit-user-select: none;
-}
-.hidden { display: none !important; }
+/* Phone hub: join screen and games menu. Colors, buttons and fonts come from
+   /games/kit/phone.css, so the hub and the games feel like one app. */
 .screen { position: fixed; inset: 0; }
-button {
-  font: inherit; font-weight: 700; color: var(--bg); background: var(--accent);
-  border: 0; border-radius: 12px; padding: 12px 20px; font-size: 18px;
-}
-.error { color: #ff5d7a !important; }
+.error { color: #ffd23f !important; font-weight: 600; }
 
 /* Join */
-#join { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; text-align: center; }
-.app-name { margin: 0; font-size: 34px; color: var(--accent); text-shadow: 0 0 18px var(--accent); text-transform: uppercase; letter-spacing: 4px; }
-#join p { color: var(--muted); margin: 0; }
-#join form { display: flex; gap: 8px; margin-top: 8px; }
+#join { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; overflow: auto; }
+.brand { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.brand img { width: 104px; height: 104px; filter: drop-shadow(0 12px 18px rgba(8, 3, 26, .45)); }
+.app-name { margin: 0; font: 800 46px/1 var(--head); }
+#join p { margin: 0; font-size: 18px; color: var(--muted); }
+#join form { display: flex; flex-direction: column; gap: 16px; width: min(100%, 320px); }
 #join input {
-  font-size: 18px; padding: 12px 14px; width: 200px; border-radius: 12px;
-  border: 1px solid #2a3557; background: var(--panel); color: var(--text); outline: none;
+  font: 700 24px/1.2 var(--head); text-align: center; padding: 15px 14px 12px; width: 100%; border-radius: 18px;
+  border: 0; background: #fff; color: #2a1650; outline: none; box-shadow: inset 0 3px 0 rgba(42, 22, 80, .14);
 }
-#join input:focus { border-color: var(--accent); }
-.tip { max-width: 360px; font-size: 14px; line-height: 1.5; background: var(--panel); border: 1px solid #2a3557; border-radius: 12px; padding: 10px 14px; }
+#join input::placeholder { color: #a99cc8; }
+#join input:focus { box-shadow: 0 0 0 4px var(--accent); }
+#join form button { --k: var(--accent); font-size: 26px; }
+#join .tip { max-width: 340px; font-size: 14px; line-height: 1.5; background: rgba(12, 5, 34, .35); border-radius: 16px; padding: 10px 14px; }
 .tip b { color: var(--text); }
 .share { display: inline-block; padding: 0 6px; border: 1px solid var(--muted); border-radius: 6px; font-size: 12px; }
+@media (orientation: landscape) and (max-height: 500px) {
+  .brand { flex-direction: row; } .brand img { width: 56px; height: 56px; } .app-name { font-size: 36px; }
+  #join { gap: 10px; } #join form { flex-direction: row; width: min(100%, 460px); }
+}
 
 /* Menu */
-#menu { display: flex; flex-direction: column; overflow-y: auto; padding: 0 16px 24px; padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
-#menu header { display: flex; align-items: center; gap: 14px; height: 56px; flex: none; font-size: 15px; }
+#menu { overflow-y: auto; touch-action: pan-y; padding: 0 max(14px, env(safe-area-inset-right)) 28px max(14px, env(safe-area-inset-left)); }
+#menu header { display: flex; align-items: center; gap: 10px; height: 60px; font-size: 15px; }
 .icon {
-  background: #ffffff12; color: var(--muted); border: 1px solid #ffffff22;
-  width: 36px; height: 36px; padding: 0; border-radius: 10px; font-size: 15px; flex: none;
+  background: var(--panel); color: var(--text); box-shadow: inset 0 0 0 1px var(--line);
+  width: 38px; height: 38px; padding: 0; border-radius: 50%; font: 700 15px/1 "Outfit", sans-serif; flex: none;
 }
-#me { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; }
-#me b { color: var(--me); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#swatch { width: 14px; height: 14px; border-radius: 50%; background: var(--me); box-shadow: 0 0 10px var(--me); flex: none; }
-#ping { color: var(--muted); font-variant-numeric: tabular-nums; }
-#menu-status { margin: 4px 0 14px; color: var(--muted); font-size: 15px; }
-#menu-status b { color: var(--text); }
+#me { display: flex; align-items: center; gap: 8px; min-width: 0; height: 38px; padding: 0 16px 0 7px; border-radius: 99px; background: rgba(12, 5, 34, .4); font-size: 17px; }
+#me b { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#swatch { width: 25px; height: 25px; border-radius: 50%; background: radial-gradient(circle at 34% 26%, #fff, var(--me) 48%); box-shadow: 0 0 0 2px #fff; flex: none; }
+#ping { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
+#menu-status { margin: 6px 2px 14px; font-size: 17px; color: var(--muted); }
+#menu-status b { display: block; color: var(--text); font: 800 27px/1.2 var(--head); }
 
-#games { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 14px; }
-.game {
-  display: flex; gap: 12px; align-items: center; padding: 10px; border-radius: 16px;
-  background: var(--panel); border: 2px solid transparent;
-}
-.game.sel { border-color: var(--c); box-shadow: 0 0 18px color-mix(in srgb, var(--c) 40%, transparent); }
-.game img { width: 96px; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 10px; flex: none; background: #0b0f1a; }
-.game div { flex: 1; min-width: 0; }
-.game h3 { margin: 0 0 2px; font-size: 17px; }
-.game p { margin: 0; font-size: 13px; color: var(--muted); }
-.game button { padding: 10px 16px; font-size: 16px; background: var(--c); flex: none; }
-.game button:disabled { opacity: .35; }
+#games { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(46%, 210px), 1fr)); gap: 14px; }
+.game { position: relative; aspect-ratio: 1; border-radius: 22px; overflow: hidden; background: #2a1a52; box-shadow: 0 8px 20px rgba(8, 3, 26, .35); }
+.game img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.game::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .25); pointer-events: none; }
+.game.sel::after { box-shadow: inset 0 0 0 4px #fff; }
+.game .text { position: absolute; left: 0; right: 0; bottom: 0; padding: 44px 12px 9px; background: linear-gradient(transparent, rgba(18, 8, 44, .94) 62%); }
+.game h3 { margin: 0; font: 800 19px/1.1 var(--head); }
+.game p { margin: 0; font-size: 14px; color: #ddd2f5; }
+.game button { position: absolute; z-index: 1; right: 10px; top: 10px; padding: 9px 16px 7px; font-size: 17px; --k: var(--c); border-radius: 14px; }
+/* The whole card starts the game, not just the button. */
+.game button::before { content: ""; position: absolute; inset: -400px; }
+@media (orientation: landscape) { .game { aspect-ratio: 16 / 11; } }
 
 /* Game controller fills the screen */
 #game { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; background: var(--bg); }
 
 #connecting {
   position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center;
-  background: #0b0f1add; font-size: 20px; font-weight: 700;
+  background: rgba(21, 13, 46, .9); font: 800 26px/1.2 var(--head);
 }

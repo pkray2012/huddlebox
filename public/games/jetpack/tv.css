@@ -1,79 +1,55 @@
-html, body {
-  margin: 0; height: 100%; overflow: hidden; background: #000;
-  color: #e8ecff; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  cursor: none;
-}
-canvas {
-  position: fixed; inset: 0; width: 100vw; height: 100vh;
-  object-fit: contain; display: block;
-}
-.hidden { display: none !important; }
+/* Jetstorm on the TV. Shared look: ../kit/tv.css */
+:root { --game: #39d8ff; }
 
-.panel {
-  position: fixed; z-index: 2;
-  background: rgba(8, 11, 24, 0.86);
-  border: 1px solid rgba(57, 240, 255, 0.25);
-  border-radius: 24px;
-  box-shadow: 0 0 60px rgba(57, 240, 255, 0.12);
-}
-
-/* Lobby sits at the left so warm-up play stays visible. */
-#lobby {
-  left: 3vw; top: 50%; transform: translateY(-50%);
-  width: min(26vw, 460px); padding: 2.2vw; text-align: center;
-}
-#lobby h1 {
-  margin: 0; font-size: clamp(28px, 3.4vw, 64px); letter-spacing: .25em; text-transform: uppercase;
-  color: #39f0ff; text-shadow: 0 0 24px rgba(57, 240, 255, .7);
-}
-.sub { margin: .4em 0 1em; color: #8a93b8; font-size: clamp(14px, 1.1vw, 22px); }
-#qr { width: 72%; aspect-ratio: 1; border-radius: 14px; background: #fff; padding: 6px; box-sizing: border-box; }
-.url { font-size: clamp(12px, .95vw, 18px); color: #8a93b8; margin: .6em 0 1.2em; word-break: break-all; }
+.join { display: flex; align-items: center; gap: 1.1vw; margin: 1vw 0; text-align: left; }
+#qr { width: 9.6vw; height: 9.6vw; padding: .5vw; border-radius: 1vw; background: #fff; flex: none; }
+.join p { margin: 0; font-weight: 700; font-size: 1.3vw; line-height: 1.25; }
+.join span { display: block; margin-top: .5vw; font-weight: 500; font-size: .92vw; color: #b9b0da; word-break: break-all; }
 
 #slots { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: .5vw; }
 #slots li {
-  display: flex; align-items: center; gap: .5vw; padding: .6vw .7vw; border-radius: 12px; min-width: 0;
-  background: rgba(255, 255, 255, .04); font-size: clamp(12px, 1vw, 20px); text-align: left;
+  display: flex; align-items: center; gap: .55vw; height: 2.8vw; padding: .35vw .8vw .35vw .4vw; border-radius: 99vw; min-width: 0;
+  background: rgba(255, 255, 255, .07); box-shadow: inset 0 0 0 .08vw rgba(255, 255, 255, .1); font-size: 1.05vw; text-align: left;
 }
-#slots li.empty { color: #4b5478; }
-#slots .dot { width: .9em; height: .9em; border-radius: 50%; flex: none; }
+#slots .avatar, #slots .dot { --s: 2.05vw; }
+#slots li.empty { color: rgba(255, 255, 255, .28); background: none; }
+#slots .dot { width: 2.05vw; height: 2.05vw; border-radius: 50%; background: rgba(255, 255, 255, .07); flex: none; }
 #slots .name { flex: 1; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #slots li.lost { opacity: .45; }
-#slots .lag { font-variant-numeric: tabular-nums; font-size: .85em; }
-.good { color: #5dff8f; } .ok { color: #ffd23f; } .bad { color: #ff5d7a; }
-.hint { color: #8a93b8; font-size: clamp(13px, 1vw, 20px); margin: 1.2em 0 0; }
-.hint b { color: #e8ecff; }
+#slots .lag { font-variant-numeric: tabular-nums; font-size: .8vw; font-weight: 600; }
+.good { color: #5dff8f; } .ok { color: #ffd23f; } .bad { color: #ff6b7e; }
 
-/* Results */
-#results {
-  left: 50%; top: 50%; transform: translate(-50%, -50%);
-  min-width: 36vw; padding: 3vw 4vw; text-align: center;
-}
-#winner { margin: .2em 0 1em; font-size: clamp(32px, 3.6vw, 72px); letter-spacing: .02em; }
-#trophy { width: clamp(60px, 6vw, 120px); height: auto; filter: drop-shadow(0 0 20px currentColor); animation: trophy-in .6s cubic-bezier(.2, 1.6, .4, 1); }
-@keyframes trophy-in { from { transform: scale(0) rotate(-20deg); } }
-.reason { margin: 0 0 1em; color: #ffd23f; font-size: clamp(14px, 1.2vw, 24px); }
+.reason { margin: .2vw 0; color: #ffd76a; font-size: 1.2vw; font-weight: 600; }
 .reason:empty { display: none; }
-#board tr.first td { font-size: 1.25em; }
-#board tr.gone { opacity: .5; }
-#board td.rank { color: #8a93b8; width: 2em; }
-#board small { font-size: .6em; color: #8a93b8; font-weight: 500; }
-#board { width: 100%; border-collapse: collapse; font-size: clamp(16px, 1.5vw, 30px); }
-#board th { color: #8a93b8; font-weight: 500; font-size: .7em; text-transform: uppercase; letter-spacing: .1em; padding-bottom: .6em; }
-#board td { padding: .4em .6em; }
-#board td:nth-child(2) { text-align: left; font-weight: 700; }
+#next-arena { font-size: 1.3vw; font-weight: 600; }
 
-/* Join / leave notices */
-#toasts {
-  position: fixed; z-index: 3; left: 50%; bottom: 3vh; transform: translateX(-50%);
-  display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none;
+/* Score bar. It stays above the flight ceiling, so nobody hides behind it. */
+.clock-box { position: absolute; left: 50%; top: .55vw; transform: translateX(-50%); width: 9.6vw; padding: .5vw 0 .4vw; text-align: center; border-radius: 1.2vw; background: linear-gradient(180deg, rgba(44, 35, 78, .94), rgba(14, 11, 28, .94)); box-shadow: 0 .3vw 1vw rgba(0, 0, 0, .45), inset 0 .1vw 0 rgba(255, 255, 255, .25); }
+.clock-box:empty { display: none; }
+.clock-box b { display: block; font: 800 2.5vw/.9 "Baloo 2", sans-serif; font-variant-numeric: tabular-nums; }
+.clock-box b.low { color: #ff6b7e; animation: throb .5s ease-in-out infinite alternate; }
+.clock-box small { font-size: .8vw; color: #c3badf; font-weight: 600; }
+@keyframes throb { to { transform: scale(1.1); } }
+.scores { position: absolute; top: .9vw; display: flex; gap: .5vw; width: 42vw; }
+.scores.left { right: calc(50% + 5.6vw); justify-content: flex-end; }
+.scores.right { left: calc(50% + 5.6vw); }
+.score {
+  display: flex; align-items: center; gap: .5vw; flex: 0 1 11vw; min-width: 0; height: 3vw; padding: 0 .35vw 0 .4vw; border-radius: 99vw;
+  background: linear-gradient(180deg, rgba(38, 31, 66, .92), rgba(13, 10, 26, .92)); box-shadow: 0 .25vw .8vw rgba(0, 0, 0, .4), inset 0 0 0 .1vw rgba(255, 255, 255, .14);
 }
-.toast {
-  display: flex; align-items: center; gap: 10px;
-  padding: 10px 20px; border-radius: 999px; font-size: clamp(14px, 1.2vw, 24px); font-weight: 600;
-  background: rgba(8, 11, 24, 0.9); border: 1px solid rgba(255,255,255,.12);
-  animation: toast-in .25s ease-out; transition: opacity .5s, transform .5s;
-}
-.toast i { width: .7em; height: .7em; border-radius: 50%; }
-.toast.out { opacity: 0; transform: translateY(10px); }
-@keyframes toast-in { from { opacity: 0; transform: translateY(10px); } }
+.score .avatar { --s: 2.2vw; }
+.score b { flex: 1; font-size: 1.05vw; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.score i { flex: none; min-width: 2.3vw; height: 2.3vw; padding: .12vw .4vw 0; border-radius: 99vw; display: grid; place-items: center; font: 800 1.5vw/1 "Baloo 2", sans-serif; background: rgba(255, 255, 255, .12); }
+.score.lead { box-shadow: 0 .25vw .8vw rgba(0, 0, 0, .4), inset 0 0 0 .14vw #ffcf4a; }
+.score.lead i { background: linear-gradient(180deg, #ffe48a, #ffb52e); color: #3a2200; }
+.score.dim { opacity: .5; filter: saturate(.4); }
+
+.feed { position: absolute; right: 1.4vw; top: 5.8vw; display: grid; gap: .4vw; justify-items: end; }
+.feed p { margin: 0; padding: .35vw 1vw; border-radius: 99vw; font-size: 1.05vw; font-weight: 600; background: rgba(20, 16, 38, .85); box-shadow: inset 0 0 0 .12vw var(--c); animation: toast-in .3s; }
+
+.arena-title { position: absolute; left: 0; right: 0; top: 12vw; text-align: center; }
+.arena-title h2 { margin: 0; font: 800 5.4vw/1 "Baloo 2", sans-serif; background: linear-gradient(180deg, #fff 30%, var(--c) 88%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 .25vw 0 rgba(10, 6, 24, .7)) drop-shadow(0 .5vw 1vw rgba(0, 0, 0, .5)); animation: panel-drop .5s cubic-bezier(.2, 1.4, .4, 1); }
+.arena-title p { display: inline-block; margin: .4vw 0 0; padding: .3vw 1.4vw; border-radius: 99vw; background: rgba(14, 11, 28, .8); font-size: 1.5vw; font-weight: 600; }
+@keyframes panel-drop { from { transform: translateY(-3vw); opacity: 0; } }
+.big { padding-top: 12vw; }
+.pop.ko { font-size: 3.6vw; } .pop.got { font-size: 1.7vw; }
