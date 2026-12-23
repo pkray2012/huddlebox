@@ -81,7 +81,13 @@ function handle(msg) {
       if (lobby) { lobby.selected = msg.id; renderMenu(); }
       break;
     case 'launch':
+      picked = null;
       openGame(msg);
+      showLoader(msg);
+      break;
+    case 'up':
+      tvLoading = false;
+      hideLoaderWhenReady();
       break;
     case 'g':
       if (!msg.m || typeof msg.m !== 'object') break;
@@ -110,14 +116,36 @@ function renderMenu() {
       ${g.card ? `<img src="${encodeURI(g.card)}" alt="">` : ''}
       <div class="text"><h3>${escapeHtml(g.title)}</h3>
       <p>${g.minPlayers === g.maxPlayers ? g.maxPlayers : `${g.minPlayers}-${g.maxPlayers}`} players</p></div>
-      ${host ? `<button data-id="${escapeHtml(g.id)}" aria-label="Play ${escapeHtml(g.title)}">Play</button>` : ''}
+      ${host ? `<button data-id="${escapeHtml(g.id)}" aria-label="Play ${escapeHtml(g.title)}"${picked ? ' disabled' : ''}>${picked === g.id ? 'Starting' : 'Play'}</button>` : ''}
     </div>`).join('');
 }
 
 $('games').addEventListener('click', (e) => {
   const id = e.target.closest('button')?.dataset.id;
-  if (id) send({ t: 'pick', id });
+  if (!id || picked) return;
+  send({ t: 'pick', id });
+  // Show the tap was heard. If the TV can't start the game (it says why), offer it again.
+  picked = id;
+  renderMenu();
+  setTimeout(() => { if (picked === id) { picked = null; renderMenu(); } }, 3000);
 });
+
+// ---- Loading screen ------------------------------------------------------------------
+
+let picked = null;      // the game the host just tapped
+let tvLoading = false;  // the TV is still building the game
+
+function showLoader(msg) {
+  tvLoading = !!msg.loading;
+  $('loader').style.setProperty('--c', msg.color || '#39f0ff');
+  $('l-title').textContent = msg.title || '';
+  $('loader').classList.toggle('hidden', !tvLoading && frameReady);
+}
+
+/** The controller appears once it has loaded and the game is up on the TV. */
+function hideLoaderWhenReady() {
+  if (frameReady && !tvLoading) $('loader').classList.add('hidden');
+}
 
 // ---- Game controller ---------------------------------------------------------------
 
@@ -137,6 +165,7 @@ function openGame(msg) {
 }
 
 function closeGame() {
+  $('loader').classList.add('hidden');
   if (!current) return;
   current = null;
   frameReady = false;
@@ -161,6 +190,7 @@ addEventListener('message', (e) => {
       if (me) toGame({ hub: 'me', me });
       for (const m of pending) toGame({ hub: 'msg', msg: m });
       pending = [];
+      hideLoaderWhenReady();
       break;
     case 'send':
       if (d.msg && typeof d.msg === 'object') send({ t: 'g', m: d.msg });

@@ -162,7 +162,10 @@ function lobbyMsg() {
 }
 
 function launchMsg(game) {
-  return { t: 'launch', id: game.id, url: `/games/${game.id}/${game.phone}`, orientation: game.orientation || 'any' };
+  return {
+    t: 'launch', id: game.id, url: `/games/${game.id}/${game.phone}`, orientation: game.orientation || 'any',
+    title: game.title, color: game.color, loading,
+  };
 }
 
 function canStart(g) { return players.size >= g.minPlayers; }
@@ -176,12 +179,54 @@ function launch(id) {
   }
   current = g;
   frameReady = false;
-  const frame = $('game');
-  frame.src = `/games/${g.id}/${g.tv}`;
-  frame.classList.remove('hidden');
+  showLoader(g);
   $('menu').classList.add('hidden');
   hideNotice();
   toAll(launchMsg(g));
+  // Building a game keeps this page busy for a moment, so get the loader on screen first.
+  requestAnimationFrame(() => setTimeout(() => {
+    if (current !== g) return;
+    const frame = $('game');
+    frame.src = `/games/${g.id}/${g.tv}`;
+    frame.classList.remove('hidden');
+  }, 50));
+}
+
+// ---- Loading screen -----------------------------------------------------------------
+
+const LOAD_LIMIT = 60000; // ms before giving up on a game that never shows a picture
+let loading = false, loadTimer = 0;
+
+function showLoader(g) {
+  loading = true;
+  const el = $('loader');
+  el.style.setProperty('--c', g.color);
+  $('l-title').textContent = g.title;
+  $('l-tagline').textContent = g.tagline || '';
+  $('l-cover').src = g.cover || g.card ? `/games/${g.id}/${encodeURI(g.cover || g.card)}` : '';
+  el.classList.remove('hidden', 'done');
+  clearTimeout(loadTimer);
+  loadTimer = setTimeout(() => {
+    toMenu();
+    showNotice(`${g.title} couldn't start. Please try again.`, 6000);
+  }, LOAD_LIMIT);
+}
+
+/** The game has drawn its first picture: fade the loader out, here and on the phones. */
+function gameShown() {
+  if (!loading) return;
+  loading = false;
+  clearTimeout(loadTimer);
+  $('loader').classList.add('done');
+  loadTimer = setTimeout(hideLoader, 400);
+  toAll({ t: 'up' });
+}
+
+function hideLoader() {
+  loading = false;
+  clearTimeout(loadTimer);
+  $('loader').classList.add('hidden');
+  $('l-cover').removeAttribute('src');
 }
 
 function toMenu() {
@@ -191,6 +236,7 @@ function toMenu() {
   const frame = $('game');
   frame.classList.add('hidden');
   frame.src = 'about:blank';
+  hideLoader();
   $('menu').classList.remove('hidden');
   backUntil = 0;
   hideNotice();
@@ -220,6 +266,7 @@ addEventListener('message', (e) => {
       frame.focus();
       frame.contentWindow.focus();
       break;
+    case 'shown': gameShown(); break;
     case 'send': {
       if (!d.msg || typeof d.msg !== 'object') return;
       const out = { t: 'g', m: d.msg };

@@ -59,3 +59,17 @@
   position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center;
   background: rgba(21, 13, 46, .9); font: 800 26px/1.2 var(--head);
 }
+
+/* Loading screen, from picking a game until it's up on the TV */
+#loader {
+  position: fixed; inset: 0; z-index: 4; padding: 24px; text-align: center;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+  background: linear-gradient(170deg, var(--g1), var(--g2) 85%);
+}
+#loader h2 { margin: 0; font: 800 38px/1.05 var(--head); }
+#loader p { margin: 0; font-size: 18px; color: var(--muted); }
+.dots { display: flex; gap: 12px; height: 44px; align-items: flex-end; }
+.dots i { width: 20px; height: 20px; border-radius: 50%; background: var(--c); animation: hop .9s ease-in-out infinite; will-change: transform; }
+.dots i:nth-child(2) { animation-delay: .15s; }
+.dots i:nth-child(3) { animation-delay: .3s; }
+@keyframes hop { 0%, 60%, 100% { transform: none; } 30% { transform: translateY(-20px); } }
