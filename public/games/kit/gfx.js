@@ -105,6 +105,7 @@ export class Stage3D {
     this.governor = new Governor((n, ms) => this.#drop(n, ms));
     this.onLevel = null;
     this.frames = 0;
+    this.warmed = false;
     this.plain = new Map(); // full material -> its cheap stand-in
     this.#apply();
   }
@@ -136,6 +137,7 @@ export class Stage3D {
     saveLevel(this.level);
     const had = this.renderer.shadowMap.enabled;
     this.#apply();
+    this.warmed = false;
     if (had !== this.renderer.shadowMap.enabled) this.scene.traverse((o) => { if (o.material) for (const m of [].concat(o.material)) m.needsUpdate = true; });
     this.onLevel?.(this.level);
   }
@@ -214,7 +216,36 @@ export class Stage3D {
   render() {
     this.governor.frame(performance.now());
     if (this.low && this.frames++ % 60 === 0) this.#simplify(); // also catches scenery added later
+    if (!this.warmed) { this.warmed = true; this.#warm(); }
     this.renderer.render(this.scene, this.camera);
+  }
+
+  /**
+   * Draws everything once into a single pixel, hidden things included. The first time a
+   * graphics chip sees a material or picture it stops to prepare it, which shows as a stutter
+   * when the first spark or name tag appears. This way it happens under the loading screen.
+   */
+  #warm() {
+    const undo = [], set = (o, k, v) => { const old = o[k]; if (old !== v) { undo.push(() => { o[k] = old; }); o[k] = v; } };
+    const visit = (o, shown) => {
+      if (o.isLight) { if (!shown) set(o, 'visible', false); return; } // a different set of lights would prepare the wrong thing
+      shown &&= o.visible;
+      set(o, 'visible', true);
+      set(o, 'frustumCulled', false);
+      if (o.isInstancedMesh && !o.count) set(o, 'count', 1);
+      for (const c of o.children) visit(c, shown);
+    };
+    const tag = nameTag(' ', '#ffffff');
+    this.scene.add(tag);
+    visit(this.scene, true);
+    const r = this.renderer;
+    r.setScissorTest(true);
+    r.setScissor(0, 0, 1, 1);
+    r.render(this.scene, this.camera);
+    r.setScissorTest(false);
+    undo.reverse().forEach((f) => f());
+    this.scene.remove(tag);
+    tag.material.map.dispose(); tag.material.dispose();
   }
 }
 const _v = new THREE.Vector3();

@@ -10,8 +10,12 @@ html, body {
 .hidden { display: none !important; }
 
 #menu { position: fixed; inset: 0; display: flex; gap: 2.6vw; padding: 3.4vh 2.8vw 2.6vh; box-sizing: border-box; background: #150d2e; }
+#menu.back { z-index: 2; animation: fade-in .22s ease-out; } /* over the game it returns from */
 /* The selected cover's colors, painted tiny and stretched: a soft glow that costs nothing. */
-#glow { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .62; background-size: 100% 100%; }
+#glow { position: absolute; inset: 0; opacity: .62; }
+/* Two pictures on top of each other: the next one fades in over the last. */
+#glow img, #d-cover img { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .28s ease-out; }
+#glow img.on, #d-cover img.on { opacity: 1; }
 #menu::before {
   content: ""; position: absolute; inset: 0; z-index: 0;
   background: linear-gradient(90deg, rgba(20, 11, 46, .72), rgba(20, 11, 46, .3) 60%), linear-gradient(transparent 30%, rgba(16, 9, 38, .85));
@@ -63,8 +67,6 @@ html, body {
   box-shadow: 0 2vh 5vh rgba(8, 3, 26, .45);
 }
 #d-cover { position: absolute; right: 0; top: 0; width: 74%; height: 100%; }
-#d-cover.swap { animation: cover-in .4s ease-out; }
-@keyframes cover-in { from { opacity: 0; } }
 #details .copy { position: absolute; z-index: 1; left: 2.2vw; top: 0; bottom: 0; width: 46%; display: flex; flex-direction: column; justify-content: center; }
 #d-title { margin: 0; font: 800 4vw/1 "Baloo 2", sans-serif; text-shadow: 0 .4vh 1.6vh rgba(8, 3, 26, .55); }
 #d-tagline { margin: .9vh 0 1.8vh; font-size: 1.4vw; line-height: 1.35; color: #efe9ff; }

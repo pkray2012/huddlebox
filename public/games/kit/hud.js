@@ -46,7 +46,7 @@ export class Big {
     const key = text + color + small;
     if (key === this.text) return;
     this.text = key;
-    this.el.innerHTML = text ? `<span style="--c:${color}">${escapeHtml(text)}</span>${small ? `<em>${escapeHtml(small)}</em>` : ''}` : '';
+    this.el.innerHTML = text ? `<span style="--c:${color}"><i>${escapeHtml(text)}</i><b>${escapeHtml(text)}</b></span>${small ? `<em>${escapeHtml(small)}</em>` : ''}` : '';
   }
 }
 
