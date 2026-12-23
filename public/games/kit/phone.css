@@ -106,3 +106,10 @@ body.want-portrait #kit-rotate::before { animation-direction: reverse; }
 @keyframes kit-bob { 50% { transform: translateY(-9px) rotate(-4deg); } }
 @keyframes kit-spin { to { transform: rotate(360deg) scale(.92); } }
 @media (prefers-reduced-motion: reduce) { .kit-dice .face, #kit-rotate::before { animation: none !important; } }
+
+/* Older phones can't mix colors in CSS (before Chrome 111, iOS 16.2): use plain colors instead. */
+@supports not (color: color-mix(in srgb, red, blue)) {
+  body { background: linear-gradient(170deg, var(--g1), var(--g2) 85%); }
+  button { box-shadow: 0 5px 0 rgba(0, 0, 0, .35), inset 0 2px 0 rgba(255, 255, 255, .55); }
+  #kit-overlay, #kit-confirm { background: var(--g2); }
+}

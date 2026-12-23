@@ -1,5 +1,6 @@
 /* Shared TV styles for hub games (lobby card, results, HUD, toasts).
-   Sized in vw, so 720p, 1080p and 4K screens look the same. */
+   Sized in vw, so 720p, 1080p and 4K screens look the same.
+   Some TVs crop the picture's edges: keep text 2.5vw from the sides and 1.4vw from top and bottom. */
 @import url('/fonts/fonts.css');
 :root { --game: #39f0ff; --ink: #0d0a1a; --glass: linear-gradient(160deg, rgba(38, 31, 66, .94), rgba(14, 11, 28, .95)); --edge: rgba(255, 255, 255, .14); }
 * { box-sizing: border-box; }
@@ -76,9 +77,9 @@ h1, h2, h3, .display { font-family: "Baloo 2", system-ui, sans-serif; }
 /* ---- HUD ---- */
 #hud { position: fixed; inset: 0; z-index: 2; pointer-events: none; }
 .chips { position: absolute; display: flex; gap: .7vw; }
-.chips.top { left: 1.6vw; top: 1.4vw; right: 14vw; }
-.chips.bottom { left: 0; right: 0; bottom: 1.4vw; justify-content: center; }
-.chips.left { left: 1.6vw; top: 1.6vw; flex-direction: column; width: 19vw; }
+.chips.top { left: 2.6vw; top: 1.6vw; right: 14vw; }
+.chips.bottom { left: 0; right: 0; bottom: 1.6vw; justify-content: center; }
+.chips.left { left: 2.6vw; top: 1.6vw; flex-direction: column; width: 19vw; }
 .chip {
   position: relative; display: flex; align-items: center; gap: .55vw; padding: .35vw 1vw .35vw .5vw; min-width: 0; border-radius: 99vw;
   background: linear-gradient(180deg, rgba(34, 27, 58, .9), rgba(12, 10, 24, .92)); box-shadow: 0 .3vw .9vw rgba(0, 0, 0, .4), inset 0 0 0 .1vw rgba(255, 255, 255, .13);
@@ -111,7 +112,7 @@ h1, h2, h3, .display { font-family: "Baloo 2", system-ui, sans-serif; }
 .vignette.on { opacity: 1; }
 
 /* Side panel used by the board games */
-.side-panel { position: absolute; right: 2vw; top: 2.2vw; bottom: 2.2vw; width: 27vw; display: flex; flex-direction: column; gap: 1vw; }
+.side-panel { position: absolute; right: 2.6vw; top: 2.2vw; bottom: 2.2vw; width: 26.4vw; display: flex; flex-direction: column; gap: 1vw; }
 .side-panel .title { font: 800 3.3vw/1 "Baloo 2"; margin: 0; background: linear-gradient(180deg, #fff 35%, color-mix(in srgb, var(--game) 80%, #fff) 90%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 .18vw 0 rgba(8, 4, 20, .85)) drop-shadow(0 .3vw .7vw rgba(0, 0, 0, .7)); }
 .box { background: linear-gradient(170deg, rgba(36, 29, 60, .88), rgba(14, 11, 28, .9)); border-radius: 1.4vw; padding: 1vw 1.2vw; box-shadow: 0 .8vw 2vw rgba(0, 0, 0, .4), inset 0 .1vw 0 rgba(255, 255, 255, .18), inset 0 0 0 .08vw rgba(255, 255, 255, .1); }
 .turn { display: flex; align-items: center; gap: 1vw; min-height: 5.6vw; }
@@ -135,3 +136,12 @@ h1, h2, h3, .display { font-family: "Baloo 2", system-ui, sans-serif; }
 .toast i { width: .8em; height: .8em; border-radius: 50%; }
 .toast.out { opacity: 0; transform: translateY(1vw); }
 @keyframes toast-in { from { opacity: 0; transform: translateY(1.4vw) scale(.9); } }
+
+/* Older TV software can't mix colors in CSS (before Chrome 111): use the plain color instead. */
+@supports not (color: color-mix(in srgb, red, blue)) {
+  .panel { box-shadow: 0 2.4vw 5vw rgba(0, 0, 0, .55), inset 0 .12vw 0 rgba(255, 255, 255, .22); }
+  .avatar { background: radial-gradient(circle at 34% 26%, #fff 0 6%, var(--c) 40%); }
+  #lobby h1 { background: linear-gradient(180deg, #fff 18%, var(--game) 82%); -webkit-background-clip: text; background-clip: text; filter: drop-shadow(0 .22vw 0 rgba(0, 0, 0, .45)); }
+  .side-panel .title { background: linear-gradient(180deg, #fff 45%, var(--game) 110%); -webkit-background-clip: text; background-clip: text; }
+  .players .row.on { background: #2c2450; }
+}

@@ -6,6 +6,17 @@
 import * as THREE from '/vendor/three.min.js';
 export { THREE };
 
+// Some TV brands ship older browser software without this (before Chrome 99).
+CanvasRenderingContext2D.prototype.roundRect ??= function (x, y, w, h, r = 0) {
+  r = Math.min(Array.isArray(r) ? r[0] : r, w / 2, h / 2);
+  this.moveTo(x + r, y);
+  this.arcTo(x + w, y, x + w, y + h, r);
+  this.arcTo(x + w, y + h, x, y + h, r);
+  this.arcTo(x, y + h, x, y, r);
+  this.arcTo(x, y, x + w, y, r);
+  this.closePath();
+};
+
 // Signs and name tags are painted onto textures, so the fonts must be in before anything draws.
 await Promise.all([['Baloo 2', 'baloo2', '400 800'], ['Outfit', 'outfit', '100 900']].map(([name, file, weight]) =>
   new FontFace(name, `url(/fonts/${file}.woff2)`, { weight }).load().then((f) => document.fonts.add(f)).catch(() => {})));
@@ -18,6 +29,7 @@ await Promise.all([['Baloo 2', 'baloo2', '400 800'], ['Outfit', 'outfit', '100 9
 // The level is remembered, so a slow TV starts the next game at the right one.
 
 const LEVELS = [
+  { height: 1440, shadows: 2048 }, // for 4K screens; see `height` below
   { height: 1080, shadows: 2048 },
   { height: 1080, shadows: 1024 },
   { height: 1080, shadows: 0 },
@@ -40,6 +52,8 @@ function noGraphicsChip() {
   gl?.getExtension('WEBGL_lose_context')?.loseContext();
   return /swiftshader|llvmpipe|software/i.test(name);
 }
+/** Lines the screen itself has. Drawing more than that is wasted work. */
+const screenLines = () => Math.max(720, Math.round(Math.min(innerHeight, innerWidth * 9 / 16) * (devicePixelRatio || 1)));
 const saveLevel = (l) => { try { localStorage.setItem(KEY, String(l)); } catch { /* private mode */ } };
 
 /**
@@ -77,7 +91,7 @@ export class Stage3D {
    */
   constructor({ fov = 45, near = 0.1, far = 400, shadows = true, exposure = 1 } = {}) {
     this.software = noGraphicsChip();
-    this.level = readLevel();
+    this.level = Math.max(readLevel(), screenLines() > 1080 ? 0 : 1); // level 0 only differs on 4K
     this.sharpMs = 0; // frame time measured at full resolution, before lowering it
     this.wantShadows = shadows;
     const canvas = document.createElement('canvas');
@@ -108,7 +122,7 @@ export class Stage3D {
   get low() { return !!this.quality.matte; }
 
   #apply() {
-    const { height } = this.quality;
+    const height = Math.min(this.quality.height, screenLines());
     this.renderer.setSize(Math.round(height * 16 / 9), height, false);
     this.renderer.shadowMap.enabled = this.shadowsOn;
   }
