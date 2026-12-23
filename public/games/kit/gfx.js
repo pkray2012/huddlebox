@@ -5,6 +5,7 @@
 
 import * as THREE from '/vendor/three.min.js';
 export { THREE };
+import { noGraphicsChip } from './gpu.js';
 
 // Some TV brands ship older browser software without this (before Chrome 99).
 CanvasRenderingContext2D.prototype.roundRect ??= function (x, y, w, h, r = 0) {
@@ -44,14 +45,6 @@ const SOFTWARE = { height: 432, shadows: 0, matte: true };
 
 const KEY = 'hub-gfx-quality';
 const readLevel = () => { try { return Math.min(LAST_RESORT, Math.max(0, Number(localStorage.getItem(KEY)) || 0)); } catch { return 0; } };
-/** True when the processor draws everything itself, which is far too slow for full quality. */
-function noGraphicsChip() {
-  const gl = document.createElement('canvas').getContext('webgl');
-  const info = gl?.getExtension('WEBGL_debug_renderer_info');
-  const name = info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : '';
-  gl?.getExtension('WEBGL_lose_context')?.loseContext();
-  return /swiftshader|llvmpipe|software/i.test(name);
-}
 /** Lines the screen itself has. Drawing more than that is wasted work. */
 const screenLines = () => Math.max(720, Math.round(Math.min(innerHeight, innerWidth * 9 / 16) * (devicePixelRatio || 1)));
 const saveLevel = (l) => { try { localStorage.setItem(KEY, String(l)); } catch { /* private mode */ } };
