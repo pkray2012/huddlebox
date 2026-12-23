@@ -119,6 +119,23 @@ A game keeps its rules in plain files that Node can test, and a `world.js` that 
 - The kit draws everything once, hidden things included, during the loading screen, so the first spark or name tag doesn't stutter. Create your effects in the `World` constructor so they are part of that.
 - Never decode, paint or encode a picture on a button press. The menu prepares its pictures one at a time in the background (`queueArt` in `public/tv/shell.js`).
 
+## Pre-drawn scenery
+
+Most of a board game never moves, yet a live 3D scene draws all of it again every frame. Snakes & Ladders shows a picture instead (`board.webp`), with grass, soft shadows and materials no TV could draw live, and draws only the pieces, the die and the sparks in 3D on top.
+
+- `tools/scenery/ladders/scene.js` builds the detailed model in three.js, `tools/scenery/export.cjs` saves it, and `render.py` draws it with Blender. All art is still made in code. To redraw the board after changing the squares, snakes or ladders:
+
+  ```
+  node tools/scenery/export.cjs ladders /tmp/ladders          # needs Playwright
+  pip install bpy pillow
+  python tools/scenery/ladders/render.py /tmp/ladders /tmp/board.png 2560 96
+  python -c "from PIL import Image; Image.open('/tmp/board.png').convert('RGB').save('public/games/ladders/board.webp', quality=88, method=6)"
+  ```
+
+- Pass `backdrop` to `Stage3D` and `await world.stage.ready` before `hub.connect()`. The camera must stay exactly where the picture was drawn from, so the game exports `CAMERA` and `SUN` and both sides use them.
+- `Pawns` and `Die` take `sun`, and then cast a painted shadow in the picture's direction.
+- Something tall in the picture that a piece can stand behind needs an invisible stand-in (`snakeBlockers`).
+
 ## Loading
 
 The hub covers a starting game with a loading screen, on the TV and on every phone, and takes it away once the game has drawn a few frames after `hub.connect()`. So build the world before calling `connect()`. A game that shows nothing within two minutes is closed and the menu comes back with a message.

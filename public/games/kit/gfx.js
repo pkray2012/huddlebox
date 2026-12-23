@@ -43,11 +43,14 @@ const LOWEST = LEVELS.length - 2, LAST_RESORT = LEVELS.length - 1, SHARPEST_MATT
 // Without a graphics chip nothing sharp is playable. Only emulators and test machines end up here.
 const SOFTWARE = { height: 432, shadows: 0, matte: true };
 
+// With a pre-drawn picture behind them, the few live pieces are cheap: they keep their gloss, and the picture stays sharp whatever happens.
+const LEVELS_OVER_PICTURE = [{ height: 1440, shadows: 0 }, { height: 1080, shadows: 0 }, { height: 900, shadows: 0 }, { height: 720, shadows: 0 }];
+
 const KEY = 'hub-gfx-quality';
-const readLevel = () => { try { return Math.min(LAST_RESORT, Math.max(0, Number(localStorage.getItem(KEY)) || 0)); } catch { return 0; } };
+const readLevel = (key, last) => { try { return Math.min(last, Math.max(0, Number(localStorage.getItem(key)) || 0)); } catch { return 0; } };
 /** Lines the screen itself has. Drawing more than that is wasted work. */
 const screenLines = () => Math.max(720, Math.round(Math.min(innerHeight, innerWidth * 9 / 16) * (devicePixelRatio || 1)));
-const saveLevel = (l) => { try { localStorage.setItem(KEY, String(l)); } catch { /* private mode */ } };
+const saveLevel = (key, l) => { try { localStorage.setItem(key, String(l)); } catch { /* private mode */ } };
 
 /**
  * Watches frame times and says how many levels to drop, and the frame time that led to it. A hiccup (a scene loading, a
@@ -81,17 +84,28 @@ export class Stage3D {
    * @param {object} o
    * @param {number} o.fov        vertical field of view in degrees
    * @param {boolean} o.shadows   allow real-time shadows (dropped on slow TVs)
+   * @param {string} o.backdrop  a picture drawn ahead of time from this camera; the 3D goes on top, see-through
    */
-  constructor({ fov = 45, near = 0.1, far = 400, shadows = true, exposure = 1 } = {}) {
+  constructor({ fov = 45, near = 0.1, far = 400, shadows = true, exposure = 1, backdrop = null } = {}) {
     this.software = noGraphicsChip();
-    this.level = Math.max(readLevel(), screenLines() > 1080 ? 0 : 1); // level 0 only differs on 4K
+    this.levels = backdrop ? LEVELS_OVER_PICTURE : LEVELS;
+    this.key = backdrop ? `${KEY}-over-picture` : KEY;
+    if (backdrop) shadows = false;
+    this.level = Math.max(readLevel(this.key, this.levels.length - 1), screenLines() > 1080 ? 0 : 1); // level 0 only differs on 4K
     this.sharpMs = 0; // frame time measured at full resolution, before lowering it
     this.wantShadows = shadows;
     const canvas = document.createElement('canvas');
     canvas.id = 'stage3d';
     document.body.prepend(canvas);
+    if (backdrop) {
+      const img = new Image();
+      img.id = 'backdrop'; img.alt = ''; img.src = backdrop;
+      document.body.prepend(img);
+      /** Resolves once the picture can be shown. Wait for it before hub.connect(). */
+      this.ready = img.decode().catch(() => {});
+    }
     try {
-      this.renderer = new THREE.WebGLRenderer({ canvas, antialias: !this.software, powerPreference: 'high-performance', stencil: false });
+      this.renderer = new THREE.WebGLRenderer({ canvas, antialias: !this.software, alpha: !!backdrop, powerPreference: 'high-performance', stencil: false });
     } catch (e) {
       document.body.insertAdjacentHTML('beforeend', '<p class="no-webgl">This TV can\'t show 3D graphics. Update "Android System WebView" from the Play Store and try again.</p>');
       throw e;
@@ -110,7 +124,7 @@ export class Stage3D {
     this.#apply();
   }
 
-  get quality() { return this.software ? SOFTWARE : LEVELS[this.level]; }
+  get quality() { return this.software ? { ...SOFTWARE, matte: this.levels === LEVELS } : this.levels[this.level]; }
   get shadowsOn() { return this.wantShadows && this.quality.shadows > 0; }
   /** True on slow TVs. Games can skip extras then. */
   get low() { return !!this.quality.matte; }
@@ -123,7 +137,10 @@ export class Stage3D {
 
   #drop(n, ms) {
     if (this.software || this.settled) return;
-    if (this.level >= LOWEST) {
+    if (this.levels !== LEVELS) {
+      if (this.level === this.levels.length - 1) return;
+      this.level++;
+    } else if (this.level >= LOWEST) {
       const helped = !this.sharpMs || ms < this.sharpMs * 0.85, lower = helped && ms > 40 && this.level === LOWEST;
       this.settled = !lower;
       // If fewer pixels barely helped, pixels aren't what's slow: take the sharp picture back.
@@ -134,7 +151,7 @@ export class Stage3D {
       if (this.level >= SHARPEST_MATTE) this.sharpMs ||= ms;
       this.level = this.level < SHARPEST_MATTE ? Math.min(next, SHARPEST_MATTE) : next;
     }
-    saveLevel(this.level);
+    saveLevel(this.key, this.level);
     const had = this.renderer.shadowMap.enabled;
     this.#apply();
     this.warmed = false;
@@ -373,6 +390,9 @@ export function lightPool(color, w, d = w, opacity = 0.6) {
 // ---- Particles and glows ---------------------------------------------------------------
 // One draw call for every spark, flame and glow on screen.
 
+// Adds light and leaves see-through alone, so glows also brighten a picture behind the canvas.
+const GLOW = { blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
+
 export class Fx {
   constructor(scene, max = 900) {
     this.max = max;
@@ -391,14 +411,14 @@ export class Fx {
       uniforms: { map: { value: softDot }, h: { value: 1080 } },
       vertexShader: 'attribute vec4 color; attribute float size; varying vec4 vC; uniform float h; void main(){ vC=color; vec4 p=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*p; gl_PointSize=min(900., size*h*projectionMatrix[1][1]*.5/-p.z); }',
       fragmentShader: 'uniform sampler2D map; varying vec4 vC; void main(){ float a=texture2D(map,gl_PointCoord).a*vC.a; gl_FragColor=vec4(vC.rgb*a+vec3(a*a*a*.35)*vC.a, 1.); }',
-      blending: THREE.AdditiveBlending, depthWrite: false, transparent: true,
+      ...GLOW, depthWrite: false, transparent: true,
     });
     this.points = new THREE.Points(g, this.mat);
     this.points.frustumCulled = false;
     this.points.renderOrder = 20;
     scene.add(this.points);
     this.ringPool = Array.from({ length: 10 }, () => {
-      const m = new THREE.Mesh(RING_GEO, new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+      const m = new THREE.Mesh(RING_GEO, new THREE.MeshBasicMaterial({ transparent: true, ...GLOW, depthWrite: false, side: THREE.DoubleSide }));
       m.visible = false; m.renderOrder = 19;
       scene.add(m);
       return m;

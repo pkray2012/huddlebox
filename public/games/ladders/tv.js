@@ -178,6 +178,7 @@ hub.on('leave', (p) => {
 hub.on('roll', (slot) => roll(slot));
 hub.on('start', () => start());
 addEventListener('keydown', (e) => { if (isOk(e)) { if (phase === 'play') roll(turns.current); else start(); } });
+await world.stage.ready; // the board picture, so it's there when the loading screen goes away
 hub.connect();
 setPhase('lobby');
 
