@@ -7,7 +7,7 @@ import { NEON, loop, sfx, mountTvChrome, renderLobby, showResults, hideResults, 
 import { Big, hudEl, put, avatar } from '../kit/hud.js';
 import { World, RUNUP } from './world.js';
 import { SWING, BOWL_STRIDE } from './people.js';
-import { RULES, WINDOW, BALLS, FIELDS, RUN_TIME, bowl, shot, field, madeIt, runTime, overs, clamp, Match, Bot } from './engine.js';
+import { RULES, WINDOW, BALLS, FIELDS, RUN_START, RUN_TIME, bowl, shot, field, canRisk, madeIt, runTime, overs, clamp, Match, Bot } from './engine.js';
 import * as sound from './sound.js';
 
 const TITLE = 'Sixer Smash', COLOR = '#ff7a3d', CPU = '#9fb0d8';
@@ -142,13 +142,15 @@ function meet() {
   go('play');
 }
 
+/** When one more run would be done, if they decide at this time. */
+const nextFinish = (t) => Math.max(t, ball.finish || RUN_START) + RUN_TIME;
 /** Go for one more run than is safe. */
 function oneMore() {
   const p = ball?.play, t = now() - ball?.hitAt;
-  if (phase !== 'play' || !p || ball.risk || p.caught || p.rope || ball.runs >= 3 || t >= p.back) return;
+  if (phase !== 'play' || !p || ball.risk || ball.runs >= 3 || t >= p.back || !canRisk(p, nextFinish(0))) return;
+  ball.finish = nextFinish(t);
   ball.risk = true;
   ball.runs++;
-  ball.finish = Math.max(t, ball.finish || 0.3) + RUN_TIME;
   world.setRuns(ball.runs); world.lateThrow = p.late;
   tellAll();
 }
@@ -219,7 +221,7 @@ function tell(slot) {
     m.score = `${s.runs}-${s.wickets}`; m.balls = match.ballsLeft; m.need = match.need; m.free = match.freeHit;
     if (match.bowl.slot === slot) { m.role = 'bowl'; m.foe = s.name; } else if (s.slot === slot) { m.role = 'bat'; m.foe = match.bowl.name; }
     const p = ball?.play;
-    m.run = phase === 'play' && !!p && !p.caught && !p.rope && !ball.risk && ball.runs < 3 ? ball.runs + 1 : 0;
+    m.run = phase === 'play' && !!p && !ball.risk && ball.runs < 3 && canRisk(p, nextFinish(0)) ? ball.runs + 1 : 0;
   }
   hub.send(slot, m);
 }
@@ -293,7 +295,7 @@ function step() {
     else if (world.clock >= ball.d.stumpsT + 0.35) { sound.glove(); if (s.wide) call({ wide: true }, 'WIDE', NEON.yellow, '1 extra run', 'wide'); else call({ runs: 0 }, 'Missed', '#ffffff', small, null); }
   } else if (phase === 'play') {
     const p = ball.play, pt = t - ball.hitAt, s = ball.shot, how = [s.name, s.timing === 'Perfect' ? 'perfect timing' : ''].filter(Boolean).join(', ');
-    if (ball.botRun && t > ball.botRun) { ball.botRun = null; if (Math.max(pt, ball.finish || 0.3) + RUN_TIME < p.back + 0.5) oneMore(); }
+    if (ball.botRun && t > ball.botRun) { ball.botRun = null; if (nextFinish(pt) < p.back + 0.6) oneMore(); }
     if (p.caught) { if (pt > p.t + 0.12) { sound.glove(); call({ runs: 0, out: 'Caught' }, 'CAUGHT!', NEON.red, how, 'out'); } }
     else if (p.rope) { if (pt > p.rope.t) call({ runs: p.runs, boundary: p.runs }, p.runs === 6 ? 'SIX!' : 'FOUR!', p.runs === 6 ? '#ffb01e' : '#59c8ff', how, p.runs === 6 ? 'six' : 'four'); }
     else if (ball.risk && !madeIt(p, ball.finish)) { if (pt > p.back + p.late) { world.breakStumps(p.throwTo.z > -5 ? 'bat' : 'bowl'); sound.stumps(); call({ runs: ball.runs - 1, out: 'Run out' }, 'RUN OUT!', NEON.red, 'Too greedy', 'out'); } }

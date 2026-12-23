@@ -12,20 +12,20 @@ const THIGH = 0.44, SHIN = 0.42, ARM = 0.3, FORE = 0.29;
 // ---- Shapes ---------------------------------------------------------------------------------
 
 /** A limb from the origin up to `len`, thicker at the start. */
-function limb(r0, r1, len, seg = 12) {
+function limb(r0, r1, len, seg = 10) {
   const p = [new THREE.Vector2(0, -r0)];
-  for (let i = 1; i <= 4; i++) { const a = -Math.PI / 2 + (i / 4) * Math.PI / 2; p.push(new THREE.Vector2(Math.cos(a) * r0, Math.sin(a) * r0)); }
-  for (let i = 0; i <= 4; i++) { const a = (i / 4) * Math.PI / 2; p.push(new THREE.Vector2(Math.max(0, Math.cos(a) * r1), len + Math.sin(a) * r1)); }
+  for (let i = 1; i <= 2; i++) { const a = -Math.PI / 2 + (i / 2) * Math.PI / 2; p.push(new THREE.Vector2(Math.cos(a) * r0, Math.sin(a) * r0)); }
+  for (let i = 0; i <= 3; i++) { const a = (i / 3) * Math.PI / 2; p.push(new THREE.Vector2(Math.max(0, Math.cos(a) * r1), len + Math.sin(a) * r1)); }
   return new THREE.LatheGeometry(p, seg);
 }
-const ball = (r, x, y, z, sx = 1, sy = 1, sz = 1, seg = 14) => { const g = new THREE.SphereGeometry(r, seg, Math.round(seg * 0.7)); g.scale(sx, sy, sz); g.translate(x, y, z); return g; };
-const dome = (r, y, cut = 0.5, seg = 18) => { const g = new THREE.SphereGeometry(r, seg, 9, 0, Math.PI * 2, 0, Math.PI * cut); g.translate(0, y, 0); return g; };
-const bar = (w, h, d, x, y, z, r = 0.01) => { const g = slab(w, h, d, r, 2); g.translate(x, y - h / 2, z); return g; };
+const ball = (r, x, y, z, sx = 1, sy = 1, sz = 1, seg = 10) => { const g = new THREE.SphereGeometry(r, seg, Math.round(seg * 0.7)); g.scale(sx, sy, sz); g.translate(x, y, z); return g; };
+const dome = (r, y, cut = 0.5, seg = 18) => { const g = new THREE.SphereGeometry(r, seg, 7, 0, Math.PI * 2, 0, Math.PI * cut); g.translate(0, y, 0); return g; };
+const bar = (w, h, d, x, y, z) => { const g = new THREE.BoxGeometry(w, h, d); g.translate(x, y, z); return g; };
 const W = '#ffffff';
 
 function torso() {
   const pts = [[0, -0.03], [0.13, -0.02], [0.155, 0.06], [0.15, 0.16], [0.175, 0.3], [0.2, 0.4], [0.17, 0.475], [0.08, 0.515], [0, 0.52]].map(([x, y]) => new THREE.Vector2(x, y));
-  const g = new THREE.LatheGeometry(new THREE.SplineCurve(pts).getPoints(20), 22);
+  const g = new THREE.LatheGeometry(new THREE.SplineCurve(pts).getPoints(12), 18);
   g.scale(1.02, 1, 0.74);
   const p = g.attributes.position, c = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++) { const side = Math.abs(p.getX(i)) > 0.125 && p.getY(i) < 0.36 ? 0.45 : 1; c.fill(side, i * 3, i * 3 + 3); }
@@ -34,48 +34,48 @@ function torso() {
 }
 /** White piping, and a big number on the back. */
 function trim() {
-  const collar = new THREE.TorusGeometry(0.078, 0.014, 8, 22); collar.rotateX(Math.PI / 2); collar.scale(1.05, 1, 0.8); collar.translate(0, 0.5, 0);
-  const slant = bar(0.026, 0.17, 0.012, 0, 0, 0); slant.rotateZ(-0.38); slant.translate(-0.004, 0.31, -0.142); slant.rotateX(0.04);
-  const n = [bar(0.1, 0.028, 0.012, 0, 0.405, -0.146), slant]; // a 7
+  const collar = new THREE.TorusGeometry(0.078, 0.014, 6, 16); collar.rotateX(Math.PI / 2); collar.scale(1.05, 1, 0.8); collar.translate(0, 0.5, 0);
+  // A 7, lying on the curve of the back.
+  const stroke = (x0, y0, z0, x1, y1, z1) => { const a = new Vector3(x0, y0, z0), d = new Vector3(x1, y1, z1).sub(a), g = new THREE.CylinderGeometry(0.014, 0.014, d.length(), 6); g.translate(0, d.length() / 2, 0); g.applyQuaternion(new Quaternion().setFromUnitVectors(UP, d.normalize())); g.translate(x0, y0, z0); return g; };
+  const n = [stroke(-0.055, 0.4, -0.143, 0.055, 0.4, -0.143), stroke(-0.05, 0.4, -0.143, 0.012, 0.21, -0.114)];
   const chest = bar(0.2, 0.03, 0.02, 0, 0.36, 0.13);
   return merge([collar, ...n, chest].map((g) => tint(g, W)));
 }
 const head = () => merge([
-  tint(ball(0.142, 0, 0.13, 0, 0.94, 1.08, 1, 20), W), tint(ball(0.028, 0, 0.115, 0.142), '#f2dcd0'),
+  tint(ball(0.142, 0, 0.13, 0, 0.94, 1.08, 1, 16), W), tint(ball(0.028, 0, 0.115, 0.142), '#f2dcd0'),
   tint(ball(0.03, 0.135, 0.12, 0, 0.5, 1, 1), W), tint(ball(0.03, -0.135, 0.12, 0, 0.5, 1, 1), W), tint(limb(0.055, 0.055, 0.1), W),
-  ...[-1, 1].flatMap((s) => [tint(ball(0.02, s * 0.05, 0.15, 0.127, 1, 1.25, 0.5), '#120a10'), tint(bar(0.05, 0.014, 0.02, s * 0.05, 0.2, 0.124, 0.005), '#2a1a18')]),
-  tint(bar(0.06, 0.012, 0.012, 0, 0.066, 0.13, 0.004), '#7a3a34'),
+  ...[-1, 1].flatMap((s) => [tint(ball(0.02, s * 0.05, 0.15, 0.127, 1, 1.25, 0.5), '#120a10'), tint(bar(0.05, 0.014, 0.02, s * 0.05, 0.2, 0.124), '#2a1a18')]),
+  tint(bar(0.06, 0.012, 0.012, 0, 0.066, 0.13), '#7a3a34'),
 ]);
 const hair = () => { const h = dome(0.152, 0.14, 0.52); h.rotateX(-0.35); return tint(h, W); };
 function cap() { const b = new THREE.CylinderGeometry(0.13, 0.13, 0.014, 20, 1, false, -Math.PI / 2, Math.PI); b.scale(0.95, 1, 1.25); b.translate(0, 0.185, 0.07); return merge([tint(dome(0.158, 0.175, 0.5), W), tint(b, '#b8b8b8'), tint(ball(0.016, 0, 0.335, 0), W)]); }
 function hat() { const b = new THREE.CylinderGeometry(0.25, 0.27, 0.016, 28); b.translate(0, 0.19, 0); return merge([tint(dome(0.155, 0.18, 0.5), W), tint(b, W), tint(new THREE.CylinderGeometry(0.158, 0.158, 0.035, 24).translate(0, 0.21, 0), '#20264a')]); }
 function helmet() {
-  const parts = [tint(ball(0.172, 0, 0.165, -0.012, 0.96, 0.98, 1.04, 22), W)], b = new THREE.CylinderGeometry(0.15, 0.15, 0.016, 20, 1, false, -Math.PI / 2, Math.PI); b.scale(0.95, 1, 1.15); b.translate(0, 0.21, 0.075);
-  parts.push(tint(b, '#9a9a9a'), tint(ball(0.18, 0, 0.167, -0.012, 0.22, 0.99, 1.03, 22), '#c4c4c4'));
+  const parts = [tint(ball(0.172, 0, 0.165, -0.012, 0.96, 0.98, 1.04, 18), W)], b = new THREE.CylinderGeometry(0.15, 0.15, 0.016, 20, 1, false, -Math.PI / 2, Math.PI); b.scale(0.95, 1, 1.15); b.translate(0, 0.21, 0.075);
+  parts.push(tint(b, '#9a9a9a'), tint(ball(0.18, 0, 0.167, -0.012, 0.22, 0.99, 1.03, 14), '#c4c4c4'));
   return merge(parts);
 }
 function grille() {
   const list = [];
-  for (let i = 0; i < 4; i++) { const t = new THREE.TorusGeometry(0.158, 0.0075, 6, 18, Math.PI * 0.86); t.rotateX(Math.PI / 2); t.rotateY(-Math.PI * 0.07); t.scale(1, 1, 1.12); t.rotateY(Math.PI); t.scale(1, 1, -1); t.rotateY(Math.PI); t.translate(0, 0.165 - i * 0.042, 0.015); list.push(tint(t, '#c9d0de')); }
-  for (const x of [-0.05, 0.05]) list.push(tint(bar(0.012, 0.14, 0.012, x, 0.172, 0.182, 0.004), '#c9d0de'));
+  for (let i = 0; i < 4; i++) { const t = new THREE.TorusGeometry(0.158, 0.0075, 4, 12, Math.PI * 0.86); t.rotateX(Math.PI / 2); t.rotateY(-Math.PI * 0.07); t.scale(1, 1, 1.12); t.rotateY(Math.PI); t.scale(1, 1, -1); t.rotateY(Math.PI); t.translate(0, 0.165 - i * 0.042, 0.015); list.push(tint(t, '#c9d0de')); }
+  for (const x of [-0.05, 0.05]) list.push(tint(bar(0.012, 0.14, 0.012, x, 0.172, 0.182), '#c9d0de'));
   return merge(list);
 }
 function pad() {
   const list = [];
-  for (let i = -2; i <= 2; i++) { const a = i * 0.42, g = limb(0.03, 0.03, 0.4, 8); g.translate(Math.sin(a) * 0.082, 0.0, Math.cos(a) * 0.082); list.push(tint(g, i % 2 ? '#e3e6ee' : W)); }
-  for (const y of [0.33, 0.39, 0.45]) list.push(tint(ball(0.05, 0, y, 0.075, 2, 0.75, 0.8, 12), W));
-  for (const y of [0.1, 0.24]) { const s = new THREE.TorusGeometry(0.088, 0.012, 6, 18); s.rotateX(Math.PI / 2); s.translate(0, y, 0); list.push(tint(s, '#39406a')); }
+  for (let i = -2; i <= 2; i++) { const a = i * 0.42, g = limb(0.03, 0.03, 0.4, 6); g.translate(Math.sin(a) * 0.082, 0.0, Math.cos(a) * 0.082); list.push(tint(g, i % 2 ? '#e3e6ee' : W)); }
+  for (const y of [0.33, 0.39, 0.45]) list.push(tint(ball(0.05, 0, y, 0.075, 2, 0.75, 0.8, 9), W));
+  for (const y of [0.1, 0.24]) { const s = new THREE.TorusGeometry(0.088, 0.012, 5, 12); s.rotateX(Math.PI / 2); s.translate(0, y, 0); list.push(tint(s, '#39406a')); }
   return merge(list);
 }
-const shoe = () => { const a = slab(0.105, 0.075, 0.27, 0.035, 3); a.translate(0, -0.055, 0.055); const s = slab(0.112, 0.026, 0.285, 0.012, 2); s.translate(0, -0.075, 0.055); return merge([tint(a, W), tint(s, '#ff7a3d')]); };
+const shoe = () => { const a = slab(0.105, 0.075, 0.27, 0.035, 2); a.translate(0, -0.055, 0.055); const s = slab(0.112, 0.026, 0.285, 0.012, 1); s.translate(0, -0.075, 0.055); return merge([tint(a, W), tint(s, '#ff7a3d')]); };
 /** The bat hangs from the hands along +y, its face toward +z. */
 function bat() {
-  const blade = new THREE.CylinderGeometry(0.5, 0.5, 1, 4, 1); blade.rotateY(Math.PI / 4); blade.scale(0.115 * 1.414 / 1.414, 0.56, 0.045); blade.translate(0, 0.44, 0);
   const b = slab(0.115, 0.56, 0.036, 0.016, 3); b.translate(0, 0.17, 0.004);
   const spine = slab(0.05, 0.42, 0.05, 0.02, 3); spine.translate(0, 0.28, -0.014);
   const grip = new THREE.CylinderGeometry(0.02, 0.019, 0.34, 12); grip.translate(0, 0.02, 0);
   const bands = [-0.1, -0.04, 0.02, 0.08].map((y) => { const t = new THREE.TorusGeometry(0.0205, 0.0035, 6, 14); t.rotateX(Math.PI / 2); t.translate(0, y, 0); return tint(t, '#ffd23f'); });
-  const label = [bar(0.09, 0.15, 0.004, 0, 0.4, 0.0235, 0.002), bar(0.06, 0.1, 0.004, 0, 0.42, -0.0405, 0.002)];
+  const label = [bar(0.09, 0.15, 0.004, 0, 0.4, 0.0235), bar(0.06, 0.1, 0.004, 0, 0.42, -0.0405)];
   return merge([tint(b, '#f0cf96'), tint(spine, '#e2ba7c'), tint(grip, '#1b2a6b'), ...bands, tint(label[0], '#ff4a2a'), tint(label[1], '#ff4a2a'), tint(bar(0.118, 0.05, 0.039, 0, 0.225, 0.004), '#ffffff')]);
 }
 
@@ -88,7 +88,12 @@ const PARTS = {
   thigh: [() => tint(limb(0.092, 0.07, THIGH), W), 0.8], shin: [() => tint(limb(0.068, 0.046, SHIN), W), 0.8], shoe: [shoe, 0.45], pad: [pad, 0.55],
   head: [head, 0.55], hair: [hair, 0.8], cap: [cap, 0.7], hat: [hat, 0.8], helmet: [helmet, 0.22], grille: [grille, 0.35], bat: [bat, 0.4],
 };
-const CASTS = ['torso', 'hips', 'upper', 'fore', 'thigh', 'shin', 'shoe', 'pad', 'helmet', 'cap', 'hat', 'head', 'bat'];
+// Shadows are cast by rough stand-ins: only the outline shows.
+const CASTS = {
+  torso: () => { const g = new THREE.SphereGeometry(0.2, 10, 6); g.scale(1, 1.35, 0.74); g.translate(0, 0.25, 0); return g; }, hips: () => ball(0.15, 0, 0, 0, 1.02, 0.85, 0.82, 8),
+  upper: () => limb(0.068, 0.056, ARM, 5), fore: () => limb(0.046, 0.036, FORE, 5), thigh: () => limb(0.092, 0.07, THIGH, 5), shin: () => limb(0.068, 0.046, SHIN, 5), pad: () => limb(0.1, 0.1, 0.42, 6),
+  shoe: () => bar(0.11, 0.08, 0.27, 0, -0.045, 0.055), head: () => ball(0.16, 0, 0.15, 0, 1, 1.05, 1, 10), hat: () => new THREE.CylinderGeometry(0.26, 0.26, 0.02, 12).translate(0, 0.19, 0), bat: () => bar(0.115, 0.85, 0.04, 0, 0.3, 0),
+};
 
 /** Flattens anything onto the grass, away from the light. */
 export const FLATTEN = new Matrix4().set(1, -SUN[0] / SUN[1], 0, 0, 0, 0, 0, 0.02, 0, -SUN[2] / SUN[1], 1, 0, 0, 0, 0, 1);
@@ -108,7 +113,7 @@ export class People {
     for (const [name, [make, roughness]] of Object.entries(PARTS)) {
       const geo = make(), n = max * (['upper', 'fore', 'hand', 'glove', 'thigh', 'shin', 'shoe', 'pad'].includes(name) ? 2 : 1);
       this.crowds[name] = new Crowd(scene, geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness, envMapIntensity: 0.9 }), n, { colors: true });
-      if (CASTS.includes(name)) { this.casts[name] = new Crowd(scene, geo, shade, n); this.casts[name].mesh.renderOrder = -5; }
+      if (CASTS[name]) { this.casts[name] = new Crowd(scene, CASTS[name](), shade, n); this.casts[name].mesh.renderOrder = -5; }
     }
   }
 

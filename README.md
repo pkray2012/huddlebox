@@ -74,10 +74,11 @@ Each game has its own 3D setting and matching phone controller. Classic board ga
 | ![Highway Rush](docs/games/highway.jpg) | ![Drag Duel](docs/games/drag.jpg) |
 | ![Holo Range](docs/games/range.jpg) | ![Sketch Clash](docs/games/sketch.jpg) |
 | ![Doodle Board](docs/games/doodle.jpg) | ![Teen Patti](docs/games/teenpatti.jpg) |
+| ![Sixer Smash](docs/games/cricket.jpg) | |
 
 Every game has the same flow: a lobby card on the TV, **Start** on any phone (or OK on the remote), a results screen with **Play again**, and **‹ Games** for the host to go back to the menu. Rules that matter for board games (dice, moves, guesses) are decided on the TV, so phones can't cheat. Players who join mid-game watch or wait for the next round; players who leave are handled without stalling the game (board games auto-play a turn after 20 seconds).
 
-Rules tests (chess move generator, Ludo, Snakes & Ladders, Sketch Clash guesses, Highway Rush traffic, Drag Duel engine and bumper physics): `npm test`.
+Rules tests (chess move generator, Ludo, Snakes & Ladders, Sketch Clash guesses, Highway Rush traffic, Drag Duel engine, bumper physics and Sixer Smash scoring): `npm test`.
 
 Handy options (add to the game's TV URL when testing on a computer): Chess takes `?clock=300` for 5-minute clocks.
 

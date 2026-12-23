@@ -192,8 +192,12 @@ function gathered(path, c, extra, rnd) {
   const back = c.t + extra + 0.6 + (c.dive ? 0.5 : 0) + Math.hypot(c.at.x, c.at.z - throwTo.z) / 25;
   let safe = 0;
   while (safe < 3 && runTime(safe + 1) <= back - 0.12) safe++;
-  return { path, ...c, pick: c.t + extra, throwTo, back, safe, late: rnd() * 1.15 };
+  return { path, ...c, pick: c.t + extra, throwTo, back, safe, late: rnd() * MOST_LATE };
 }
+/** The most a fumble can hold up the throw. */
+const MOST_LATE = 1.6;
+/** Is one more run worth a gamble, if they set off now and finish then? */
+export const canRisk = (play, finish) => !play.caught && !play.rope && finish < play.back + MOST_LATE * 0.9;
 /** Did a risky extra run, finished at this time, make it? */
 export const madeIt = (play, finish) => finish <= play.back + play.late;
 
