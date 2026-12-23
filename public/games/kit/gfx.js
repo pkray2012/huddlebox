@@ -1,0 +1,461 @@
+// Shared 3D kit for the hub's games: a WebGL stage that keeps itself smooth on
+// slow TVs, studio lighting, painted textures (wood, marble, felt), particles,
+// glows and name tags. Everything is generated in code, so games ship no art files.
+// Not a game: it has no game.json and is not listed in games/index.json.
+
+import * as THREE from '/vendor/three.min.js';
+export { THREE };
+
+// Signs and name tags are painted onto textures, so the fonts must be in before anything draws.
+await Promise.all([['Baloo 2', 'baloo2', '400 800'], ['Outfit', 'outfit', '100 900']].map(([name, file, weight]) =>
+  new FontFace(name, `url(/fonts/${file}.woff2)`, { weight }).load().then((f) => document.fonts.add(f)).catch(() => {})));
+
+// ---- Quality ------------------------------------------------------------------
+// The stage starts at full quality and steps down when frames take too long.
+// The level is remembered, so a slow TV starts the next game at the right one.
+
+const LEVELS = [
+  { height: 1080, shadows: 2048, aa: true },
+  { height: 900, shadows: 1024, aa: true },
+  { height: 720, shadows: 1024, aa: true },
+  { height: 720, shadows: 0, aa: false },
+  { height: 540, shadows: 0, aa: false },
+];
+const KEY = 'hub-gfx-level';
+const readLevel = () => { try { return Math.min(LEVELS.length - 1, Math.max(0, Number(localStorage.getItem(KEY)) || 0)); } catch { return 0; } };
+const saveLevel = (l) => { try { localStorage.setItem(KEY, String(l)); } catch { /* private mode */ } };
+
+/** Watches frame times and says when to drop a level. A single hiccup never counts. */
+class Governor {
+  constructor(onDrop) { this.onDrop = onDrop; this.times = []; this.settle = 90; this.last = 0; }
+  frame(now) {
+    const ms = now - this.last;
+    this.last = now;
+    if (ms > 250) { this.settle = 60; this.times.length = 0; return; }   // tab was hidden or a scene was loading
+    if (this.settle > 0) { this.settle--; return; }
+    this.times.push(ms);
+    if (this.times.length < 90) return;
+    const mid = this.times.sort((a, b) => a - b)[45];
+    this.times.length = 0;
+    if (mid > 23.5) { this.settle = 60; this.onDrop(); }                 // below ~43 fps (50 Hz TVs run at 20 ms)
+  }
+}
+
+export class Stage3D {
+  /**
+   * @param {object} o
+   * @param {number} o.fov        vertical field of view in degrees
+   * @param {boolean} o.shadows   allow real-time shadows (dropped on slow TVs)
+   */
+  constructor({ fov = 45, near = 0.1, far = 400, shadows = true, exposure = 1 } = {}) {
+    this.level = readLevel();
+    this.wantShadows = shadows;
+    const canvas = document.createElement('canvas');
+    canvas.id = 'stage3d';
+    document.body.prepend(canvas);
+    try {
+      this.renderer = new THREE.WebGLRenderer({ canvas, antialias: LEVELS[this.level].aa, powerPreference: 'high-performance', stencil: false });
+    } catch (e) {
+      document.body.insertAdjacentHTML('beforeend', '<p class="no-webgl">This TV can\'t show 3D graphics. Update "Android System WebView" from the Play Store and try again.</p>');
+      throw e;
+    }
+    const r = this.renderer;
+    r.toneMapping = THREE.ACESFilmicToneMapping;
+    r.toneMappingExposure = exposure;
+    r.shadowMap.type = THREE.PCFShadowMap;
+    this.scene = new THREE.Scene();
+    this.camera = new THREE.PerspectiveCamera(fov, 16 / 9, near, far);
+    this.governor = new Governor(() => this.#drop());
+    this.onLevel = null;
+    this.#apply();
+  }
+
+  get shadowsOn() { return this.wantShadows && LEVELS[this.level].shadows > 0; }
+  /** 0 = best. Games can skip extras when this is 3 or more. */
+  get low() { return this.level >= 3; }
+
+  #apply() {
+    const L = LEVELS[this.level];
+    this.renderer.setSize(Math.round(L.height * 16 / 9), L.height, false);
+    this.renderer.shadowMap.enabled = this.shadowsOn;
+  }
+
+  #drop() {
+    if (this.level >= LEVELS.length - 1) return;
+    this.level++;
+    saveLevel(this.level);
+    const had = this.renderer.shadowMap.enabled;
+    this.#apply();
+    if (had !== this.renderer.shadowMap.enabled) this.scene.traverse((o) => { if (o.material) for (const m of [].concat(o.material)) m.needsUpdate = true; });
+    this.onLevel?.(this.level);
+  }
+
+  /** A sun or lamp that casts soft shadows over a `size`-wide area. */
+  keyLight(color, intensity, pos, size = 10, target = [0, 0, 0]) {
+    const l = new THREE.DirectionalLight(color, intensity);
+    l.position.set(...pos);
+    l.target.position.set(...target);
+    l.castShadow = this.wantShadows;
+    const s = LEVELS[this.level].shadows || 1024;
+    l.shadow.mapSize.set(s, s);
+    Object.assign(l.shadow.camera, { left: -size, right: size, top: size, bottom: -size, near: 0.5, far: l.position.length() * 2 + size });
+    l.shadow.bias = -0.0006;
+    l.shadow.normalBias = 0.03;
+    l.shadow.radius = 3;
+    this.scene.add(l, l.target);
+    return l;
+  }
+
+  /** Reflections and soft fill light from a small painted studio. */
+  environment({ top = '#8fb4ff', side = '#40507a', floor = '#1a1420', lamps = [['#ffffff', 6, 0, 0.95, 0.2, 0.5]], intensity = 1 } = {}) {
+    const s = new THREE.Scene();
+    const room = new THREE.Mesh(new THREE.SphereGeometry(10, 24, 16), new THREE.MeshBasicMaterial({ side: THREE.BackSide, vertexColors: true }));
+    const pos = room.geometry.attributes.position, col = new Float32Array(pos.count * 3);
+    const a = new THREE.Color(top), b = new THREE.Color(side), c = new THREE.Color(floor), t = new THREE.Color();
+    for (let i = 0; i < pos.count; i++) {
+      const y = pos.getY(i) / 10;
+      if (y > 0) t.copy(b).lerp(a, Math.pow(y, 0.7)); else t.copy(b).lerp(c, Math.min(1, -y * 4));
+      t.toArray(col, i * 3);
+    }
+    room.geometry.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    s.add(room);
+    // Lamps: [color, power, x, y, z, size] on the unit sphere. Tall soft boxes give cars and pieces their highlights.
+    for (const [color, power, x, y, z, size] of lamps) {
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(size * 10, size * 6), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(power), side: THREE.DoubleSide }));
+      m.position.set(x, y, z).normalize().multiplyScalar(8);
+      m.lookAt(0, 0, 0);
+      s.add(m);
+    }
+    const pm = new THREE.PMREMGenerator(this.renderer);
+    this.scene.environment = pm.fromScene(s, 0.03).texture;
+    this.scene.environmentIntensity = intensity;
+    pm.dispose();
+  }
+
+  /** World position -> 1920x1080 screen position. */
+  project(v) {
+    const p = _v.copy(v).project(this.camera);
+    return { x: (p.x + 1) * 960, y: (1 - p.y) * 540, behind: p.z > 1 };
+  }
+
+  render() {
+    this.governor.frame(performance.now());
+    this.renderer.render(this.scene, this.camera);
+  }
+}
+const _v = new THREE.Vector3();
+
+// ---- Textures -------------------------------------------------------------------
+
+/** Paint a texture with Canvas 2D. fn(ctx, w, h). */
+export function paint(w, h, fn, { srgb = true, repeat = null, mips = true } = {}) {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  fn(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c);
+  if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  if (!mips) { t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; }
+  if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...repeat); }
+  return t;
+}
+
+export function rng(seed) {
+  let s = seed >>> 0 || 1;
+  return () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+
+/** Smooth value noise that tiles every `period` cells. */
+export function makeNoise(seed = 1, period = 64) {
+  const r = rng(seed), g = Float32Array.from({ length: period * period }, () => r());
+  const at = (x, y) => g[((y % period + period) % period) * period + ((x % period + period) % period)];
+  const n = (x, y) => {
+    const xi = Math.floor(x), yi = Math.floor(y);
+    let fx = x - xi, fy = y - yi;
+    fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
+    const a = at(xi, yi), b = at(xi + 1, yi), c = at(xi, yi + 1), d = at(xi + 1, yi + 1);
+    return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
+  };
+  n.fbm = (x, y, oct = 4) => { let v = 0, amp = 0.5, tot = 0; for (let i = 0; i < oct; i++) { v += n(x, y) * amp; tot += amp; amp /= 2; x *= 2; y *= 2; } return v / tot; };
+  return n;
+}
+
+const hexRgb = (h) => { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+
+/** Fill a canvas pixel by pixel from a 0..1 value and a list of colors to blend through. */
+export function pixels(g, w, h, colors, fn) {
+  const img = g.createImageData(w, h), d = img.data, cs = colors.map(hexRgb);
+  for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i += 4) {
+    const v = Math.min(0.9999, Math.max(0, fn(x / w, y / h))) * (cs.length - 1), k = Math.floor(v), f = v - k;
+    const a = cs[k], b = cs[k + 1];
+    d[i] = a[0] + (b[0] - a[0]) * f; d[i + 1] = a[1] + (b[1] - a[1]) * f; d[i + 2] = a[2] + (b[2] - a[2]) * f; d[i + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+}
+
+/** Straight wood grain along x. */
+export function paintWood(g, w, h, { colors = ['#3a1f10', '#6d3f20', '#8a5630'], seed = 3, rings = 9 } = {}) {
+  const n = makeNoise(seed);
+  pixels(g, w, h, colors, (u, v) => {
+    const warp = n.fbm(u * 2, v * 6, 3) * 1.6;
+    const ring = (Math.sin((v * rings + warp) * 6.283) + 1) / 2;
+    return ring * 0.45 + n(u * 6, v * 180) * 0.35 + n.fbm(u * 4, v * 30, 2) * 0.25;
+  });
+}
+
+/** Polished stone with veins. */
+export function paintMarble(g, w, h, { colors = ['#f4efe6', '#e6ddcf', '#b9a98f'], seed = 5, scale = 4, vein = 0.75 } = {}) {
+  const n = makeNoise(seed);
+  pixels(g, w, h, colors, (u, v) => {
+    const f = n.fbm(u * scale, v * scale, 5);
+    const line = 1 - Math.abs(Math.sin((u * 3 + v * 2 + f * 3.2) * 3.1416));
+    return Math.pow(line, 7) * vein + f * 0.28;
+  });
+}
+
+// ---- Shapes ------------------------------------------------------------------------
+
+const { RoundedBoxGeometry, mergeGeometries } = THREE;
+
+/** Rounded box with its bottom at y = 0. */
+export function slab(w, h, d, r = 0.1, seg = 3) {
+  const g = new RoundedBoxGeometry(w, h, d, seg, Math.min(r, h / 2.01, w / 2.01, d / 2.01));
+  g.translate(0, h / 2, 0);
+  return g;
+}
+
+/** Give a whole geometry one color (for merged meshes with vertexColors). */
+export function tint(geo, color) {
+  const c = new THREE.Color(color), n = geo.attributes.position.count, a = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) c.toArray(a, i * 3);
+  geo.setAttribute('color', new THREE.BufferAttribute(a, 3));
+  return geo;
+}
+
+/** Merge parts into one draw call. */
+export function merge(list) {
+  const clean = list.map((g) => {
+    const x = g.index ? g.toNonIndexed() : g;
+    for (const k of Object.keys(x.attributes)) if (!['position', 'normal', 'color'].includes(k)) x.deleteAttribute(k);
+    return x;
+  });
+  return mergeGeometries(clean);
+}
+
+const softDot = paint(64, 64, (g) => {
+  const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  grad.addColorStop(0, 'rgba(255,255,255,1)'); grad.addColorStop(0.25, 'rgba(255,255,255,.55)');
+  grad.addColorStop(0.55, 'rgba(255,255,255,.14)'); grad.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = grad; g.fillRect(0, 0, 64, 64);
+});
+
+/** Dark soft spot under an object, so it sits on the ground even with shadows off. */
+export function contactShadow(w, d = w, opacity = 0.55) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshBasicMaterial({ map: softDot, color: 0x000000, transparent: true, opacity, depthWrite: false }));
+  m.rotation.x = -Math.PI / 2;
+  m.renderOrder = 1;
+  return m;
+}
+
+/** Soft pool of light on the ground. */
+export function lightPool(color, w, d = w, opacity = 0.6) {
+  const m = contactShadow(w, d, opacity);
+  m.material.color.set(color);
+  m.material.blending = THREE.AdditiveBlending;
+  return m;
+}
+
+// ---- Particles and glows ---------------------------------------------------------------
+// One draw call for every spark, flame and glow on screen.
+
+export class Fx {
+  constructor(scene, max = 900) {
+    this.max = max;
+    this.list = [];
+    this.rings = [];
+    this.glows = 0;
+    this.pos = new Float32Array(max * 3);
+    this.col = new Float32Array(max * 4);
+    this.size = new Float32Array(max);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage));
+    g.setAttribute('color', new THREE.BufferAttribute(this.col, 4).setUsage(THREE.DynamicDrawUsage));
+    g.setAttribute('size', new THREE.BufferAttribute(this.size, 1).setUsage(THREE.DynamicDrawUsage));
+    this.geo = g;
+    this.mat = new THREE.ShaderMaterial({
+      uniforms: { map: { value: softDot }, h: { value: 1080 } },
+      vertexShader: 'attribute vec4 color; attribute float size; varying vec4 vC; uniform float h; void main(){ vC=color; vec4 p=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*p; gl_PointSize=min(900., size*h*projectionMatrix[1][1]*.5/-p.z); }',
+      fragmentShader: 'uniform sampler2D map; varying vec4 vC; void main(){ float a=texture2D(map,gl_PointCoord).a*vC.a; gl_FragColor=vec4(vC.rgb*a+vec3(a*a*a*.35)*vC.a, 1.); }',
+      blending: THREE.AdditiveBlending, depthWrite: false, transparent: true,
+    });
+    this.points = new THREE.Points(g, this.mat);
+    this.points.frustumCulled = false;
+    this.points.renderOrder = 20;
+    scene.add(this.points);
+    this.ringPool = Array.from({ length: 10 }, () => {
+      const m = new THREE.Mesh(RING_GEO, new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+      m.visible = false; m.renderOrder = 19;
+      scene.add(m);
+      return m;
+    });
+  }
+
+  /** Sparks from a point. `up` biases them upward, `gravity` pulls them down. */
+  burst(x, y, z, color, n = 14, { speed = 5, life = 0.6, size = 0.25, gravity = 6, up = 0.5, drag = 1.5 } = {}) {
+    const c = colorOf(color);
+    for (let i = 0; i < n && this.list.length < this.max * 0.8; i++) {
+      const a = Math.random() * 6.283, e = Math.random() * 2 - 1, k = Math.sqrt(1 - e * e), s = speed * (0.25 + Math.random() * 0.75);
+      const l = life * (0.5 + Math.random() * 0.5);
+      this.list.push({ x, y, z, vx: Math.cos(a) * k * s, vy: (e * (1 - up) + up * Math.random()) * s, vz: Math.sin(a) * k * s, life: l, max: l, c, size: size * (0.5 + Math.random() * 0.8), gravity, drag });
+    }
+  }
+
+  /** One particle with a set velocity (exhaust, smoke trails). */
+  puff(x, y, z, vx, vy, vz, color, size, life, gravity = 0) {
+    if (this.list.length < this.max * 0.8) this.list.push({ x, y, z, vx, vy, vz, life, max: life, c: colorOf(color), size, gravity, drag: 1 });
+  }
+
+  /** A glow for this frame only. Call every frame from the draw function. */
+  glow(x, y, z, color, size, alpha = 0.6) {
+    const i = this.glows;
+    if (i >= this.max * 0.2) return;
+    this.glows++;
+    this.#put(i, x, y, z, colorOf(color), size, alpha);
+  }
+
+  /** Shock wave. `face` is 'floor' or 'camera'. */
+  ring(x, y, z, color, max = 2, life = 0.45, face = 'floor') {
+    const m = this.ringPool.find((r) => !r.visible) || this.ringPool[0];
+    m.visible = true;
+    m.position.set(x, y, z);
+    m.material.color.copy(colorOf(color));
+    m.rotation.set(face === 'floor' ? -Math.PI / 2 : 0, 0, 0);
+    m.userData = { t: 0, life, max };
+    this.rings.push(m);
+  }
+
+  #put(i, x, y, z, c, size, a) {
+    const p = i * 3, q = i * 4;
+    this.pos[p] = x; this.pos[p + 1] = y; this.pos[p + 2] = z;
+    this.col[q] = c.r; this.col[q + 1] = c.g; this.col[q + 2] = c.b; this.col[q + 3] = a;
+    this.size[i] = size;
+  }
+
+  /** Move everything and upload. Call once per frame, after the glow() calls. */
+  update(dt, stage) {
+    if (stage) this.mat.uniforms.h.value = stage.renderer.domElement.height;
+    let n = this.glows;
+    const keep = [];
+    for (const p of this.list) {
+      p.life -= dt;
+      if (p.life <= 0) continue;
+      keep.push(p);
+      const d = Math.exp(-p.drag * dt);
+      p.vx *= d; p.vy = p.vy * d - p.gravity * dt; p.vz *= d;
+      p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
+      if (n < this.max) { const k = p.life / p.max; this.#put(n++, p.x, p.y, p.z, p.c, p.size * (0.4 + 0.6 * k), k); }
+    }
+    this.list = keep;
+    this.glows = 0;
+    this.geo.setDrawRange(0, n);
+    for (const k of ['position', 'color', 'size']) this.geo.attributes[k].needsUpdate = true;
+    this.rings = this.rings.filter((m) => {
+      const u = m.userData;
+      u.t += dt;
+      const k = Math.min(1, u.t / u.life);
+      m.scale.setScalar(Math.max(0.001, u.max * (1 - (1 - k) ** 2)));
+      m.material.opacity = (1 - k) * 0.9;
+      m.visible = k < 1;
+      return m.visible;
+    });
+  }
+
+  clear() { this.list.length = 0; }
+}
+const RING_GEO = new THREE.RingGeometry(0.82, 1, 48);
+const colors = new Map();
+export function colorOf(c) {
+  if (c.isColor) return c;
+  if (!colors.has(c)) colors.set(c, new THREE.Color(c));
+  return colors.get(c);
+}
+
+// ---- Name tags ----------------------------------------------------------------------------
+
+/** Floating name tag that keeps the same size on screen. Add it to an object or the scene. */
+export function nameTag(text, color, { px = 34 } = {}) {
+  const H = 72, c = document.createElement('canvas');
+  let g = c.getContext('2d');
+  const font = '700 40px "Baloo 2", system-ui, sans-serif';
+  g.font = font;
+  const w = Math.ceil(g.measureText(text).width) + 56;
+  c.width = w; c.height = H;
+  g = c.getContext('2d');
+  g.beginPath(); g.roundRect(3, 3, w - 6, H - 6, 33);
+  g.fillStyle = 'rgba(9,8,20,.82)'; g.fill();
+  g.lineWidth = 4; g.strokeStyle = color; g.stroke();
+  g.font = font; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = '#fff'; g.fillText(text, w / 2, H / 2 + 5);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.generateMipmaps = false; t.minFilter = THREE.LinearFilter;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, sizeAttenuation: false, depthTest: false, depthWrite: false, transparent: true, toneMapped: false }));
+  s.userData.fit = (camera) => { const k = (px / 1080) * 2 * Math.tan(camera.fov * Math.PI / 360); s.scale.set((k * w) / H, k, 1); };
+  s.center.set(0.5, 0);
+  s.renderOrder = 30;
+  return s;
+}
+
+/** Keeps one name tag per player and rebuilds it when the name changes. */
+export class Tags {
+  constructor(stage, opts) { this.stage = stage; this.opts = opts; this.map = new Map(); this.seen = new Set(); }
+  /** Show a tag this frame. */
+  at(id, text, color, x, y, z, alpha = 1) {
+    let e = this.map.get(id);
+    if (!e || e.key !== text + color) {
+      if (e) this.#drop(e);
+      e = { key: text + color, s: nameTag(text, color, this.opts) };
+      this.stage.scene.add(e.s);
+      this.map.set(id, e);
+    }
+    e.s.userData.fit(this.stage.camera);
+    e.s.position.set(x, y, z);
+    e.s.material.opacity = alpha;
+    e.s.visible = alpha > 0.01;
+    this.seen.add(id);
+  }
+  /** Hide tags that weren't placed this frame. */
+  flush() {
+    for (const [id, e] of this.map) if (!this.seen.has(id)) e.s.visible = false;
+    this.seen.clear();
+  }
+  #drop(e) { this.stage.scene.remove(e.s); e.s.material.map.dispose(); e.s.material.dispose(); }
+}
+
+/** Many copies of one model in one draw call. Set them each frame with put(), then flush(). */
+export class Crowd {
+  constructor(scene, geo, mat, max, { shadow = false, colors: tinted = false } = {}) {
+    this.mesh = new THREE.InstancedMesh(geo, mat, max);
+    this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    this.mesh.frustumCulled = false;
+    this.mesh.castShadow = shadow;
+    if (tinted) for (let i = 0; i < max; i++) this.mesh.setColorAt(i, WHITE);
+    this.n = 0; this.max = max;
+    this.mesh.count = 0;
+    scene.add(this.mesh);
+  }
+  put(matrix, color) {
+    if (this.n >= this.max) return;
+    this.mesh.setMatrixAt(this.n, matrix);
+    if (color) this.mesh.setColorAt(this.n, colorOf(color));
+    this.n++;
+  }
+  flush() {
+    this.mesh.count = this.n;
+    this.mesh.visible = this.n > 0;
+    this.mesh.instanceMatrix.needsUpdate = true;
+    if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
+    this.n = 0;
+  }
+}
+const WHITE = new THREE.Color(1, 1, 1);

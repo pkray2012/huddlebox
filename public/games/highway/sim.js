@@ -1,18 +1,20 @@
 // Highway Rush simulation: everyone drives right along one shared highway,
-// dodging slower traffic. Crashes knock you back; fall off the left edge and you're out.
+// dodging slower traffic. Crashes knock you back; let the chasers catch you and you're out.
+// x is how far up the road (pixels of the old flat view, still used by the rules), y picks the lane.
 // Plain data and math so it runs in Node for tests.
 
 export const RULES = {
   lanes: 6, top: 168, laneH: 144,
   carW: 96, carH: 50,
-  outX: 40, maxX: 1720, width: 1920,
+  outX: 40, maxX: 1720,
   startSpeed: 640, accel: 9, maxSpeed: 1500,   // px/s the traffic closes in at
   drift: 26, driftGrow: 0.5,                   // px/s you slide back without nitro (grows each second)
   nitroSpeed: 430, nitroUse: 0.42, nitroCell: 0.38,
   crashKick: -850, stun: 0.75, ghost: 1.7,
   laneTime: 0.13,                              // seconds per lane change
   bump: 260,
-  grace: 2.2,                                  // seconds of empty road after GO
+  spawnX: 4700,                                // traffic appears this far up the road, in the haze
+  firstRow: 2500,                              // empty road ahead of the start line
 };
 
 export const laneY = (l) => RULES.top + RULES.laneH * (l + 0.5);
@@ -59,6 +61,10 @@ export class HighwaySim {
       c.stun = 0; c.ghost = 0; c.bumpCd = 0; c.out = false; c.place = 0; c.dist = 0; c.crashes = 0; c.tilt = 0;
     });
     this.starters = list.length;
+    // Traffic is already on the road when the lights go green, but well ahead.
+    let x = RULES.firstRow;
+    for (; x < RULES.spawnX; x += this.nextRow) this.spawnRow(x);
+    this.nextRow = x - RULES.spawnX;
   }
 
   get alive() { return [...this.cars.values()].filter((c) => !c.out); }
@@ -85,10 +91,8 @@ export class HighwaySim {
     for (const p of this.pickups) p.x -= move;
     this.traffic = this.traffic.filter((t) => t.x + t.len > -50 && !t.dead);
     this.pickups = this.pickups.filter((p) => p.x > -50 && !p.taken);
-    if (this.time > RULES.grace) {
-      this.nextRow -= move;
-      if (this.nextRow <= 0) this.spawnRow();
-    }
+    this.nextRow -= move;
+    if (this.nextRow <= 0) this.spawnRow();
 
     const cars = this.alive;
     for (const c of cars) {
@@ -165,13 +169,12 @@ export class HighwaySim {
   }
 
   /** A row of traffic across the road, always leaving a lane you can reach from the last gap. */
-  spawnRow() {
+  spawnRow(x0 = RULES.spawnX) {
     const L = RULES.lanes, r = this.rand;
     const level = this.time / 20;
     this.safeLane = clamp(this.safeLane + Math.floor(r() * 3) - 1, 0, L - 1);
     const blocked = Math.min(L - 2, 1 + Math.floor(r() * (1.5 + level)));
     const lanes = [...Array(L).keys()].filter((l) => l !== this.safeLane).sort(() => r() - 0.5).slice(0, blocked);
-    const x0 = RULES.width + 80;
     for (const lane of lanes) {
       const truck = r() < 0.22;
       const len = truck ? 210 : 100;

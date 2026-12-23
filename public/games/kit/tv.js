@@ -251,22 +251,23 @@ export function toast(text, color = NEON.text) {
 export function showResults({ title, color = NEON.text, columns = [], rows = [], hint = '' }) {
   $('winner').textContent = title;
   $('winner').style.color = color;
-  $('winner').style.textShadow = color === NEON.text ? 'none' : `0 0 30px ${color}`;
-  $('trophy').style.color = color === NEON.text ? NEON.muted : color;
   $('board').innerHTML = `<tr><th></th><th></th>${columns.map((c) => `<th>${escapeHtml(c)}</th>`).join('')}</tr>` +
     rows.map((r, i) => `<tr class="${r.first ? 'first' : ''}${r.gone ? ' gone' : ''}">
       <td class="rank">${i + 1}</td>
-      <td style="color:${r.color}">${escapeHtml(r.name)}${r.gone ? ' <small>(left)</small>' : ''}</td>
+      <td>${badge(r.name, r.color)}${escapeHtml(r.name)}${r.gone ? ' <small>(left)</small>' : ''}</td>
       ${r.cells.map((c) => `<td>${escapeHtml(c)}</td>`).join('')}</tr>`).join('');
   $('results-hint').innerHTML = hint || 'Press <b>Play again</b> on a phone, or OK on the remote. Back twice for the games menu.';
   $('results').classList.remove('hidden');
 }
 export function hideResults() { $('results')?.classList.add('hidden'); }
 
+/** Glossy round badge with a player's initial. */
+const badge = (name, color) => `<span class="avatar" style="--c:${color}">${escapeHtml(([...String(name).trim()][0] || '?').toUpperCase())}</span>`;
+
 /** Player chips (name + color) for a lobby panel. */
 export function rosterHtml(players, { max = 8, empty = 'Open slot', note = () => '' } = {}) {
   const list = [...players.values()].sort((a, b) => a.slot - b.slot);
-  const items = list.map((p) => `<li class="${p.connected === false ? 'lost' : ''}"><span class="dot" style="background:${p.color};box-shadow:0 0 12px ${p.color}"></span><span class="name" style="color:${p.color}">${escapeHtml(p.name)}</span>${note(p)}</li>`);
+  const items = list.map((p) => `<li class="${p.connected === false ? 'lost' : ''}">${badge(p.name, p.color)}<span class="name">${escapeHtml(p.name)}</span>${note(p)}</li>`);
   for (let i = list.length; i < max; i++) items.push(`<li class="empty"><span class="dot"></span><span class="name">${empty}</span></li>`);
   return items.join('');
 }
@@ -286,7 +287,7 @@ export function mountTvChrome({ title, color = NEON.cyan, how = [], side = false
       <p class="hint" id="lobby-hint"></p>
     </aside>
     <section id="results" class="panel hidden">
-      <svg id="trophy" viewBox="0 0 64 64" aria-hidden="true"><path fill="currentColor" d="M18 6h28v6h10v6c0 8-6 14-13 15-2 5-5 8-8 9v8h9v8H20v-8h9v-8c-3-1-6-4-8-9C14 32 8 26 8 18v-6h10zm-4 12c0 4 2 8 5 9-1-3-1-6-1-9zm32 0c0 3 0 6-1 9 3-1 5-5 5-9z"/></svg>
+      <svg id="trophy" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="tg" x1="0" x2="1"><stop offset="0" stop-color="#b86a10"/><stop offset=".3" stop-color="#ffe9a0"/><stop offset=".55" stop-color="#ffc53d"/><stop offset="1" stop-color="#a9590b"/></linearGradient></defs><path fill="none" stroke="url(#tg)" stroke-width="4" d="M18 12H9c0 10 4 16 12 17M46 12h9c0 10-4 16-12 17"/><path fill="url(#tg)" d="M16 6h32v12c0 12-6 20-13 22v7h-6v-7C22 38 16 30 16 18z"/><rect x="21" y="46" width="22" height="5" rx="2" fill="url(#tg)"/><rect x="17" y="51" width="30" height="8" rx="2.5" fill="#3a2350"/><path fill="#fff" opacity=".85" d="M32 13l2.4 5 5.4.7-4 3.7 1 5.4-4.8-2.6-4.8 2.6 1-5.4-4-3.7 5.4-.7z"/></svg>
       <h2 id="winner"></h2>
       <table id="board"></table>
       <p class="hint" id="results-hint"></p>
