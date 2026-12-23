@@ -109,7 +109,7 @@ Everything is drawn in code, so there are no model or texture files to license. 
 
 A game keeps its rules in plain files that Node can test, and a `world.js` that draws the current state. Never let `world.js` change the game.
 
-**Staying smooth.** The kit measures frame time and steps quality down by itself (resolution, then shadows and detail, then matte materials from level 3). It remembers the level in `localStorage` as `hub-gfx-level`, from 0 (full) to 5 (lightest). Use `Crowd` for anything that repeats, reuse objects instead of creating them each frame, and avoid full-screen effects. The menu paints round corners and fades into its pictures once (`artOf` in `public/tv/shell.js`); rounding them in CSS freezes the Android TV emulator.
+**Staying smooth.** The kit measures frame time and steps quality down by itself: shadows first, then glossy materials, and resolution last (900, then 720 lines, and 540 only under 25 frames a second), always with smooth edges, because blocky edges are what people notice on a big TV. If lowering the resolution doesn't help, it goes back up. The level is remembered in `localStorage` as `hub-gfx-quality`, from 0 (full) to 6 (lightest). On slow TVs the kit swaps `MeshStandardMaterial` for a matte one, so keep a reference to any texture you animate instead of reading it from `mesh.material`. Use `Crowd` for anything that repeats, reuse objects instead of creating them each frame, and avoid full-screen effects. The menu paints round corners and fades into its pictures once (`artOf` in `public/tv/shell.js`); rounding them in CSS freezes the Android TV emulator.
 
 ## Ending a game
 

@@ -90,7 +90,7 @@ const FPS = `new Promise((res) => { const w = document.getElementById('game').co
   await until(tv, `document.getElementById('game').contentDocument.getElementById('lobby').classList.contains('hidden')`, 10000);
   const moving = setInterval(() => { for (const p of phones) p.frameLocator('#game').locator('body').press(Math.random() < 0.5 ? 'a' : 'd').catch(() => {}); }, 400);
   check('Match started from the remote', await tv.eval(`document.getElementById('game').contentDocument.getElementById('lobby').classList.contains('hidden')`));
-  console.log('TV frames per second during play (software-rendered emulator):', await tv.eval(FPS), 'at quality level', await tv.eval(`localStorage.getItem('hub-gfx-level')`));
+  console.log('TV frames per second during play (software-rendered emulator):', await tv.eval(FPS));
   await tv.shot('3-tv-match');
   await phones[0].screenshot({ path: 'out/3-host-playing.png' });
   clearInterval(moving);

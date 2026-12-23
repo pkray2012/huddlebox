@@ -88,7 +88,7 @@ export class World {
     flat('#c98a66', 26, -ROAD / 2 - 13, -0.12);
     this.sea = flat('#3f4f8f', 400, -ROAD / 2 - 215, -0.4, 0.16);
     flat('#5b4058', 300, ROAD / 2 + 150, -0.12);
-    this.sea.material.normalMap = paint(256, 256, (g, w, h) => {
+    this.waves = this.sea.material.normalMap = paint(256, 256, (g, w, h) => {
       const n = makeNoise(3, 16), img = g.createImageData(w, h), H = (x, y) => n.fbm(x / 16, y / 16, 3);
       for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i += 4) {
         img.data.set([128 + (H(x + 1, y) - H(x - 1, y)) * 420, 128 + (H(x, y + 1) - H(x, y - 1)) * 420, 235, 255], i);
@@ -187,7 +187,7 @@ export class World {
     const { fx, stage } = this;
     const run = sim.scroll * M;
     this.roadTex.offset.y = (run / this.tile) % 1;
-    this.sea.material.normalMap.offset.set(now * 0.02, ((run / 10) % 1) + now * 0.03);
+    this.waves.offset.set(now * 0.02, ((run / 10) % 1) + now * 0.03);
     this.#camera(sim, dt, phase);
     this.#scenery(run);
 

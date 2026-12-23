@@ -407,7 +407,8 @@ function glowOf(img) {
     ctx.drawImage(src, 0, 0, w, h);
     return c;
   };
-  return small(small(img, 6, 4), 48, 27).toDataURL();
+  // Enlarged in steps: stretching a tiny image over a whole TV shows blocks.
+  return small(small(small(img, 6, 4), 48, 27), 384, 216).toDataURL('image/webp', 0.95);
 }
 
 /** Puts the selected game's art in the banner and its colors behind the whole menu. */
