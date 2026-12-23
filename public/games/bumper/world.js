@@ -1,13 +1,17 @@
-// Bumper Brawl in 3D: bumper cars with helmeted drivers on a carnival platform
-// floating above the clouds. The edge crumbles away as the arena shrinks.
+// Bumper Brawl: bumper cars with helmeted drivers on a platform floating above the clouds.
+// The carnival below and the platform's floor are very detailed pictures, drawn ahead of time
+// (tools/scenery/bumper); the cars, the platform and the sparks are live 3D.
+// The edge crumbles away as the arena shrinks.
 
-import { THREE, Stage3D, Fx, Tags, Crowd, paint, slab, tint, merge, rng, contactShadow, colorOf } from '../kit/gfx.js';
-import { skyTexture } from '../kit/scenery.js';
+import { THREE, Stage3D, Fx, Tags, Crowd, slab, tint, merge, contactShadow, colorOf } from '../kit/gfx.js';
 import { ARENA, RULES } from './sim.js';
 
 const K = 1 / RULES.podR;                         // a car is one unit in radius
 const R = ARENA.r * K;
 const wx = (x) => (x - ARENA.cx) * K, wz = (y) => (y - ARENA.cy) * K;
+
+export const CAMERA = { from: [0, 27.5, 29.5], to: [0, -0.6, 0.9], fov: 34 };
+export const SUN = [-9, 20, 9];
 
 /** Bumper car in three meshes: painted body, everything else, lights. Faces +x. */
 function carGeo() {
@@ -41,20 +45,15 @@ function carGeo() {
 
 export class World {
   constructor() {
-    const s = this.stage = new Stage3D({ fov: 34, far: 400, exposure: 1.08 });
+    const s = this.stage = new Stage3D({ fov: CAMERA.fov, far: 120, exposure: 1.08, backdrop: '/games/bumper/sky.webp' });
     const scene = s.scene;
     s.environment({
       top: '#6a7cff', side: '#ff9ac0', floor: '#3a2a6a', intensity: 0.95,
       lamps: [['#ffffff', 9, 0.3, 0.9, 0.4, 0.5], ['#ffd0a0', 7, -0.9, 0.35, -0.3, 0.6], ['#8ae0ff', 5, 0.9, 0.3, -0.5, 0.6]],
     });
-    s.keyLight('#ffe9cf', 2.7, [-9, 20, 9], 15);
+    s.keyLight('#ffe9cf', 2.7, SUN);
     scene.add(new THREE.HemisphereLight('#c8c4ff', '#6a3a7a', 0.8));
-    scene.background = skyTexture({
-      stops: [[0, '#2a2a86'], [0.4, '#6a4ac0'], [0.72, '#f07ab0'], [1, '#ffd0a0']], sun: [0.72, 0.36, 46, '#fff0c8', 'rgba(255,214,190,.7)'],
-      clouds: '#ffd8e8', cloudAlpha: 0.85, hills: [], city: null, stars: 90, horizon: 1, seed: 21,
-    });
     this.#platform();
-    this.#carnival();
     const g = carGeo();
     this.cars = [
       new Crowd(scene, g.paint, new THREE.MeshStandardMaterial({ roughness: 0.2, metalness: 0.15, envMapIntensity: 1.1 }), 8, { shadow: true, colors: true }),
@@ -73,82 +72,18 @@ export class World {
     this.r = R;
     this.camX = 0;
     this.m = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.e = new THREE.Euler(); this.v = new THREE.Vector3(); this.sc = new THREE.Vector3();
-    s.renderer.compile(scene, s.camera);
   }
 
   #platform() {
     const scene = this.stage.scene;
-    this.floorTex = paint(1536, 1536, (g, w) => {
-      const c = w / 2, u = c / R;
-      g.translate(c, c);
-      // Wedges in two carnival tones, then rings, bolts and a star.
-      for (let i = 0; i < 24; i++) {
-        g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, c, (i / 24) * 6.2832, ((i + 1) / 24) * 6.2832 + 0.004); g.closePath();
-        g.fillStyle = i % 2 ? '#7f5fd8' : '#f4ecff'; g.fill();
-      }
-      const shade = g.createRadialGradient(0, 0, u * 2, 0, 0, c);
-      shade.addColorStop(0, 'rgba(60,20,120,0)'); shade.addColorStop(1, 'rgba(60,20,120,.35)');
-      g.fillStyle = shade; g.beginPath(); g.arc(0, 0, c, 0, 7); g.fill();
-      for (const [r, col, lw] of [[0.98, '#ffcf5a', 22], [0.68, '#ff5fa8', 16], [0.42, '#ffcf5a', 12]]) { g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); g.arc(0, 0, c * r, 0, 7); g.stroke(); }
-      g.fillStyle = '#4a2f9a'; g.beginPath(); g.arc(0, 0, c * 0.3, 0, 7); g.fill();
-      g.fillStyle = '#ffcf5a'; g.beginPath();
-      for (let i = 0; i < 10; i++) { const a = (i / 10) * 6.2832 - Math.PI / 2, r = c * (i % 2 ? 0.115 : 0.255); g.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
-      g.closePath(); g.fill();
-      g.strokeStyle = 'rgba(50,20,100,.22)'; g.lineWidth = 3;
-      for (const r of [0.55, 0.83]) { g.beginPath(); g.arc(0, 0, c * r, 0, 7); g.stroke(); }
-    });
-    this.floor = new THREE.Mesh(new THREE.CircleGeometry(1, 72).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: this.floorTex, roughness: 0.32, metalness: 0.05 }));
-    this.floor.receiveShadow = true;
+    this.floorTex = new THREE.TextureLoader().load('/games/bumper/floor.webp', () => this.floorReady());
+    this.floorTex.colorSpace = THREE.SRGBColorSpace; this.floorTex.anisotropy = 8;
+    this.ready = Promise.all([this.stage.ready, new Promise((done) => { this.floorReady = done; setTimeout(done, 15000); })]);
+    this.floor = new THREE.Mesh(new THREE.CircleGeometry(1, 96).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: this.floorTex, toneMapped: false }));
     this.side = new THREE.Mesh(new THREE.CylinderGeometry(1, 0.94, 1, 72, 1, true), new THREE.MeshLambertMaterial({ color: '#8a6ad8' }));
     this.under = new THREE.Mesh(new THREE.ConeGeometry(0.94, 1, 48, 3, true).rotateX(Math.PI), new THREE.MeshLambertMaterial({ color: '#4a3390', flatShading: true }));
     this.rim = new THREE.Mesh(new THREE.TorusGeometry(1, 0.014, 8, 96).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ff5fa8', toneMapped: false }));
     scene.add(this.floor, this.side, this.under, this.rim);
-  }
-
-  #carnival() {
-    const scene = this.stage.scene, r = rng(4);
-    // A big wheel turning on its own little island.
-    this.wheel = new THREE.Group();
-    const parts = [];
-    for (const z of [-0.9, 0.9]) { const t = new THREE.TorusGeometry(9, 0.2, 8, 56); t.translate(0, 0, z); parts.push(tint(t, '#fff0ff')); const u = new THREE.TorusGeometry(6, 0.12, 6, 48); u.translate(0, 0, z); parts.push(tint(u, '#ffb0d8')); }
-    for (let i = 0; i < 12; i++) { const b = new THREE.BoxGeometry(0.14, 18, 0.14); b.rotateZ((i / 12) * Math.PI); parts.push(tint(b, '#e8d8ff')); }
-    const spin = new THREE.Mesh(merge(parts), new THREE.MeshLambertMaterial({ vertexColors: true, emissive: '#6a3a6a' }));
-    this.wheel.add(spin); this.spin = spin;
-    this.pods = []; const cab = [];
-    const cg = new THREE.SphereGeometry(1, 14, 10); cg.scale(1, 0.85, 0.9);
-    for (let i = 0; i < 12; i++) { const m = new THREE.Mesh(cg, new THREE.MeshLambertMaterial({ color: ['#ff5f8a', '#ffd23f', '#4fd0ff', '#8aff9a'][i % 4] })); this.wheel.add(m); this.pods.push(m); cab.push(m); }
-    const legs = [];
-    for (const s of [-1, 1]) { const l = slab(0.5, 12.5, 0.5, 0.1); l.rotateZ(s * 0.42); l.translate(s * 5, -11.4, 0); legs.push(tint(l, '#c8b0f0')); }
-    const isle = new THREE.ConeGeometry(9, 9, 9, 2); isle.rotateX(Math.PI); isle.translate(0, -16.3, 0); legs.push(tint(isle, '#7a5a4a'));
-    const lawn = new THREE.CylinderGeometry(9.2, 9, 1, 24); lawn.translate(0, -11.6, 0); legs.push(tint(lawn, '#58b878'));
-    for (const [x, z, c] of [[-6, 3, '#ff5f7a'], [6, 3.5, '#4fb0ff'], [2.5, 5, '#ffc23f']]) {
-      const cone = new THREE.ConeGeometry(2, 2, 10); cone.translate(x, -8, z); legs.push(tint(cone, c));
-      const drum = new THREE.CylinderGeometry(1.7, 1.7, 2, 10); drum.translate(x, -10, z); legs.push(tint(drum, '#fff4ec'));
-    }
-    this.wheel.add(new THREE.Mesh(merge(legs), new THREE.MeshLambertMaterial({ vertexColors: true })));
-    this.wheel.position.set(23, -13, -30); this.wheel.rotation.y = -0.35;
-    scene.add(this.wheel);
-
-    // Hot-air balloons.
-    this.balloons = [];
-    for (const [x, y, z, a, b] of [[-25, -9, -24, '#ff6a8a', '#fff2d8'], [-13, -7, -40, '#4fc8ff', '#ffffff'], [7, -9, -46, '#ffc23f', '#ff7a4a']]) {
-      const g = new THREE.SphereGeometry(3, 24, 18), p = g.attributes.position, col = new Float32Array(p.count * 3);
-      for (let i = 0; i < p.count; i++) { const y0 = p.getY(i); if (y0 < 0) { const k = 1 + y0 * 0.17; p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); p.setY(i, y0 * 1.3); } colorOf(Math.floor((Math.atan2(p.getZ(i), p.getX(i)) / 6.2832 + 0.5) * 12 + 0.01) % 2 ? a : b).toArray(col, i * 3); }
-      g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.computeVertexNormals();
-      const basket = slab(1, 0.9, 1, 0.15); basket.translate(0, -5.7, 0);
-      const m = new THREE.Mesh(merge([g, tint(basket, '#8a5a34')]), new THREE.MeshLambertMaterial({ vertexColors: true }));
-      m.position.set(x, y, z); m.userData.y = y; scene.add(m); this.balloons.push(m);
-    }
-
-    // Sea of clouds: soft sprites below the platform.
-    const puff = paint(128, 128, (g) => { for (let i = 0; i < 16; i++) { const x = 34 + r() * 60, y = 50 + r() * 34, s = 16 + r() * 18, gr = g.createRadialGradient(x, y, 0, x, y, s); gr.addColorStop(0, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); } });
-    this.clouds = [];
-    for (let i = 0; i < 34; i++) {
-      const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: puff, color: ['#ffffff', '#ffd6ea', '#e2d2ff'][i % 3], transparent: true, opacity: 0.85, depthWrite: false }));
-      const s = 16 + r() * 20; m.scale.set(s, s * 0.62, 1);
-      m.position.set((r() - 0.5) * 100, -13 - r() * 7, -44 + r() * 52); m.userData.v = 0.4 + r() * 0.8;
-      m.renderOrder = -5; scene.add(m); this.clouds.push(m);
-    }
   }
 
   bump(x, y, big) {
@@ -215,16 +150,14 @@ export class World {
       this.tags.at(p.slot, p.name, p.color, x, 2.25, z);
     }
 
-    this.spin.rotation.z = now * 0.12;
-    this.pods.forEach((m, i) => { const a = (i / 12) * 6.283 + now * 0.12; m.position.set(Math.cos(a) * 9, Math.sin(a) * 9 - 0.8, 0); });
-    for (const b of this.balloons) b.position.y = b.userData.y + Math.sin(now * 0.4 + b.position.x) * 0.8;
-    for (const c of this.clouds) { c.position.x += c.userData.v * dt; if (c.position.x > 52) c.position.x = -52; }
-
     this.shake *= Math.exp(-dt * 7);
     const j = () => (Math.random() - 0.5) * this.shake, cam = stage.camera;
     this.camX += ((phase === 'lobby' ? -5.6 : 0) - this.camX) * (1 - Math.exp(-dt * 3));
-    cam.position.set(this.camX + j() + Math.sin(now * 0.2) * 0.5, 27.5 + j(), 29.5);
-    cam.lookAt(this.camX, -0.6, 0.9);
+    const [, cy, cz] = CAMERA.from, sway = Math.sin(now * 0.2) * 0.5, jx = j(), jy = j();
+    cam.position.set(this.camX + jx + sway, cy + jy, cz);
+    cam.lookAt(this.camX + CAMERA.to[0], CAMERA.to[1], CAMERA.to[2]);
+    // The carnival is far below, so it slides less than the platform.
+    stage.slide(-this.camX * 0.33 - jx * 0.6 - sway * 0.5, jy * 0.6);
     this.cars.forEach((c) => c.flush()); this.blobs.flush(); this.chunks.flush(); this.tags.flush();
     fx.update(dt, stage);
     stage.render();

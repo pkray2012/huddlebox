@@ -1,5 +1,5 @@
-// Jetstorm in 3D: suited-up pilots with jetpacks, their guns, pickups and
-// explosions, fought over the five arenas in arenas.js. Reads the simulation, never changes it.
+// Jetstorm: suited-up pilots with jetpacks, their guns, pickups and explosions in live 3D,
+// fought over the five pre-drawn arenas in arenas.js. Reads the simulation, never changes it.
 
 import { THREE, Stage3D, Fx, Tags, Crowd, slab, tint, merge, contactShadow, colorOf } from '../kit/gfx.js';
 import { pop } from '../kit/hud.js';
@@ -8,6 +8,9 @@ import { PICKUP_LIFETIME, GUN_TIME } from './game.js';
 import { buildArena, U, X, Y, EYE } from './arenas.js';
 
 const FOV = 30, HALF_H = WORLD.h * U / 2, HALF_W = WORLD.w * U / 2, DIST = HALF_H / Math.tan(FOV * Math.PI / 360), MID = Y(WORLD.h / 2);
+/** Where the arenas are drawn from. They're a little larger than the screen (roomy), so the view can shake. */
+export const CAMERA = { from: [0, EYE, DIST], to: [0, EYE, 0], fov: FOV, shift: (MID - EYE) / (HALF_H * 2), roomy: 1.04 };
+export const SUN = [-14, 26, 24];
 const SIZE = 1.5;    // pilots are drawn a little larger than their hit box, so they read from the sofa
 
 export const PICKUP_COLOR = { shotgun: '#ff5fc0', sniper: '#39e0ff', nades: '#ffd23f', health: '#4dff8a', shield: '#5a94ff', speed: '#fff27a', power: '#ff5a4f', fuel: '#ffa53a' };
@@ -72,11 +75,10 @@ function pickupGeo(guns) {
 
 export class World {
   constructor() {
-    const s = this.stage = new Stage3D({ fov: FOV, near: 5, far: 420, exposure: 1.05 });
+    const s = this.stage = new Stage3D({ fov: FOV, near: 5, far: 120, exposure: 1.05, backdrop: '' });
     const scene = s.scene;
-    this.key = s.keyLight('#ffffff', 2.4, [-14, 26, 24], 27, [0, 11, 0]);
+    this.key = s.keyLight('#ffffff', 2.4, SUN);
     this.hemi = new THREE.HemisphereLight('#ffffff', '#444466', 1); scene.add(this.hemi);
-    scene.fog = new THREE.Fog('#000000', 50, 200);
     this.arenas = new Map();
 
     const g = pilotGeo(), guns = gunGeo();
@@ -112,7 +114,7 @@ export class World {
     this.tags = new Tags(s, { px: 27 });
     this.look = new Map();
     this.debris = [];
-    this.shake = 0; this.panX = 0; this.t = 0;
+    this.shake = 0; this.t = 0;
     this.m = new THREE.Matrix4(); this.body = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.q2 = new THREE.Quaternion(); this.e = new THREE.Euler(); this.v = new THREE.Vector3(); this.w = new THREE.Vector3(); this.s = new THREE.Vector3();
   }
 
@@ -134,11 +136,10 @@ export class World {
     this.mapId = map.id;
     const a = this.prepare(map), scene = this.stage.scene, L = a.light;
     for (const o of this.arenas.values()) o.group.visible = o === a;
-    this.arena = a;
+    this.arena = a; this.stage.show(a.picture);
     scene.environment = a.env; scene.environmentIntensity = L.env.intensity ?? 1;
     this.key.color.set(L.key[0]); this.key.intensity = L.key[1]; this.key.position.set(...L.key[2]);
     this.hemi.color.set(L.hemi[0]); this.hemi.groundColor.set(L.hemi[1]); this.hemi.intensity = L.hemi[2];
-    scene.fog.color.set(L.fog[0]); scene.fog.near = L.fog[1] + DIST * 0.4; scene.fog.far = L.fog[2] + DIST * 0.4;
     this.fx.clear(); this.debris.length = 0;
   }
 
@@ -189,9 +190,8 @@ export class World {
     this.dial = 0;
     for (const d of this.dials) d.visible = false;
 
-    let sum = 0, n = 0;
     for (const p of game.players.values()) {
-      if (p.alive) { this.#pilot(p, game, dt); sum += p.x; n++; }
+      if (p.alive) this.#pilot(p, game, dt);
       else if (p.ghost && p.respawnIn > 0) this.#ghost(p);
     }
     this.#pickups(game);
@@ -214,16 +214,15 @@ export class World {
       return d.t > 0;
     });
 
-    // The camera drifts with the crowd. The fight plane stays pinned to the screen and the scenery slides behind it.
-    const want = n ? (X(sum / n)) * 0.22 : 0;
-    this.panX += (want - this.panX) * (1 - Math.exp(-dt * 1.6));
     this.shake *= Math.exp(-dt * 8);
     const jx = Math.sin(this.t * 71) * this.shake * 0.5, jy = Math.cos(this.t * 57) * this.shake * 0.5;
-    const cam = stage.camera, cx = this.panX + Math.sin(this.t * 0.2) * 0.8, cy = EYE;
-    cam.position.set(cx, cy, DIST); cam.rotation.set(0, 0, 0); cam.updateMatrixWorld();
+    // The arena was drawn from exactly here. A shake moves the picture and the 3D together.
+    const cam = stage.camera, e = cam.projectionMatrix.elements;
+    cam.position.set(...CAMERA.from); cam.rotation.set(0, 0, 0); cam.updateMatrixWorld();
     cam.updateProjectionMatrix();
-    cam.projectionMatrix.elements[8] = -(cx + jx) / HALF_W; cam.projectionMatrix.elements[9] = (MID - cy + jy) / HALF_H;
+    e[8] = -jx / HALF_W; e[9] = (MID - EYE + jy) / HALF_H;
     cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
+    stage.slide(jx / HALF_W * 50, jy / HALF_H * 50);
 
     for (const c of this.parts) c.flush();
     this.tags.flush();

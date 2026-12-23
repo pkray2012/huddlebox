@@ -5,4 +5,4 @@
 .players .bar { flex: 1; height: .65vw; border-radius: 9vw; background: rgba(255, 255, 255, .14); overflow: hidden; }
 .players .bar u { display: block; height: 100%; border-radius: 9vw; background: var(--c); transition: width .5s; }
 .players .num { min-width: 2.6vw; text-align: right; }
-.log { flex: 0 1 auto; }
+

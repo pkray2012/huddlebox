@@ -163,6 +163,7 @@ hub.on('reload', (slot) => { const s = shooters.get(slot); if (s) startReload(s)
 hub.on('calib', (slot, m) => { const s = shooters.get(slot); if (s) { s.calib = !!m.on; if (s.calib) { s.x = s.tx = W / 2; s.y = s.ty = H / 2; } } });
 hub.on('start', () => start());
 addEventListener('keydown', (e) => { if (isOk(e)) start(); });
+await world.stage.ready; // the city picture, so it's there when the loading screen goes away
 hub.connect();
 setPhase('lobby');
 

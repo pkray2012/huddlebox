@@ -8,6 +8,7 @@ import {
 } from '../kit/tv.js';
 import { Chips, Big, hudEl, put, avatar, pop } from '../kit/hud.js';
 import { World } from './world.js';
+import { artReady } from '../kit/scenery.js';
 import { DRAG, Bot } from './engine.js';
 
 const TITLE = 'Drag Duel';
@@ -130,6 +131,7 @@ hub.on('run', (slot, m) => {
 });
 hub.on('start', () => start());
 addEventListener('keydown', (e) => { if (isOk(e)) start(); });
+await artReady(); // the drawings, so they're there when the loading screen goes away
 hub.connect();
 setPhase('lobby');
 

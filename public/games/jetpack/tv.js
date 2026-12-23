@@ -111,6 +111,7 @@ function skipArena(by) {
   nextMap = (nextMap + 1) % MAPS.length;
   const m = MAPS[nextMap];
   if (phase === 'lobby') game.setMap(m); // in the lobby, warm up on it right away
+  setTimeout(() => world.prepare(MAPS[(nextMap + 1) % MAPS.length]), 300);
   $('next-arena').innerHTML = `Next arena: <b style="color:${m.theme.edge}">${m.name}</b>`;
   renderSlots();
   announceArena();
@@ -182,6 +183,7 @@ hub.on('input', (slot, input) => {
 });
 hub.on('start', () => startCountdown());
 hub.on('skip', (slot) => skipArena(game.players.get(slot)?.name));
+await world.prepare(MAPS[nextMap]).ready; // the first arena's picture, so it's there when the loading screen goes away
 hub.connect();
 unlockAudio(); // works straight away in the TV app; browsers wait for the first key press
 

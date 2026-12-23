@@ -114,7 +114,7 @@ function rock(seed) {
 }
 
 /** Everything painted flat on the tiles: numbers, rims and the crown. Transparent elsewhere. */
-export function decals(N = 4096) {
+function decals(N = 4096) {
   const U = N / 10, c = document.createElement('canvas'); c.width = c.height = N;
   const g = c.getContext('2d');
   for (let n = 1; n <= SIZE; n++) {
@@ -167,3 +167,6 @@ export function build() {
   for (let q = 0; q < 4; q++) { const at = []; for (let i = 0; i < 9; i++) { const [x, z] = spot(-0.35); at.push(m(x, -0.5, z, r() * 6, 0.35 + r() * 0.85, r(), r(), 0.75)); } add('rock', rock(q + 3), at); }
   return parts;
 }
+
+/** Pictures the materials use. */
+export const images = () => ({ decals: decals() });

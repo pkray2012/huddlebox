@@ -404,6 +404,7 @@ addEventListener('keydown', (e) => {
   else if (table?.phase === 'done' && table.canDeal()) deal();
 });
 
+await world.stage.ready; // the board picture, so it's there when the loading screen goes away
 hub.connect();
 renderSetup();
 

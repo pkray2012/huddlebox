@@ -133,6 +133,7 @@ hub.on('leave', (p) => {
 hub.on('input', (slot, msg) => sim.setInput(slot, msg));
 hub.on('start', () => startMatch());
 addEventListener('keydown', (e) => { if (isOk(e)) startMatch(); });
+await world.ready; // the pictures, so they're there when the loading screen goes away
 hub.connect();
 setPhase('lobby');
 

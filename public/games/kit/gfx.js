@@ -79,33 +79,49 @@ export class Governor {
   }
 }
 
+/** Stand-in for polished things on slow TVs (userData.shine): their reflections come from one painted ball. */
+let ball = null;
+function painted({ color, vertexColors, fog }) {
+  ball ||= paint(256, 256, (g, w, h) => {
+    const l = g.createLinearGradient(0, 0, 0, h);
+    [[0, '#ffffff'], [0.2, '#e6e6e6'], [0.42, '#b8b8b8'], [0.5, '#d2d2d2'], [0.54, '#6e6e6e'], [0.75, '#7c7c7c'], [1, '#4a4a4a']].forEach(([k, c]) => l.addColorStop(k, c)); g.fillStyle = l; g.fillRect(0, 0, w, h);
+    g.filter = 'blur(5px)'; g.fillStyle = '#ffffff'; g.beginPath(); g.ellipse(w * 0.34, h * 0.24, 34, 13, -0.5, 0, 7); g.fill(); g.fillRect(w * 0.12, h * 0.45, w * 0.76, 5); g.filter = 'none';
+  });
+  const m = new THREE.MeshMatcapMaterial({ color, vertexColors, fog, matcap: ball });
+  m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('vec3 outgoingLight = diffuseColor.rgb * matcapColor.rgb;', 'vec3 outgoingLight = diffuseColor.rgb * matcapColor.rgb * 1.5 + max(matcapColor.rgb - 0.72, 0.0) * 1.6;'); };
+  return m;
+}
+
 export class Stage3D {
   /**
    * @param {object} o
    * @param {number} o.fov        vertical field of view in degrees
    * @param {boolean} o.shadows   allow real-time shadows (dropped on slow TVs)
-   * @param {string} o.backdrop  a picture drawn ahead of time from this camera; the 3D goes on top, see-through
+   * @param {string} o.backdrop  a picture drawn ahead of time from this camera; the 3D goes on top, see-through.
+   *   '' for a game that picks its picture later with show()
    */
   constructor({ fov = 45, near = 0.1, far = 400, shadows = true, exposure = 1, backdrop = null } = {}) {
     this.software = noGraphicsChip();
-    this.levels = backdrop ? LEVELS_OVER_PICTURE : LEVELS;
-    this.key = backdrop ? `${KEY}-over-picture` : KEY;
-    if (backdrop) shadows = false;
+    const over = backdrop !== null;
+    this.levels = over ? LEVELS_OVER_PICTURE : LEVELS;
+    this.key = over ? `${KEY}-over-picture` : KEY;
+    if (over) shadows = false;
     this.level = Math.max(readLevel(this.key, this.levels.length - 1), screenLines() > 1080 ? 0 : 1); // level 0 only differs on 4K
     this.sharpMs = 0; // frame time measured at full resolution, before lowering it
     this.wantShadows = shadows;
     const canvas = document.createElement('canvas');
     canvas.id = 'stage3d';
     document.body.prepend(canvas);
-    if (backdrop) {
+    if (over) {
       const img = new Image();
-      img.id = 'backdrop'; img.alt = ''; img.src = backdrop;
+      img.id = 'backdrop'; img.alt = ''; if (backdrop) img.src = backdrop;
       document.body.prepend(img);
       /** Resolves once the picture can be shown. Wait for it before hub.connect(). */
-      this.ready = img.decode().catch(() => {});
+      this.ready = (backdrop ? img.decode() : Promise.resolve()).catch(() => {});
+      this.picture = img;
     }
     try {
-      this.renderer = new THREE.WebGLRenderer({ canvas, antialias: !this.software, alpha: !!backdrop, powerPreference: 'high-performance', stencil: false });
+      this.renderer = new THREE.WebGLRenderer({ canvas, antialias: !this.software, alpha: over, powerPreference: 'high-performance', stencil: false });
     } catch (e) {
       document.body.insertAdjacentHTML('beforeend', '<p class="no-webgl">This TV can\'t show 3D graphics. Update "Android System WebView" from the Play Store and try again.</p>');
       throw e;
@@ -124,6 +140,19 @@ export class Stage3D {
     this.#apply();
   }
 
+  /** Put another picture (an <img>) behind the 3D. Wait for its decode() first, so it doesn't pop in. */
+  show(img) {
+    img.id = 'backdrop'; img.alt = ''; img.className = this.picture.className; img.style.transform = this.picture.style.transform;
+    this.picture.replaceWith(img); this.picture = img;
+  }
+  /** Move the picture by this many percent of the screen. It is drawn 4% oversized, so up to 2 leaves no gap. */
+  slide(x, y) {
+    const to = `translate(${x.toFixed(2)}%, ${y.toFixed(2)}%)`;
+    if (to === this.slid || !this.picture) return;
+    this.slid = to; this.picture.classList.add('roomy'); this.picture.style.transform = `${to} scale(1.04)`;
+  }
+  /** How many lines the screen can show. */
+  get lines() { return screenLines(); }
   get quality() { return this.software ? { ...SOFTWARE, matte: this.levels === LEVELS } : this.levels[this.level]; }
   get shadowsOn() { return this.wantShadows && this.quality.shadows > 0; }
   /** True on slow TVs. Games can skip extras then. */
@@ -175,7 +204,7 @@ export class Stage3D {
       if (!m?.isMeshStandardMaterial) return;
       if (!this.plain.has(m)) {
         const { color, map, emissive, emissiveMap, emissiveIntensity, vertexColors, transparent, opacity, side, alphaTest, depthWrite, depthTest, blending, toneMapped, fog, flatShading } = m;
-        this.plain.set(m, new THREE.MeshLambertMaterial({ color, map, emissive, emissiveMap, emissiveIntensity, vertexColors, transparent, opacity, side, alphaTest, depthWrite, depthTest, blending, toneMapped, fog, flatShading }));
+        this.plain.set(m, m.userData.shine ? painted(m) : new THREE.MeshLambertMaterial({ color, map, emissive, emissiveMap, emissiveIntensity, vertexColors, transparent, opacity, side, alphaTest, depthWrite, depthTest, blending, toneMapped, fog, flatShading }));
       }
       o.material = this.plain.get(m);
     });
@@ -391,7 +420,8 @@ export function lightPool(color, w, d = w, opacity = 0.6) {
 // One draw call for every spark, flame and glow on screen.
 
 // Adds light and leaves see-through alone, so glows also brighten a picture behind the canvas.
-const GLOW = { blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
+/** Blending for light: brightens what's behind it, also when that is a pre-drawn picture under the canvas. */
+export const GLOW = { blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
 
 export class Fx {
   constructor(scene, max = 900) {

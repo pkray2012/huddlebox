@@ -8,6 +8,7 @@ html, body {
   margin: 0; height: 100%; overflow: hidden; background: #07060d;
   color: #f4f1ff; font-family: Outfit, system-ui, sans-serif; cursor: none;
 }
+#backdrop.roomy { will-change: transform; }
 canvas, #backdrop { position: fixed; inset: 0; width: 100vw; height: 100vh; object-fit: contain; display: block; }
 .hidden { display: none !important; }
 h1, h2, h3, .display { font-family: "Baloo 2", system-ui, sans-serif; }
@@ -136,7 +137,7 @@ h1, h2, h3, .display { font-family: "Baloo 2", system-ui, sans-serif; }
 .players .row { display: flex; align-items: center; gap: .8vw; padding: .45vw .9vw .45vw .5vw; border-radius: 99vw; background: rgba(20, 16, 38, .82); box-shadow: inset 0 0 0 .08vw rgba(255, 255, 255, .1); font-weight: 700; font-size: 1.2vw; }
 .players .row.on { background: color-mix(in srgb, var(--c) 30%, #17122b); box-shadow: inset 0 0 0 .16vw var(--c); }
 .players .row .num { margin-left: auto; font: 800 1.5vw/1 "Baloo 2"; color: #fff; font-variant-numeric: tabular-nums; }
-.log { display: grid; gap: .35vw; align-content: start; font-size: 1.12vw; font-weight: 500; flex: 1; min-height: 0; overflow: hidden; }
+.log { display: grid; gap: .35vw; align-content: start; font-size: 1.12vw; font-weight: 500; flex: 0 1 auto; min-height: 0; overflow: hidden; }
 .log p { margin: 0; } .log p:nth-child(2) { opacity: .8; } .log p:nth-child(3) { opacity: .6; } .log p:nth-child(n+4) { opacity: .42; }
 
 #toasts { position: fixed; z-index: 6; left: 50%; bottom: 2.2vw; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: .5vw; pointer-events: none; }

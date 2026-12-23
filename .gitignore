@@ -8,3 +8,4 @@ android/local.properties
 android/scripts/out/
 android/scripts/node_modules/
 server/.cert/
+__pycache__/

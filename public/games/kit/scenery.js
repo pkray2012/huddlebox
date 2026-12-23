@@ -1,5 +1,5 @@
-// Roadside scenery shared by the racing games: painted sunset sky, palms,
-// buildings with lit windows, street lamps. Each kind is one instanced draw call.
+// Roadside scenery shared by the racing games: sky, palms, buildings, street lamps.
+// Each kind is one instanced draw call.
 
 import { THREE, paint, rng, makeNoise, tint, merge, slab, Crowd } from './gfx.js';
 
@@ -65,31 +65,6 @@ export class Sky {
   follow(cam, y = 0) { this.mesh.position.set(cam.position.x, y + this.up, cam.position.z - this.dist); }
 }
 
-export function palmGeo(seed = 1) {
-  const r = rng(seed), parts = [], H = 7.5, bend = 0.9;
-  const trunk = [];
-  for (let i = 0; i <= 10; i++) { const k = i / 10; trunk.push(new THREE.Vector3(bend * k * k, H * k, 0)); }
-  const tube = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(trunk), 26, 0.19, 7);
-  parts.push(tint(tube, '#7a563c'));
-  // Bark rings and a crown bulb.
-  for (let i = 1; i < 14; i++) { const k = i / 14, g = new THREE.CylinderGeometry(0.2, 0.215, 0.09, 7); g.translate(bend * k * k, H * k, 0); parts.push(tint(g, '#5d3f2c')); }
-  const bulb = new THREE.SphereGeometry(0.36, 8, 6); bulb.translate(bend, H - 0.05, 0); parts.push(tint(bulb, '#4c6a34'));
-  // Fronds: folded, drooping strips.
-  for (let f = 0; f < 13; f++) {
-    const a = (f / 13) * 6.283 + r() * 0.3, len = 3.6 + r() * 0.9, pos = [], idx = [];
-    for (let i = 0; i <= 6; i++) {
-      const k = i / 6, x = len * k, y = 0.7 * Math.sin(k * 2.2) - 2.2 * k * k * (0.7 + (f % 3) * 0.25), w = 0.66 * Math.sin(Math.min(1, k * 1.25 + 0.12) * Math.PI) + 0.02;
-      pos.push(x, y - w * 0.45, -w, x, y, 0, x, y - w * 0.45, w);
-      if (i) { const b = i * 3; idx.push(b - 3, b - 2, b, b, b - 2, b + 1, b - 2, b - 1, b + 1, b + 1, b - 1, b + 2); }
-    }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
-    g.rotateY(a); g.translate(bend, H, 0);
-    parts.push(tint(g, ['#2f8f58', '#3aa565', '#27784c'][f % 3]));
-  }
-  return merge(parts);
-}
-
 export function lampGeo() {
   const parts = [];
   const pole = new THREE.CylinderGeometry(0.07, 0.12, 8, 8); pole.translate(0, 4, 0); parts.push(tint(pole, '#3b3a4c'));
@@ -98,27 +73,48 @@ export function lampGeo() {
   return merge(parts);
 }
 
-/** Window lights for tower blocks: dark glass with warm and cool rooms. */
-export function windowTexture(seed = 3, lit = 0.42) {
-  const r = rng(seed);
-  return paint(256, 512, (g, w, h) => {
-    g.fillStyle = '#15121f'; g.fillRect(0, 0, w, h);
-    for (let y = 0; y < 32; y++) for (let x = 0; x < 12; x++) {
-      const on = r() < lit, c = on ? ['#ffd48a', '#ffbf6e', '#fff0c8', '#9fd8ff', '#ff9ad0'][Math.floor(r() * 5)] : ['#2a2540', '#322b4a', '#241f38'][Math.floor(r() * 3)];
-      g.fillStyle = c; g.fillRect(x * 21.3 + 4, y * 16 + 4, 14, 9);
-    }
-  }, { repeat: [1, 1] });
-}
+// ---- Pre-drawn surfaces (tools/scenery/racing) ----------------------------------------------
 
-/** Tower blocks. put(x, z, w, h, d, tone) each frame, then flush(). */
+const loads = [], loader = new THREE.TextureLoader();
+/** A drawn surface from kit/art. repeat: how often it fits on the mesh; its pattern has no seams. */
+export function art(name, repeat = null) {
+  const t = loader.load(`/games/kit/art/${name}.webp`, () => done(), undefined, () => done());
+  let done; loads.push(new Promise((ok) => { done = ok; }));
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...repeat); }
+  return t;
+}
+/** Resolves once every art() so far has loaded. Wait for it before hub.connect(). */
+export const artReady = () => Promise.all(loads);
+
+/** Buildings with real-looking fronts: rooms, balconies, brick. put(x, z, w, h, d, tone, style) each frame, then flush(). */
 export class Towers {
-  constructor(scene, max, seed = 3, glow = 0.9, lit = 0.42) {
+  constructor(scene, max) {
     const g = new THREE.BoxGeometry(1, 1, 1); g.translate(0, 0.5, 0);
-    for (let i = 8; i < 16; i++) g.attributes.uv.setXY(i, 0.004, 0.004);   // plain roofs, no windows on top
-    const tex = windowTexture(seed, lit);
-    this.crowd = new Crowd(scene, g, new THREE.MeshLambertMaterial({ color: '#a99fc4', map: tex, emissiveMap: tex, emissive: '#ffffff', emissiveIntensity: glow }), max, { colors: true });
+    // The light is in the drawing already. Sides turned from the sun are darker, and roofs are plain.
+    const n = g.attributes.normal, col = [];
+    for (let i = 0; i < n.count; i++) { const k = Math.abs(n.getY(i)) > 0.5 ? 0.12 : n.getX(i) < -0.5 ? 1 : n.getX(i) > 0.5 ? 0.6 : 0.78; col.push(k, k, k); }
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    this.styles = [0, 1, 2, 3].map((i) => {
+      const mat = new THREE.MeshBasicMaterial({ map: art(`front${i}`, [1, 1]), vertexColors: true });
+      // A front is 8 rooms of 3 m wide and 8 floors of 3.5 m high. Show whole ones, however big the building is.
+      mat.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <uv_vertex>', `#include <uv_vertex>
+        vMapUv *= floor(vec2(length((abs(normal.x) > 0.5 ? instanceMatrix[2] : instanceMatrix[0]).xyz) / 3.0, length(instanceMatrix[1].xyz) / 3.5) + 0.5) / 8.0;`); };
+      mat.customProgramCacheKey = () => 'front';
+      return new Crowd(scene, g, mat, max, { colors: true });
+    });
     this.m = new THREE.Matrix4();
   }
-  put(x, z, w, h, d, tone = '#ffffff') { this.m.makeScale(w, h, d).setPosition(x, 0, z); this.crowd.put(this.m, tone); }
-  flush() { this.crowd.flush(); }
+  put(x, z, w, h, d, tone = '#ffffff', style = 0) { this.m.makeScale(w, h, d).setPosition(x, 0, z); this.styles[style % 4].put(this.m, tone); }
+  flush() { for (const s of this.styles) s.flush(); }
+}
+
+/** Palms, drawn on cards that face the camera. put(x, z, size, kind) from far to near, then flush(). */
+export class Palms {
+  constructor(scene, max) {
+    this.kinds = [0, 1].map((i) => new Crowd(scene, new THREE.PlaneGeometry(9.2, 10).translate(0, 4.8, 0), new THREE.MeshBasicMaterial({ map: art(`palm${i}`), transparent: true, alphaTest: 0.3 }), max));
+    this.m = new THREE.Matrix4();
+  }
+  put(x, z, size, kind) { this.kinds[kind % 2].put(this.m.makeScale(size, size, size).setPosition(x, -0.1, z)); }
+  flush() { for (const k of this.kinds) k.flush(); }
 }
