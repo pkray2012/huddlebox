@@ -115,7 +115,7 @@ A game keeps its rules in plain files that Node can test, and a `world.js` that 
 
 ## Loading
 
-The hub covers a starting game with a loading screen, on the TV and on every phone, and takes it away once the game has drawn a few frames after `hub.connect()`. So build the world before calling `connect()`. A game that shows nothing within a minute is closed and the menu comes back with a message.
+The hub covers a starting game with a loading screen, on the TV and on every phone, and takes it away once the game has drawn a few frames after `hub.connect()`. So build the world before calling `connect()`. A game that shows nothing within two minutes is closed and the menu comes back with a message.
 
 ## Ending a game
 

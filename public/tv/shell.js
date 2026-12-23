@@ -6,9 +6,10 @@
 //
 // Messages on the wire (all JSON with a type `t`):
 //   phone -> TV:  ping, lag, pick {id}, menu, g {m}   (g wraps a game's own message)
-//   TV -> phone:  pong, you, lobby, sel, launch, g {m}
+//   TV -> phone:  pong, you, lobby, sel, launch, up (the game is on screen), g {m}
 
 import { APP_NAME } from '/config.js';
+import { noGraphicsChip } from '/games/kit/gpu.js';
 
 const $ = (id) => document.getElementById(id);
 const COLORS = ['#39f0ff', '#ff4fd8', '#ffd23f', '#7dff6a', '#ff8a3d', '#a77bff', '#ff4f6a', '#f2f5ff'];
@@ -194,7 +195,7 @@ function launch(id) {
 
 // ---- Loading screen -----------------------------------------------------------------
 
-const LOAD_LIMIT = 60000; // ms before giving up on a game that never shows a picture
+const LOAD_LIMIT = 120000; // ms before giving up on a game that never shows a picture
 let loading = false, loadTimer = 0;
 
 function showLoader(g) {
@@ -204,6 +205,8 @@ function showLoader(g) {
   $('l-title').textContent = g.title;
   $('l-tagline').textContent = g.tagline || '';
   $('l-cover').src = g.cover || g.card ? `/games/${g.id}/${encodeURI(g.cover || g.card)}` : '';
+  // Without a graphics chip, moving dots would take the processor time the game needs to load.
+  el.classList.toggle('still', noGraphicsChip());
   el.classList.remove('hidden', 'done');
   clearTimeout(loadTimer);
   loadTimer = setTimeout(() => {
