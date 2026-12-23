@@ -5,10 +5,11 @@
 
 import { Hub } from '/sdk/tv.js';
 import {
-  NEON, createStage, loop, backdrop, glow, withAlpha, roundRect, Particles, sfx,
-  mountTvChrome, renderLobby, showResults, hideResults, toast, isOk, drawDie, Turns, lerp,
+  NEON, loop, sfx, mountTvChrome, renderLobby, showResults, hideResults, toast, isOk, Turns, lerp, escapeHtml,
 } from '../kit/tv.js';
-import { TRACK, SAFE, HOME, HOME_COLUMN, YARD, SEATS_FOR, MAX_SIXES, cellOf, canMove, advance, captures } from './rules.js';
+import { hudEl, put, avatar } from '../kit/hud.js';
+import { World } from './world.js';
+import { HOME, SEATS_FOR, MAX_SIXES, cellOf, canMove, advance, captures } from './rules.js';
 
 const TITLE = 'Ludo';
 const COLOR = NEON.yellow;
@@ -25,79 +26,24 @@ mountTvChrome({
   ],
 });
 
-// ---- Geometry ------------------------------------------------------------------------
+/** Grid cell [col, row] -> board position with the centre at 0, 0. */
+const at = ([c, r]) => ({ x: c - 7.5, z: r - 7.5 });
 
-const B = { x: 60, y: 40, size: 1000 };
-const C = B.size / 15;
-const px = ([c, r]) => ({ x: B.x + c * C, y: B.y + r * C });
-
-const { ctx } = createStage(document.getElementById('stage'));
-const fx = new Particles(400);
+const world = new World();
 const hub = new Hub();
 const turns = new Turns({ limit: TURN_SECONDS });
 
-/** Players in the game: slot -> { slot, name, color, seat, tokens: [p x4], view: [{x,y}], queue: [[...]], caps, home } */
+/** Players in the game: slot -> { slot, name, color, seat, tokens: [p x4], view: [{x,z,h}], queue: [[...]], caps, home } */
 const players = new Map();
 let seatColors = [NEON.cyan, NEON.green, NEON.pink, NEON.yellow];
-let boardImg = drawBoard();
+world.paintBoard(seatColors);
 let phase = 'lobby';   // lobby | play | end
 let step = 'roll';     // roll | pick | move
-let roll = 6, sixes = 0, die = { n: 6, spin: 0, color: COLOR };
+let roll = 6, sixes = 0;
 let log = [];
 let quietJoins = true;
 
 function say(text, color = NEON.text) { log.unshift({ text, color }); log = log.slice(0, 5); }
-
-function drawBoard() {
-  const c = backdrop({ tint: COLOR, grid: 0 });
-  const g = c.getContext('2d');
-  // Base.
-  roundRect(g, B.x - 10, B.y - 10, B.size + 20, B.size + 20, 26);
-  g.fillStyle = '#0d1226'; g.fill();
-  g.strokeStyle = withAlpha(COLOR, 0.3); g.lineWidth = 4; g.stroke();
-  // Yards.
-  YARD.forEach(([cc, rr], seat) => {
-    const col = seatColors[seat];
-    const { x, y } = px([cc, rr]);
-    roundRect(g, x + 8, y + 8, C * 6 - 16, C * 6 - 16, 22);
-    g.fillStyle = withAlpha(col, 0.12); g.fill();
-    g.strokeStyle = col; g.lineWidth = 4; g.stroke();
-    roundRect(g, x + C, y + C, C * 4, C * 4, 18);
-    g.fillStyle = '#0b0f1a'; g.fill();
-    g.strokeStyle = withAlpha(col, 0.5); g.lineWidth = 2; g.stroke();
-    for (let i = 0; i < 4; i++) {
-      const p = px(cellOf(seat, -1, i));
-      g.beginPath(); g.arc(p.x, p.y, C * 0.42, 0, Math.PI * 2);
-      g.strokeStyle = withAlpha(col, 0.45); g.lineWidth = 3; g.stroke();
-    }
-  });
-  // Track.
-  const cell = (cr, fill, stroke = 'rgba(255,255,255,0.12)') => {
-    const { x, y } = px(cr);
-    g.fillStyle = fill; g.fillRect(x + 2, y + 2, C - 4, C - 4);
-    g.strokeStyle = stroke; g.lineWidth = 2; g.strokeRect(x + 2, y + 2, C - 4, C - 4);
-  };
-  TRACK.forEach((cr, i) => {
-    const seat = [0, 13, 26, 39].indexOf(i);
-    cell(cr, seat >= 0 ? withAlpha(seatColors[seat], 0.45) : '#141b36', seat >= 0 ? seatColors[seat] : undefined);
-    if (SAFE.has(i)) {
-      const { x, y } = px(cr);
-      g.font = '700 34px system-ui, sans-serif'; g.textAlign = 'center';
-      g.fillStyle = seat >= 0 ? '#05070f' : withAlpha(NEON.text, 0.5);
-      g.fillText('★', x + C / 2, y + C / 2 + 12);
-    }
-  });
-  HOME_COLUMN.forEach((col, seat) => col.forEach((cr) => cell(cr, withAlpha(seatColors[seat], 0.3), withAlpha(seatColors[seat], 0.8))));
-  // Centre: four triangles.
-  const ctr = px([7.5, 7.5]);
-  const corners = [px([6, 6]), px([9, 6]), px([9, 9]), px([6, 9])];
-  [[3, 0], [0, 1], [1, 2], [2, 3]].forEach(([a, b], seat) => {
-    g.beginPath(); g.moveTo(corners[a].x, corners[a].y); g.lineTo(corners[b].x, corners[b].y); g.lineTo(ctr.x, ctr.y); g.closePath();
-    g.fillStyle = withAlpha(seatColors[seat], 0.55); g.fill();
-    g.strokeStyle = '#0b0f1a'; g.lineWidth = 3; g.stroke();
-  });
-  return c;
-}
 
 // ---- Flow -------------------------------------------------------------------------------
 
@@ -121,16 +67,16 @@ function start() {
   if (slots.length < 2) { toast('Ludo needs at least 2 players', NEON.yellow); return; }
   players.clear();
   const seats = SEATS_FOR[slots.length];
-  seatColors = Array(4).fill('#3a4266'); // empty seats stay grey
+  seatColors = Array(4).fill('#8a8494'); // empty seats stay grey
   slots.forEach((slot, k) => {
     const p = hub.players.get(slot);
     const seat = seats[k];
     seatColors[seat] = p.color;
     const pl = { slot, name: p.name, color: p.color, seat, tokens: [-1, -1, -1, -1], view: [], queue: [], caps: 0 };
-    pl.view = pl.tokens.map((q, i) => px(cellOf(seat, q, i)));
+    pl.view = pl.tokens.map((q, i) => ({ ...at(cellOf(seat, q, i)), h: 0 }));
     players.set(slot, pl);
   });
-  boardImg = drawBoard();
+  world.paintBoard(seatColors);
   turns.reset(slots);
   log = [];
   say('Roll a 6 to bring a token out', COLOR);
@@ -149,7 +95,7 @@ function doRoll(slot, auto = false) {
   if (phase !== 'play' || step !== 'roll' || !pl || pl.slot !== slot) return;
   roll = 1 + Math.floor(Math.random() * 6);
   step = 'move';
-  die = { n: roll, spin: 1, color: pl.color };
+  world.die.roll(roll);
   sfx.roll();
   hub.send(slot, { t: 'rolled', n: roll });
   if (auto) say(`${pl.name} was too slow, auto-rolled`, NEON.muted);
@@ -183,7 +129,7 @@ function moveToken(pl, i) {
   const to = advance(from, roll);
   // Hop square by square.
   const path = from < 0 ? [0] : Array.from({ length: to - from }, (_, k) => from + k + 1);
-  pl.queue.push({ i, cells: path.map((p) => px(cellOf(pl.seat, p, i))), k: 0, t: 0, done: () => landed(pl, i, to) });
+  pl.queue.push({ i, cells: path.map((p) => at(cellOf(pl.seat, p, i))), k: 0, t: 0, done: () => landed(pl, i, to) });
 }
 
 function landed(pl, i, to) {
@@ -192,11 +138,9 @@ function landed(pl, i, to) {
   const hits = captures([...players.values()], pl.seat, to);
   for (const { player, i: j } of hits) {
     player.tokens[j] = -1;
-    const home = px(cellOf(player.seat, -1, j));
+    const home = at(cellOf(player.seat, -1, j));
     player.queue.push({ i: j, cells: [home], k: 0, t: 0, slow: true });
-    const at = player.view[j];
-    fx.burst(at.x, at.y, player.color, 30, 420, 0.7);
-    fx.ring(at.x, at.y, pl.color, 120, 0.5);
+    world.sparkle(player.view[j].x, player.view[j].z, player.color);
     say(`${pl.name} sent ${player.name} home!`, pl.color);
     hub.send(player.slot, { t: 'buzz', p: [200, 80, 200] });
     sfx.bad();
@@ -204,8 +148,7 @@ function landed(pl, i, to) {
     again = true;
   }
   if (to === HOME) {
-    const at = pl.view[i];
-    fx.burst(at.x, at.y, pl.color, 40, 400, 0.8);
+    world.sparkle(pl.view[i].x, pl.view[i].z, pl.color, true);
     sfx.good();
     say(`${pl.name} got a token home!`, pl.color);
     again = true;
@@ -223,8 +166,7 @@ function endTurn(again) {
 
 function finish(winner) {
   sfx.win();
-  const ctr = px([7.5, 7.5]);
-  fx.burst(ctr.x, ctr.y, winner.color, 100, 700, 1.3);
+  world.sparkle(0, 0, winner.color, true);
   const home = (pl) => pl.tokens.filter((p) => p === HOME).length;
   const dist = (pl) => pl.tokens.reduce((s, p) => s + Math.max(0, p), 0);
   const ranked = [...players.values()].sort((a, b) => home(b) - home(a) || dist(b) - dist(a));
@@ -297,10 +239,8 @@ loop((dt, now) => {
     if (step === 'roll') doRoll(turns.current, true);
     else { const pl = current(); pick(pl.slot, bestOption(pl), true); }
   }
-  if (die.spin > 0) die.spin = Math.max(0, die.spin - dt * 1.6);
   for (const pl of players.values()) animate(pl, dt);
-  fx.update(dt);
-  draw(now);
+  draw(dt, now);
 });
 
 /** Auto-move choice: capture if possible, else the token furthest along. */
@@ -315,15 +255,16 @@ function animate(pl, dt) {
   const job = pl.queue[0];
   if (!job) return;
   const v = pl.view[job.i];
-  if (!job.from) job.from = { x: v.x, y: v.y };
+  if (!job.from) job.from = { x: v.x, z: v.z };
   job.t += dt / (job.slow ? 0.45 : 0.15);
   const k = Math.min(1, job.t);
   const to = job.cells[job.k];
   const e = k * k * (3 - 2 * k);
   v.x = lerp(job.from.x, to.x, e);
-  v.y = lerp(job.from.y, to.y, e) - Math.sin(k * Math.PI) * (job.slow ? 60 : 14);
+  v.z = lerp(job.from.z, to.z, e);
+  v.h = Math.sin(k * Math.PI) * (job.slow ? 3 : 0.55);
   if (k >= 1) {
-    v.x = to.x; v.y = to.y;
+    v.x = to.x; v.z = to.z; v.h = 0;
     if (!job.slow) sfx.step();
     job.k++; job.t = 0; job.from = null;
     if (job.k >= job.cells.length) { pl.queue.shift(); job.done?.(); }
@@ -332,77 +273,32 @@ function animate(pl, dt) {
 
 // ---- Rendering --------------------------------------------------------------------------------
 
-function draw(now) {
-  ctx.drawImage(boardImg, 0, 0);
+const panel = hudEl('side-panel');
+panel.innerHTML = '<h1 class="title">Ludo</h1><div class="box turn" id="turn"></div><div class="players" id="players"></div><div class="box log" id="log"></div>';
+
+function draw(dt, now) {
   const cur = current();
   const movable = phase === 'play' && step === 'pick' && cur ? options(cur) : [];
-  // Tokens sharing a square fan out a little.
-  const seen = new Map();
-  for (const pl of players.values()) {
-    pl.view.forEach((v, i) => {
-      const key = `${Math.round(v.x)},${Math.round(v.y)}`;
-      const n = seen.get(key) ?? 0;
-      seen.set(key, n + 1);
-      const x = v.x + n * 9, y = v.y - n * 9;
-      const pickable = cur === pl && movable.includes(i);
-      if (pickable || (cur === pl && phase === 'play')) glow(ctx, x, y, pl.color, pickable ? 56 + Math.sin(now * 7) * 8 : 34);
-      ctx.beginPath(); ctx.arc(x, y, C * 0.32, 0, Math.PI * 2);
-      ctx.fillStyle = pl.color; ctx.fill();
-      ctx.lineWidth = 4; ctx.strokeStyle = pickable ? '#ffffff' : '#05070f'; ctx.stroke();
-      ctx.beginPath(); ctx.arc(x, y, C * 0.14, 0, Math.PI * 2);
-      ctx.fillStyle = '#05070f'; ctx.fill();
-      if (pickable) {
-        ctx.font = '900 22px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#ffffff';
-        ctx.fillText(String(i + 1), x, y - C * 0.45);
-      }
-    });
-  }
-  fx.draw(ctx);
-  drawSide();
-}
+  // Pawns sharing a square stand side by side.
+  const groups = new Map(), pawns = [];
+  for (const pl of players.values()) pl.view.forEach((v, i) => {
+    const key = `${v.x.toFixed(1)},${v.z.toFixed(1)}`;
+    if (!groups.has(key)) groups.set(key, []);
+    const p = { x: v.x, z: v.z, h: v.h, color: pl.color, active: cur === pl && phase === 'play', pick: cur === pl && movable.includes(i) ? String(i + 1) : null };
+    groups.get(key).push(p); pawns.push(p);
+  });
+  for (const g of groups.values()) if (g.length > 1) g.forEach((p, i) => { const a = (i / g.length) * 6.283 + 0.6; p.x += Math.cos(a) * 0.24; p.z += Math.sin(a) * 0.24; });
+  world.draw(pawns, dt, now, phase);
 
-function drawSide() {
-  const x0 = 1120, w = 740;
-  ctx.textBaseline = 'alphabetic';
-  ctx.textAlign = 'left';
-  ctx.font = '900 64px system-ui, sans-serif';
-  ctx.fillStyle = COLOR;
-  ctx.fillText('LUDO', x0, 110);
-  const cur = current();
-  if (phase === 'play' && cur) {
-    ctx.font = '800 44px system-ui, sans-serif';
-    ctx.fillStyle = cur.color;
-    ctx.fillText(`${cur.name}'s turn`, x0, 190);
-    ctx.font = '500 26px system-ui, sans-serif';
-    ctx.fillStyle = turns.left < 6 ? NEON.orange : NEON.muted;
+  panel.classList.toggle('hidden', phase === 'lobby');
+  if (phase === 'lobby') return;
+  if (cur) {
+    const secs = Math.ceil(turns.left);
     const what = step === 'roll' ? 'Roll on your phone' : step === 'pick' ? `Pick a token to move ${roll}` : 'Moving...';
-    ctx.fillText(step === 'move' ? what : `${what} · ${Math.ceil(turns.left)}s`, x0, 232);
+    put(document.getElementById('turn'), `${avatar(cur.name, cur.color)}<span><b>${escapeHtml(cur.name)}'s turn</b><small>${what}</small></span>${step === 'move' ? '' : `<i class="clock${secs < 6 ? ' low' : ''}">${secs}</i>`}`);
   }
-  drawDie(ctx, x0 + w - 100, 170, 120, die.n, die.spin > 0 ? NEON.text : die.color, die.spin > 0.05 ? die.spin * 3 : 0);
-
-  [...players.values()].sort((a, b) => a.seat - b.seat).forEach((pl, k) => {
-    const y = 300 + k * 84;
-    roundRect(ctx, x0, y, w, 70, 14);
-    ctx.fillStyle = cur === pl && phase === 'play' ? withAlpha(pl.color, 0.16) : 'rgba(255,255,255,0.04)';
-    ctx.fill();
-    ctx.font = '700 32px system-ui, sans-serif'; ctx.fillStyle = pl.color; ctx.textAlign = 'left';
-    ctx.fillText(pl.name, x0 + 24, y + 46);
-    // Four pips: filled = home, ring = on the board, dim = yard.
-    pl.tokens.forEach((p, i) => {
-      const cx = x0 + w - 200 + i * 44, cy = y + 35;
-      ctx.beginPath(); ctx.arc(cx, cy, 14, 0, Math.PI * 2);
-      if (p === HOME) { ctx.fillStyle = pl.color; ctx.fill(); }
-      else { ctx.strokeStyle = p < 0 ? withAlpha(pl.color, 0.3) : pl.color; ctx.lineWidth = 4; ctx.stroke(); }
-    });
-  });
-  ctx.font = '600 26px system-ui, sans-serif';
-  log.forEach((l, i) => {
-    ctx.globalAlpha = 1 - i * 0.17;
-    ctx.fillStyle = l.color;
-    ctx.fillText(l.text, x0, 720 + i * 42);
-  });
-  ctx.globalAlpha = 1;
-  ctx.font = '500 22px system-ui, sans-serif';
-  ctx.fillStyle = NEON.muted;
-  ctx.fillText('★ safe squares · 6, capture or home = roll again', x0, 1000);
+  put(document.getElementById('players'), [...players.values()].sort((a, b) => a.seat - b.seat).map((pl) =>
+    `<div class="row${cur === pl && phase === 'play' ? ' on' : ''}" style="--c:${pl.color}">${avatar(pl.name, pl.color)}${escapeHtml(pl.name)}
+      <span class="num pips">${pl.tokens.map((p) => `<u class="${p === HOME ? 'home' : p < 0 ? '' : 'out'}"></u>`).join('')}</span></div>`).join(''));
+  put(document.getElementById('log'), log.map((l) => `<p>${escapeHtml(l.text)}</p>`).join(''));
 }

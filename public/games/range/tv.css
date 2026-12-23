@@ -1,0 +1,20 @@
+.sight { position: absolute; left: 0; top: 0; width: 0; height: 0; will-change: transform; }
+.sight svg { position: absolute; width: 6.25vw; height: 6.25vw; left: -3.125vw; top: -3.125vw; overflow: visible; }
+.sight .ret { fill: none; stroke: var(--c); stroke-width: 4.5; filter: drop-shadow(0 0 2px #000); transition: transform .08s; }
+.sight .dot { fill: #fff; }
+.sight .reload { fill: none; stroke: #fff; stroke-width: 5; stroke-dasharray: var(--load, 0) 100; transform: rotate(-90deg); opacity: 0; }
+.sight.loading .reload { opacity: 1; }
+.sight.flash .ret { transform: scale(1.5); }
+.sight .arrow { display: none; fill: var(--c); stroke: #14101f; stroke-width: 4; transform: rotate(var(--turn)); }
+.sight.off .ret, .sight.off .dot, .sight.off .reload { display: none; } .sight.off .arrow { display: block; }
+.sight b { position: absolute; top: 2.7vw; left: 0; transform: translateX(-50%); padding: .1vw .7vw; border-radius: 9vw; font-size: .95vw; font-weight: 700; background: rgba(12, 9, 26, .8); box-shadow: inset 0 0 0 .1vw var(--c); white-space: nowrap; }
+.sight i { display: none; position: absolute; top: 4.4vw; left: 0; transform: translateX(-50%); font: 600 .9vw Outfit; white-space: nowrap; }
+.sight.empty i { display: block; }
+.clock-pill { position: absolute; left: 50%; top: 1.2vw; transform: translateX(-50%); min-width: 7vw; text-align: center; padding: .5vw 1.6vw 0; border-radius: 9vw; font: 800 3.6vw/1.1 "Baloo 2"; font-variant-numeric: tabular-nums; background: rgba(16, 12, 34, .85); box-shadow: inset 0 0 0 .14vw rgba(255, 255, 255, .2); }
+.clock-pill.low { color: #ff6b7a; box-shadow: inset 0 0 0 .2vw #ff4f6a, 0 0 2vw rgba(255, 60, 90, .5); }
+.mult { font: 800 1.5vw/1 "Baloo 2"; color: #ffd76a; padding-top: .2vw; }
+.calibrate { position: absolute; left: 50%; top: 50%; width: 0; }
+.calibrate span { position: absolute; left: -4.7vw; top: -4.7vw; width: 9.4vw; height: 9.4vw; border-radius: 50%; background: radial-gradient(circle, #ff3f70 0 14%, #fff 15% 38%, #18b8f0 39% 62%, #fff 63% 86%, #18b8f0 87%); box-shadow: 0 0 5vw rgba(255, 255, 255, .5); animation: aim .7s ease-in-out infinite alternate; }
+.calibrate b, .calibrate small { position: absolute; top: 5.6vw; left: 0; transform: translateX(-50%); white-space: nowrap; font: 700 2vw "Baloo 2"; text-shadow: 0 .1vw .6vw #000; }
+.calibrate small { top: 8.4vw; font: 600 1.2vw Outfit; }
+@keyframes aim { to { transform: scale(1.1); } }

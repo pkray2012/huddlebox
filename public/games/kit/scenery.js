@@ -34,6 +34,7 @@ export function skyTexture({ stops, sun = null, clouds = '#ffb08a', cloudAlpha =
     cg.putImageData(img, 0, 0);
     g.imageSmoothingQuality = 'high';
     g.drawImage(c, 0, 0, w, hz);
+    g.fillStyle = city || hills[hills.length - 1] || stops[stops.length - 1][1]; g.fillRect(0, hz, w, h - hz);
     // Mountains, two ranges.
     hills.forEach((col, k) => {
       g.fillStyle = col; g.beginPath(); g.moveTo(0, hz + 4);
@@ -111,9 +112,10 @@ export function windowTexture(seed = 3, lit = 0.42) {
 
 /** Tower blocks. put(x, z, w, h, d, tone) each frame, then flush(). */
 export class Towers {
-  constructor(scene, max, seed = 3, glow = 0.9) {
+  constructor(scene, max, seed = 3, glow = 0.9, lit = 0.42) {
     const g = new THREE.BoxGeometry(1, 1, 1); g.translate(0, 0.5, 0);
-    const tex = windowTexture(seed);
+    for (let i = 8; i < 16; i++) g.attributes.uv.setXY(i, 0.004, 0.004);   // plain roofs, no windows on top
+    const tex = windowTexture(seed, lit);
     this.crowd = new Crowd(scene, g, new THREE.MeshStandardMaterial({ color: '#8a7fa8', map: tex, emissiveMap: tex, emissive: '#ffffff', emissiveIntensity: glow, roughness: 0.35, metalness: 0.2 }), max, { colors: true });
     this.m = new THREE.Matrix4();
   }
