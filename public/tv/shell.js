@@ -142,6 +142,7 @@ async function loadGames() {
     } catch { return null; } // a broken game folder shouldn't take the menu down
   }));
   games = list.filter(Boolean);
+  buildCards();
   renderCards();
   toAll(lobbyMsg());
 }
@@ -289,33 +290,67 @@ function select(i) {
 
 // ---- Rendering --------------------------------------------------------------------
 
-function renderCards() {
-  const html = games.map((g, i) => {
-    const cls = ['card', i === selected ? 'sel' : '', canStart(g) ? '' : 'disabled'].join(' ');
-    const art = g.card ? `<img src="/games/${g.id}/${encodeURI(g.card)}" alt="">` : '';
-    return `<div class="${cls}" style="--c:${g.color}" role="option">${art}<div class="label">${escapeHtml(g.title)}</div></div>`;
-  });
-  // Fill the first row so a short library doesn't look empty.
-  for (let i = games.length; i < COLUMNS; i++) html.push('<div class="card soon">More games coming soon</div>');
+let shownCover = null;
+
+/** Cards are built once per library; after that only classes change, so images never reload. */
+function buildCards() {
+  const html = games.map((g) => `<div class="card" style="--c:${g.color}" role="option">
+    ${g.card ? `<img src="/games/${g.id}/${encodeURI(g.card)}" alt="">` : ''}
+    <div class="label">${escapeHtml(g.title)}</div><span class="need hidden">${g.minPlayers}+ players</span></div>`);
+  // Fill the last row so the library doesn't look cut off.
+  for (let i = games.length; i % COLUMNS; i++) html.push('<div class="card soon">More games coming soon</div>');
   $('cards').innerHTML = html.join('');
+}
+
+function renderCards() {
+  const cards = $('cards').children;
+  games.forEach((g, i) => {
+    const ready = canStart(g), sel = i === selected;
+    cards[i].classList.toggle('sel', sel);
+    cards[i].classList.toggle('disabled', !ready);
+    cards[i].setAttribute('aria-selected', sel);
+    cards[i].querySelector('.need').classList.toggle('hidden', ready);
+  });
   // Long libraries scroll: keep the selected card on screen.
-  $('cards').children[selected]?.scrollIntoView({ block: 'nearest' });
+  cards[selected]?.scrollIntoView({ block: 'nearest' });
 
   const g = games[selected];
   if (!g) return;
+  $('details').style.setProperty('--c', g.color);
   $('d-title').textContent = g.title;
-  $('d-title').style.color = g.color;
   $('d-tagline').textContent = g.tagline || '';
   const range = g.minPlayers === g.maxPlayers ? `${g.maxPlayers}` : `${g.minPlayers}-${g.maxPlayers}`;
-  $('d-meta').innerHTML = `${range} players` + (canStart(g) ? '' : ` · <span class="warn">needs ${g.minPlayers - players.size} more to start</span>`);
+  const missing = g.minPlayers - players.size;
+  $('d-meta').innerHTML = `<span>${range} players</span>` + (canStart(g) ? '<span class="play">Ready to play</span>' : `<span class="warn">Needs ${missing} more</span>`);
+  showCover(g);
   renderMenuHint();
+}
+
+/** Puts the selected game's art in the banner and its colors behind the whole menu. */
+function showCover(g) {
+  const src = g.cover || g.card ? `/games/${g.id}/${encodeURI(g.cover || g.card)}` : '';
+  if (shownCover === src) return;
+  shownCover = src;
+  const img = new Image();
+  img.onload = () => {
+    if (shownCover !== src) return; // moved on while it loaded
+    const el = $('d-cover');
+    el.src = src;
+    el.classList.remove('swap');
+    requestAnimationFrame(() => el.classList.add('swap'));
+    const c = $('glow'), ctx = c.getContext('2d');
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, 0, 0, 6, 4);
+    ctx.drawImage(c, 0, 0, 6, 4, 0, 0, c.width, c.height);
+  };
+  img.src = src;
 }
 
 function renderMenuHint() {
   const host = players.get(hostSlot);
   $('menu-hint').innerHTML = host
-    ? `Press <b>OK</b> to play, or <b style="color:${host.color}">${escapeHtml(host.name)}</b> picks on their phone`
-    : 'Scan the QR code to join, then press <b>OK</b> to play';
+    ? `Press <b class="key">OK</b> to play, or <b style="color:${host.color}">${escapeHtml(host.name)}</b> picks on their phone`
+    : 'Scan the QR code to join, then press <b class="key">OK</b> to play';
 }
 
 const CROWN = '<svg class="host" viewBox="0 0 24 24" fill="currentColor"><path d="M3 7l4.5 4L12 4l4.5 7L21 7l-2 12H5z"/></svg>';
@@ -324,9 +359,10 @@ function renderPlayers() {
   const items = [];
   for (let slot = 0; slot < maxPlayers; slot++) {
     const p = players.get(slot);
-    if (!p) { items.push('<li class="empty"><span class="dot" style="background:#262d48"></span><span class="name">Open slot</span></li>'); continue; }
+    if (!p) { items.push('<li class="empty"><span class="face">+</span><span class="who"><span class="name">Join in</span></span></li>'); continue; }
     const lag = p.lag == null ? '' : `<span class="lag ${p.lag < 60 ? 'good' : p.lag < 120 ? 'ok' : 'bad'}">${p.lag} ms</span>`;
-    items.push(`<li class="${p.connected ? '' : 'lost'}"><span class="dot" style="background:${p.color};box-shadow:0 0 12px ${p.color}"></span><span class="name" style="color:${p.color}">${escapeHtml(p.name)}</span>${slot === hostSlot ? CROWN : ''}${lag}</li>`);
+    const face = escapeHtml([...p.name][0]?.toUpperCase() || '?');
+    items.push(`<li class="${p.connected ? '' : 'lost'}" style="--p:${p.color}"><span class="face">${face}${slot === hostSlot ? CROWN : ''}</span><span class="who"><span class="name">${escapeHtml(p.name)}</span>${lag}</span></li>`);
   }
   $('players').innerHTML = items.join('');
   if (!current) renderCards();
@@ -344,7 +380,7 @@ function hideNotice() { $('notice').classList.add('hidden'); }
 function toast(text, color = '#e8ecff') {
   const el = document.createElement('div');
   el.className = 'toast';
-  el.innerHTML = `<i style="background:${color};box-shadow:0 0 10px ${color}"></i>${escapeHtml(text)}`;
+  el.innerHTML = `<i style="background:${color}"></i>${escapeHtml(text)}`;
   $('toasts').prepend(el);
   while ($('toasts').children.length > 4) $('toasts').lastChild.remove();
   setTimeout(() => el.classList.add('out'), 3500);

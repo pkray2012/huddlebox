@@ -1,37 +1,26 @@
 /* Teen Patti phone: a private hand in a royal card room. */
 :root {
-  --bg: #12050b; --panel: #22091a; --line: #4a2333; --text: #fbf6ea; --muted: #c9b4a0;
+  --bg: #2a0716; --panel: rgba(255, 255, 255, .08); --line: rgba(245, 196, 81, .4); --text: #fbf6ea; --muted: #c9b4a0;
   --gold: #f5c451; --gold-hi: #fff1c7; --gold-deep: #b8862b; --red: #ff6b7e;
-  --serif: Georgia, "Noto Serif", "Times New Roman", serif;
+  --serif: "Baloo 2", system-ui, sans-serif; --ink: #2a1606; --me: #f5c451; --g1: #8a1838; --g2: #2a0716; --hi: #f5a93a;
   --card-w: min(27vw, 17vh, 150px);
 }
-html, body {
+body {
   background:
-    radial-gradient(120% 60% at 50% 0%, #5a1430 0%, transparent 60%),
-    radial-gradient(100% 70% at 50% 110%, #0f4a33 0%, transparent 55%),
-    linear-gradient(180deg, #2a0716, #0c0307);
+    radial-gradient(90% 46% at 50% 0%, #a82048 0%, transparent 75%),
+    radial-gradient(130% 62% at 50% 112%, #16905a 0%, #0c6a42 48%, #f5c451 48.6%, #7a3a18 50%, #5a2410 55%, transparent 55.6%),
+    linear-gradient(180deg, #6a1430, #32081a);
 }
-body::before {
-  content: ""; position: fixed; inset: 0; pointer-events: none; opacity: .5;
-  background-image:
-    linear-gradient(45deg, rgba(245, 196, 81, .04) 25%, transparent 25%, transparent 75%, rgba(245, 196, 81, .04) 75%),
-    linear-gradient(-45deg, rgba(245, 196, 81, .04) 25%, transparent 25%, transparent 75%, rgba(245, 196, 81, .04) 75%);
-  background-size: 34px 34px;
-}
-#kit-hud { background: linear-gradient(#12050bdd, #12050b00); }
 #kit-info { color: var(--gold); font-family: var(--serif); }
 
 button {
-  font-family: inherit; border-radius: 16px; padding: 12px 16px; font-size: 16px; font-weight: 800;
-  transition: transform .12s, filter .2s, opacity .2s; color: #2a1606;
+  font: 800 17px/1.15 var(--serif); border-radius: 18px; padding: 13px 16px 11px; color: #2a1606;
 }
-button:active { transform: scale(.96); }
 button.gold {
   background: linear-gradient(180deg, var(--gold-hi), var(--gold) 45%, var(--gold-deep));
-  box-shadow: 0 6px 18px rgba(245, 196, 81, .25), inset 0 1px 0 rgba(255, 255, 255, .6);
+  box-shadow: 0 5px 0 #7a5214, 0 10px 18px rgba(20, 2, 8, .35), inset 0 2px 0 rgba(255, 255, 255, .7);
 }
 button.gold.hot { background: linear-gradient(180deg, #fff6dc, #ffd86b 45%, #d9962a); }
-button.ghost { background: rgba(255, 255, 255, .05); color: var(--text); border: 1px solid rgba(245, 196, 81, .35); }
 button.big { width: 100%; padding: 18px; font-size: 20px; letter-spacing: .04em; }
 button:disabled { opacity: .3; filter: grayscale(.6); }
 
@@ -40,12 +29,11 @@ button:disabled { opacity: .3; filter: grayscale(.6); }
   position: absolute; inset: 0; display: flex; flex-direction: column;
   padding: 6px 16px max(16px, env(safe-area-inset-bottom)); gap: 10px;
 }
-.eyebrow { margin: 0; color: #d8b77a; letter-spacing: .3em; text-transform: uppercase; font-size: 11px; font-weight: 700; }
+.eyebrow { margin: 0; color: #d8b77a; font-size: 15px; font-weight: 600; }
 .crest { text-align: center; padding-top: 2px; }
 .crest h1 {
   margin: 2px 0 0; font-family: var(--serif); font-size: clamp(30px, 9vw, 42px); line-height: 1.1;
-  background: linear-gradient(180deg, var(--gold-hi), var(--gold) 50%, var(--gold-deep));
-  -webkit-background-clip: text; background-clip: text; color: transparent;
+  color: var(--gold);
 }
 .note { margin: 0; color: var(--muted); font-size: 14px; text-align: center; line-height: 1.4; }
 .note b { color: var(--gold); }
@@ -76,7 +64,7 @@ button:disabled { opacity: .3; filter: grayscale(.6); }
 .bank > div {
   border-radius: 18px; padding: 8px 14px; background: rgba(0, 0, 0, .32); border: 1px solid rgba(245, 196, 81, .2);
 }
-.bank small { display: block; color: var(--muted); font-size: 11px; letter-spacing: .16em; text-transform: uppercase; font-weight: 700; }
+.bank small { display: block; color: var(--muted); font-size: 13px; font-weight: 600; }
 .bank b { font-family: var(--serif); font-size: clamp(22px, 7vw, 30px); color: var(--gold); font-variant-numeric: tabular-nums; }
 .mychips { flex: 1; display: flex; align-items: center; gap: 12px; }
 .pot { text-align: right; min-width: 34%; }
@@ -172,16 +160,16 @@ button:disabled { opacity: .3; filter: grayscale(.6); }
 .dock { display: flex; flex-direction: column; gap: 10px; }
 .see {
   width: 100%; padding: 15px; font-size: 18px; color: var(--gold); letter-spacing: .06em;
-  background: rgba(245, 196, 81, .08); border: 1.5px dashed rgba(245, 196, 81, .6);
+  background: rgba(30, 6, 14, .55); box-shadow: inset 0 0 0 2px var(--gold);
 }
 .actions { display: grid; grid-template-columns: repeat(6, 1fr); gap: 9px; }
 .actions button { grid-column: span 2; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 11px 6px; }
 .actions button span { font-size: 16px; }
 .actions button b { font-family: var(--serif); font-size: 15px; font-weight: 700; opacity: .85; }
-.actions button.alt { grid-column: span 3; background: rgba(0, 0, 0, .35); color: var(--text); border: 1px solid rgba(245, 196, 81, .45); }
+.actions button.alt { grid-column: span 3; background: #6a1a34; color: var(--text); box-shadow: 0 5px 0 #32081a, inset 0 0 0 1.5px rgba(245, 196, 81, .6); }
 .actions button.alt b { color: var(--gold); }
-.actions button.pack { background: rgba(255, 107, 126, .1); color: var(--red); border: 1px solid rgba(255, 107, 126, .55); }
-.actions.wait button { opacity: .28; filter: grayscale(.5); }
+.actions button.pack { background: #d83248; color: #fff; box-shadow: 0 5px 0 #7a1022, inset 0 2px 0 rgba(255, 255, 255, .35); }
+.actions.wait button { opacity: .4; }
 
 .between { display: flex; flex-direction: column; gap: 10px; }
 .result {

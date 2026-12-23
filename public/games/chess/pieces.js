@@ -1,4 +1,4 @@
-// Neon chess pieces as SVG path data in a 100x100 box. Used by the TV
+// Chess pieces as SVG path data in a 100x100 box. Used by the TV
 // (Canvas Path2D) and the phone (inline SVG), so both show the same set.
 // Holes (eyes, slits) are cut with the even-odd fill rule.
 
@@ -12,6 +12,5 @@ export const PIECES = {
   k: `M46 4 H54 V12 H62 V20 H54 V28 H46 V20 H38 V12 H46 Z M28 36 C28 25 72 25 72 36 L64 63 H36 Z M34 66 H66 L68 78 H32 Z ${BASE}`,
 };
 
-export const SIDE_COLOR = { w: '#e9f7ff', b: '#ff4fd8' };
-export const SIDE_GLOW = { w: '#39f0ff', b: '#ff4fd8' };
+export const SIDE_COLOR = { w: '#fff3dc', b: '#c98a5a' };
 export const SIDE_NAME = { w: 'White', b: 'Black' };

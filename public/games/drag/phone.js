@@ -146,24 +146,30 @@ function drawTach() {
   if (tach.width !== Math.round(w * dpr) || tach.height !== Math.round(h * dpr)) { tach.width = Math.round(w * dpr); tach.height = Math.round(h * dpr); }
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.clearRect(0, 0, w, h);
-  const r = Math.max(20, Math.min(w / 2 - 12, (h - 12) / 1.82)), cx = w / 2, cy = 8 + r;
+  const r = Math.max(20, Math.min(w / 2 - 12, (h - 20) / 2)), cx = w / 2, cy = h / 2;
   const a0 = Math.PI * 0.8, a1 = Math.PI * 2.2, max = 10000;
   const ang = (rpm) => a0 + (a1 - a0) * Math.min(1, rpm / max);
-  const arc = (from, to, col, wdt) => { g.beginPath(); g.arc(cx, cy, r, ang(from), ang(to)); g.strokeStyle = col; g.lineWidth = wdt; g.stroke(); };
-  arc(0, max, '#1b2140', 16);
-  arc(DRAG.perfect[0], DRAG.perfect[1], '#7dff6a', 16);
-  arc(DRAG.redline, max, '#ff4f6a', 16);
-  g.fillStyle = '#8a93b8'; g.font = `700 ${Math.max(11, r * 0.11)}px system-ui`; g.textAlign = 'center'; g.textBaseline = 'middle';
-  for (let k = 0; k <= 10; k++) { const a = ang(k * 1000); g.fillText(String(k), cx + Math.cos(a) * (r - 26), cy + Math.sin(a) * (r - 26)); }
-  // Needle.
-  const a = ang(car.rpm + (car.limiter ? Math.random() * 300 : 0));
-  g.strokeStyle = '#ffffff'; g.lineWidth = 5; g.lineCap = 'round';
-  g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a) * (r - 6), cy + Math.sin(a) * (r - 6)); g.stroke();
+  const me = getComputedStyle(document.documentElement).getPropertyValue('--me') || '#39f0ff';
+  const arc = (from, to, col, wdt, rad) => { g.beginPath(); g.arc(cx, cy, rad, ang(from), ang(to)); g.strokeStyle = col; g.lineWidth = wdt; g.stroke(); };
+  // Dial face with a chrome rim.
+  const face = g.createRadialGradient(cx, cy - r * 0.4, r * 0.1, cx, cy, r);
+  face.addColorStop(0, '#3a2f70'); face.addColorStop(1, '#0d0724');
+  g.beginPath(); g.arc(cx, cy, r + 7, 0, 7); g.fillStyle = '#d9d4ee'; g.fill();
+  g.beginPath(); g.arc(cx, cy, r + 3, 0, 7); g.fillStyle = face; g.fill();
+  const band = r * 0.1, rim = r - band / 2 - 3;
+  arc(0, max, 'rgba(255,255,255,.12)', band, rim);
+  arc(DRAG.perfect[0], DRAG.perfect[1], '#35e060', band, rim);
+  arc(DRAG.redline, max, '#ff3d55', band, rim);
+  g.fillStyle = '#ffffff'; g.font = `700 ${Math.max(12, r * 0.13)}px Outfit`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  for (let k = 0; k <= 10; k++) { const a = ang(k * 1000); g.fillText(String(k), cx + Math.cos(a) * r * 0.75, cy + Math.sin(a) * r * 0.75); }
   // Gear and speed.
-  g.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--me') || '#39f0ff';
-  g.font = `900 ${r * 0.5}px system-ui`; g.fillText(car.moving ? String(car.gear + 1) : 'N', cx, cy + r * 0.32);
-  g.fillStyle = '#e8ecff'; g.font = `800 ${r * 0.15}px system-ui`;
-  g.fillText(car.done ? `${car.time.toFixed(3)}s` : `${Math.round(car.v * 3.6)} km/h`, cx, cy + r * 0.7);
+  g.fillStyle = me; g.font = `800 ${r * 0.5}px "Baloo 2"`; g.fillText(car.moving ? String(car.gear + 1) : 'N', cx, cy + r * 0.42);
+  g.fillStyle = '#ffffff'; g.font = `700 ${r * 0.16}px Outfit`;
+  g.fillText(car.done ? `${car.time.toFixed(3)}s` : `${Math.round(car.v * 3.6)} km/h`, cx, cy + r * 0.74);
+  // Needle: a tapered blade on a hub.
+  const a = ang(car.rpm + (car.limiter ? Math.random() * 300 : 0)), px = -Math.sin(a) * r * 0.045, py = Math.cos(a) * r * 0.045;
+  g.fillStyle = '#ff5a3c'; g.beginPath(); g.moveTo(cx + px, cy + py); g.lineTo(cx + Math.cos(a) * r * 0.93, cy + Math.sin(a) * r * 0.93); g.lineTo(cx - px, cy - py); g.fill();
+  g.beginPath(); g.arc(cx, cy, r * 0.09, 0, 7); g.fillStyle = '#f2eeff'; g.fill();
 }
 
 requestAnimationFrame(frame);

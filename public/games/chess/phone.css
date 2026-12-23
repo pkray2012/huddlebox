@@ -1,29 +1,31 @@
+:root { --g1: #6a4128; --g2: #1d100c; --hi: #ffb968; --bg: #1d100c; --ink: #2a160c; --muted: #e2cdb8; }
 #pad {
-  position: fixed; inset: 48px 0 0; display: flex; flex-direction: column; align-items: center;
-  gap: 10px; padding: 8px 10px 16px;
+  position: fixed; inset: 48px 0 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 12px; padding: 8px 12px 16px;
 }
 #board {
   width: min(100%, 62vh); aspect-ratio: 1; display: grid; grid-template: repeat(8, 1fr) / repeat(8, 1fr);
-  border-radius: 10px; overflow: hidden; box-shadow: 0 0 30px #39f0ff33; border: 2px solid #39f0ff55;
+  border-radius: 14px; overflow: hidden; border: 7px solid #7a4526;
+  box-shadow: 0 0 0 1.5px #e0ab5e, 0 14px 34px rgba(0, 0, 0, .5);
 }
 .sq { position: relative; display: flex; align-items: center; justify-content: center; }
-.sq.l { background: #232e58; } .sq.d { background: #141c3a; }
-.sq.last { box-shadow: inset 0 0 0 100px #ffd23f33; }
-.sq.check { box-shadow: inset 0 0 0 100px #ff4f6a66; }
-.sq.sel { box-shadow: inset 0 0 0 3px var(--me), inset 0 0 0 100px #ffffff14; }
-.sq svg { width: 88%; height: 88%; pointer-events: none; }
-.sq .dot { position: absolute; width: 30%; height: 30%; border-radius: 50%; background: var(--me); opacity: .75; pointer-events: none; }
-.sq .ring { position: absolute; inset: 6%; border-radius: 50%; border: 4px solid var(--me); opacity: .75; pointer-events: none; }
-.w-piece { fill: #e9f7ff; stroke: #39f0ff; stroke-width: 3; filter: drop-shadow(0 0 4px #39f0ff); }
-.b-piece { fill: #ff4fd8; stroke: #ffffff55; stroke-width: 3; filter: drop-shadow(0 0 4px #ff4fd8); }
-.who { width: min(100%, 62vh); display: flex; justify-content: space-between; align-items: center; font-size: 18px; }
-.who.turn b { text-shadow: 0 0 14px currentColor; }
-.clock { font: 800 20px ui-monospace, monospace; padding: 4px 10px; border-radius: 8px; background: #ffffff0d; }
-.who.turn .clock { background: var(--me); color: var(--bg); }
-#msg { margin: 0; min-height: 1.3em; font-weight: 800; color: var(--me); }
-#resign { padding: 8px 16px; font-size: 15px; }
-#promo { position: fixed; inset: 0; z-index: 6; background: #0b0f1ae8; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
-#promo p { font-size: 20px; margin: 0; }
-#promo-pick { display: flex; gap: 10px; }
-#promo-pick button { width: 72px; height: 72px; padding: 6px; background: var(--panel); border: 1px solid var(--line); }
+.sq.l { background: #f1dfc2; } .sq.d { background: #a96f49; }
+.sq.last { box-shadow: inset 0 0 0 100px rgba(255, 200, 40, .5); }
+.sq.check { box-shadow: inset 0 0 0 100px rgba(240, 40, 60, .6); }
+.sq.sel { box-shadow: inset 0 0 0 4px #1fb6ff, inset 0 0 0 100px rgba(31, 182, 255, .28); }
+.sq svg { width: 90%; height: 90%; pointer-events: none; overflow: visible; }
+.sq .dot { position: absolute; width: 32%; height: 32%; border-radius: 50%; background: #1fa8f0; box-shadow: 0 1px 4px rgba(0, 0, 0, .4); pointer-events: none; }
+.sq .ring { position: absolute; inset: 5%; border-radius: 50%; border: 4px solid #1fa8f0; pointer-events: none; }
+.w-piece { fill: #fff8ea; stroke: #6a4424; stroke-width: 3.5; stroke-linejoin: round; filter: drop-shadow(0 2px 1.5px rgba(40, 16, 4, .55)); }
+.b-piece { fill: #33221d; stroke: #e6b877; stroke-width: 2.6; stroke-linejoin: round; filter: drop-shadow(0 2px 1.5px rgba(40, 16, 4, .55)); }
+.who { width: min(100%, 62vh); display: flex; justify-content: space-between; align-items: center; font: 800 21px/1.2 var(--head); padding: 5px 6px 5px 16px; border-radius: 99px; background: rgba(0, 0, 0, .28); }
+.clock { font: 700 20px/1 "Outfit", sans-serif; font-variant-numeric: tabular-nums; padding: 8px 14px; border-radius: 99px; background: rgba(255, 255, 255, .12); }
+.who.turn { box-shadow: inset 0 0 0 2px #f2c06a; }
+.who.turn .clock { background: #f2c06a; color: var(--ink); }
+#msg { margin: 0; min-height: 1.3em; font: 800 20px/1.3 var(--head); }
+#resign { padding: 9px 18px; font-size: 16px; }
+#promo { position: fixed; inset: 0; z-index: 6; background: rgba(29, 16, 12, .92); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; }
+#promo p { font: 800 26px/1.2 var(--head); margin: 0; }
+#promo-pick { display: flex; gap: 12px; }
+#promo-pick button { width: 74px; height: 74px; padding: 6px; background: #d9a878; }
 #promo-pick svg { width: 100%; height: 100%; }

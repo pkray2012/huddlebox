@@ -163,7 +163,8 @@ export class World {
   /** cars: [{ name, color, d, v, rpm, nos, done }], lights: 0..4 */
   draw(cars, { lights, phase, dt, now }) {
     const { fx, stage } = this, n = cars.length;
-    const lead = n ? Math.max(...cars.map((c) => c.d)) : 0, tail = n ? Math.min(...cars.map((c) => c.d)) : 0;
+    const lead = n ? Math.max(...cars.map((c) => c.d)) : 0, // The camera frames the leading pack; anyone further back shows on the progress bar.
+      tail = n ? Math.max(lead - 30, Math.min(...cars.map((c) => c.d))) : 0;
     cars.forEach((c, i) => {
       const x = this.x(i, n), z = -c.d + 0, moving = c.v > 0.5;
       const launch = phase === 'race' && c.d < 26 && moving;
@@ -196,7 +197,7 @@ export class World {
     });
 
     // Camera car: beside and slightly behind, pulling back as the field spreads out.
-    const C = this.cam, spread = Math.min(70, lead - tail), k = 1 - Math.exp(-dt * 4);
+    const C = this.cam, spread = lead - tail, k = 1 - Math.exp(-dt * 4);
     const focus = n ? -(lead * 0.62 + tail * 0.38) : 0;
     C.z += (focus - C.z) * (1 - Math.exp(-dt * 9));
     C.dist += (9 + n * 1.25 + spread * 0.36 - C.dist) * k;

@@ -45,7 +45,7 @@
 }
 .plate.turn { box-shadow: 0 0 2.2vw var(--c), inset 0 0 0 .2vw var(--c); }
 .plate.win { box-shadow: 0 0 2.6vw #ffc23f, inset 0 0 0 .2vw #ffd76e; }
-.plate.dim > :not(em) { opacity: .5; }
+.plate.dim > :not(em):not(u) { opacity: .5; }
 .plate .ring { flex: none; padding: .32vw; border-radius: 50%; background: conic-gradient(var(--t) calc(var(--k) * 360deg), rgba(0, 0, 0, .35) 0); display: grid; }
 .plate .avatar { --s: 3.3vw; }
 .plate .who { flex: 1; min-width: 0; line-height: 1.1; }

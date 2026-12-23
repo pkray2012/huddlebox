@@ -138,9 +138,10 @@ export class World {
   /** Lay a card at (x, y, z), turned `spin` around the vertical, flipped by `flip` (0 = back, 1 = face) and leaning toward the camera by `lean`. */
   #card(x, y, z, spin, flip = 0, face = null, lean = 0, scale = 1) {
     const up = Math.sin(flip * Math.PI) * CARD_W * 0.5;
-    this.e.set(lean, spin, Math.PI * (1 - flip) + Math.PI, 'XYZ');
+    const showing = flip >= 0.5 && face;
+    this.e.set(lean, spin, Math.PI * (showing ? 1 - flip : -flip), 'XYZ');
     this.m.compose(this.v.set(x, y + 0.03 + up, z), this.q.setFromEuler(this.e), this.sc.setScalar(scale));
-    if (flip < 0.5 || !face) { this.backs.put(this.m, null); } else {
+    if (!showing) { this.backs.put(this.m, null); } else {
       const f = this.pool[this.used++]; if (!f) return;
       const key = `${face.r}${face.s}`; if (!this.faces.has(key)) this.faces.set(key, this.tex(cardImage(face, 184, 256)));
       const t = this.faces.get(key); if (f.material.map !== t) { const first = !f.material.map; f.material.map = t; if (first) f.material.needsUpdate = true; }
@@ -164,15 +165,15 @@ export class World {
       const R = s.reveal;
       for (let j = 0; j < s.dealt; j++) {
         const c = spot.cards(s.a, j), k = R ? ease(clamp((R.t - j * 0.14) / 0.45, 0, 1)) : 0;
-        const spread = R ? 1 + ease(clamp(R.t / 0.5, 0, 1)) * 0.42 : 1, cx = spot.cards(s.a, 1).x;
-        this.#card(cx + (c.x - cx) * spread, (s.packed && !R ? 0 : j * 0.012) + (R ? 0.42 * k : 0), c.z, c.r * (1 - k * 0.7) + (s.packed && !R ? (j - 1) * 0.5 : 0), k, R?.cards[j], k * 0.62, 1 + k * 0.12);
+        const spread = R ? 1 + ease(clamp(R.t / 0.5, 0, 1)) * 0.6 : 1, cx = spot.cards(s.a, 1).x;
+        this.#card(cx + (c.x - cx) * spread, (s.packed && !R ? 0 : j * 0.012) + (R ? (0.42 + j * 0.05) * k : 0), c.z - Math.abs(j - 1) * 0.07 * k, c.r * (1 - k) + (s.packed && !R ? (j - 1) * 0.5 : 0), k, R?.cards[j], k * 0.62, 1 + k * 0.12);
         this.blobs.put(this.m.makeScale(CARD_W * 1.5, 1, CARD_H * 1.35).setPosition(cx + (c.x - cx) * spread, 0.012, c.z + 0.06));
       }
       const b = spot.bank(s.a);
       for (let i = 0; i < s.bank; i++) { const st = Math.floor(i / 6); this.#chip(b.x + (st - 0.5) * 0.64, (i % 6) * 0.088, b.z + (st % 2) * 0.12, CHIP_COLORS[(st + s.slot) % 6], i * 1.3); }
       if (s.dealer) { this.button.visible = true; const d = spot.cards(s.a, 1); this.button.position.set(d.x - 1.62, 0.05, d.z + 0.3); }
       if (s.turn) { const c = spot.cards(s.a, 1); fx.glow(c.x, 0.1, c.z, s.color, 5.2 + Math.sin(now * 5) * 0.5, 0.42); }
-      if (s.winner) { const c = spot.cards(s.a, 1); fx.glow(c.x, 0.3, c.z, GOLD, 5.6 + Math.sin(now * 6) * 0.5, 0.5); if (Math.random() < dt * 14) fx.puff(c.x + (Math.random() - 0.5) * 3, 0.3, c.z + (Math.random() - 0.5) * 1.6, 0, 1.5, 0, GOLD, 0.24, 1); }
+      if (s.winner) { const c = spot.cards(s.a, 1); fx.glow(c.x, 0.3, c.z, GOLD, 5.6 + Math.sin(now * 6) * 0.5, s.reveal ? 0.2 : 0.5); if (Math.random() < dt * 14) fx.puff(c.x + (Math.random() - 0.5) * 3, 0.3, c.z + (Math.random() - 0.5) * 1.6, 0, 1.5, 0, GOLD, 0.24, 1); }
     }
     for (const c of PILE.slice(0, pile)) this.#chip(c.x, c.h * 0.088, c.z - 0.1, c.c, c.r);
     if (pile) this.blobs.put(this.m.makeScale(3, 1, 2.6).setPosition(0, 0.012, -0.05));
