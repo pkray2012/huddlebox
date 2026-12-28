@@ -31,10 +31,10 @@ If phones can't connect, check that the computer's firewall allows port 8080, an
 
 ## Install on an Android TV
 
-1. Get the APK. Either [build it](#build-the-tv-app), or sign in to GitHub and open **Actions → Android TV app**, the latest green run on `main`, then **huddlebox-tv-apk** under Artifacts (unzip it).
+1. Download **huddlebox.apk** from the [latest release](https://github.com/tayyab-tamboli/huddlebox/releases/latest), or [build it](#build-the-tv-app).
 2. Get it onto the TV:
    - **USB stick:** copy the APK to it, plug it into the TV and open it with a file manager app, or
-   - **adb over Wi-Fi:** turn on Developer options and network debugging on the TV, then `adb connect <tv-ip>` and `adb install huddlebox-debug.apk`.
+   - **adb over Wi-Fi:** turn on Developer options and network debugging on the TV, then `adb connect <tv-ip>` and `adb install huddlebox.apk`.
 3. Allow "install unknown apps" when the TV asks.
 4. Open **Huddlebox** from the TV's apps row and scan the QR code.
 
