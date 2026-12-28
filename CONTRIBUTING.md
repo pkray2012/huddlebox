@@ -29,6 +29,10 @@ Open the TV address in a desktop browser, and join from a phone on the same Wi-F
 - Run `npm test` and `npm run lint`. Add a test when you change rules or the server.
 - For anything visual, add a screenshot. Say if you tried it on a real TV and phone, and which ones.
 
+## Making a release
+
+For maintainers: raise `versionCode` and `versionName` in `android/app/build.gradle.kts` and `version` in `package.json`, merge that, then push a tag such as `v1.1.0`. GitHub builds and tests the APK and puts it on the [releases page](https://github.com/tayyab-tamboli/huddlebox/releases).
+
 ## Rules for games
 
 - **Keep rules apart from drawing.** Rules go in plain files that Node can test. `world.js` only draws.

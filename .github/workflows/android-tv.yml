@@ -3,6 +3,7 @@ name: Android TV app
 on:
   push:
     branches: [main]
+    tags: ["v*"] # a version tag also publishes a release, see the last job
     paths: ["android/**", "public/**", ".github/workflows/android-tv.yml"]
   pull_request:
     paths: ["android/**", "public/**", ".github/workflows/android-tv.yml"]
@@ -90,3 +91,25 @@ jobs:
         with:
           name: emulator-screenshots
           path: android/scripts/out/
+
+  # For a version tag: puts the tested APK on the release page.
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [build, emulator-test]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: huddlebox-tv-apk
+
+      - name: Publish the APK
+        run: |
+          mv huddlebox-debug.apk huddlebox.apk
+          gh release view "$TAG" || gh release create "$TAG" --verify-tag --title "Huddlebox $TAG" --generate-notes
+          gh release upload "$TAG" huddlebox.apk --clobber
