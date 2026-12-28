@@ -4,10 +4,10 @@
 # from the host and checks the TV page inside the app's WebView over the
 # DevTools protocol (debug builds allow it). Screenshots go to android/scripts/out/.
 set -euo pipefail
-APK=$(realpath "${1:-android/party-hub-debug.apk}")
+APK=$(realpath "${1:-android/huddlebox-debug.apk}")
 cd "$(dirname "$0")"
 mkdir -p out
-PKG=com.tayyabtamboli.partyhub
+PKG=com.tayyabtamboli.huddlebox
 
 adb wait-for-device
 adb shell 'while [ "$(getprop sys.boot_completed)" != "1" ]; do sleep 1; done'
@@ -33,7 +33,7 @@ status=0
 node drive.cjs || status=$?
 
 echo "::group::App log"
-timeout 60 adb logcat -d | grep -iE "chromium|PartyHub|AndroidRuntime|FATAL" | tail -80 || true
+timeout 60 adb logcat -d | grep -iE "chromium|Huddlebox|AndroidRuntime|FATAL" | tail -80 || true
 echo "::endgroup::"
 if timeout 60 adb logcat -d | grep -q "FATAL EXCEPTION"; then echo "App crashed"; status=1; fi
 exit $status

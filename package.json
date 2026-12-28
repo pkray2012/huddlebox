@@ -1,5 +1,5 @@
 {
-  "name": "party-hub",
+  "name": "huddlebox",
   "version": "1.0.0",
   "private": true,
   "description": "Party games for the living-room TV, with phones as controllers",
@@ -7,7 +7,7 @@
   "author": "Tayyab Tamboli",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/tayyab-tamboli/jetstorm.git"
+    "url": "git+https://github.com/tayyab-tamboli/huddlebox.git"
   },
   "type": "module",
   "main": "server/index.js",

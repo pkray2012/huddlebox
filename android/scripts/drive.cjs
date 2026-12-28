@@ -113,7 +113,7 @@ const FPS = `new Promise((res) => { const w = document.getElementById('game').co
 
   key('KEYCODE_BACK'); // Back in the menu closes the app
   await sleep(2000);
-  const stillOpen = execSync('adb shell dumpsys activity activities | grep -c "topResumedActivity.*partyhub" || true').toString().trim();
+  const stillOpen = execSync('adb shell dumpsys activity activities | grep -c "topResumedActivity.*huddlebox" || true').toString().trim();
   check('Back in the menu closes the app', stillOpen === '0');
 
   tv.close();

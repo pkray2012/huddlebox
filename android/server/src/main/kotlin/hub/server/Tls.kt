@@ -26,7 +26,7 @@ import javax.net.ssl.SSLContext
  */
 object Tls {
     private const val ALIAS = "hub"
-    private val PASSWORD = "party-hub".toCharArray() // the file stays in the app's private folder
+    private val PASSWORD = "huddlebox".toCharArray() // the file stays in the app's private folder
 
     /** TLS context from the key store at [file], creating the key and certificate on first use. */
     fun context(file: File): SSLContext {
@@ -57,7 +57,7 @@ object Tls {
      * A minimal X.509 v3 certificate (DER) for an EC P-256 key, signed by itself.
      * [spki] is the public key's SubjectPublicKeyInfo; [sign] signs with SHA-256 ECDSA.
      */
-    fun selfSigned(spki: ByteArray, name: String = "Party Hub", now: Date = Date(), sign: (ByteArray) -> ByteArray): ByteArray {
+    fun selfSigned(spki: ByteArray, name: String = "Huddlebox", now: Date = Date(), sign: (ByteArray) -> ByteArray): ByteArray {
         val ecdsaSha256 = seq(oid(byteArrayOf(0x2A, 0x86.toByte(), 0x48, 0xCE.toByte(), 0x3D, 0x04, 0x03, 0x02)))
         val cn = seq(set(seq(oid(byteArrayOf(0x55, 0x04, 0x03)), tlv(0x0C, name.toByteArray()))))
         val serial = ByteArray(16).also { SecureRandom().nextBytes(it); it[0] = (it[0].toInt() and 0x3F or 0x10).toByte() }

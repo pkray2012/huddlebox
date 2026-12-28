@@ -159,6 +159,6 @@ class MainActivity : Activity() {
     }
 
     companion object {
-        private const val TAG = "PartyHub"
+        private const val TAG = "Huddlebox"
     }
 }

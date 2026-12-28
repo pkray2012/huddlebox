@@ -185,7 +185,7 @@ for i in range(40):
 # ---- Boards around the rope ------------------------------------------------------------
 from PIL import Image, ImageDraw, ImageFont
 fonts = os.path.join(root, 'public/fonts/baloo2.woff2')
-ADS = [('SIXER SMASH', '#ff5a2a', '#ffffff'), ('PARTY HUB', '#142a86', '#ffd84a'), ('HOWZAT!', '#ffc928', '#5a1a0a'), ('2 OVERS', '#0a8f7a', '#ffffff'), ('HIT IT BIG', '#c81e63', '#ffffff'), ('PARTY HUB', '#f4f4ff', '#3a1f9a')]
+ADS = [('SIXER SMASH', '#ff5a2a', '#ffffff'), ('HUDDLEBOX', '#142a86', '#ffd84a'), ('HOWZAT!', '#ffc928', '#5a1a0a'), ('2 OVERS', '#0a8f7a', '#ffffff'), ('HIT IT BIG', '#c81e63', '#ffffff'), ('HUDDLEBOX', '#f4f4ff', '#3a1f9a')]
 sheet = Image.new('RGB', (6 * 1024, 128)); g = ImageDraw.Draw(sheet)
 font = ImageFont.truetype(fonts, 112)
 try: font.set_variation_by_axes([800])
