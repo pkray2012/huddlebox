@@ -1,6 +1,6 @@
 // The scenery of Teen Patti: an emerald table with a padded leather rail and velvet chairs on a damask carpet.
 
-import { slab, rng } from '/games/kit/gfx.js';
+import { slab } from '/games/kit/gfx.js';
 import { drawSuit } from '/games/teenpatti/cards.js';
 import { RX, RZ } from '/games/teenpatti/world.js';
 import { THREE, tint, merge, collector, box, matrix, picture } from '../parts.js';

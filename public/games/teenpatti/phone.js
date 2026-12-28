@@ -124,7 +124,7 @@ function renderTable() {
   const mine = !!st.opts;
   const status = $('status');
   status.classList.toggle('mine', mine);
-  let text = '';
+  let text;
   if (st.ask) text = `${st.ask.name} wants a side show`;
   else if (st.waitingAsk) text = `Waiting for ${st.waitingAsk} to answer…`;
   else if (mine) text = me.seen ? 'Your turn' : 'Your turn · playing blind';

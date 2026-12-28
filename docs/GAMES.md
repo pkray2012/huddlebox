@@ -161,3 +161,5 @@ A game decides its own rounds and rematches. To go back to the menu, call `hub.e
 
 - Keep messages small. Inputs at about 30 per second are fine.
 - Test on a laptop with `npm start`. The TV app serves the same files.
+- Anything after `?` in the TV screen's address is passed on to the game, which is handy for test settings. Chess takes `?clock=300` for 5-minute clocks.
+- `npm test` checks that every game folder has the files and settings it needs.

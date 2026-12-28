@@ -5,7 +5,7 @@
 
 import { rng, makeNoise, slab } from '/games/kit/gfx.js';
 import { clouds } from '../clouds.js';
-import { THREE, tint, merge, collector, box, lathe, tower, picture } from '../parts.js';
+import { THREE, tint, merge, collector, tower, picture } from '../parts.js';
 
 const at = (g, x, y, z = 0) => { g.translate(x, y, z); return g; };
 const bar = (w, h, d, x, y, z, r = 0.02) => at(slab(w, h, d, r, 2), x, y - h / 2, z - d / 2 + d / 2);

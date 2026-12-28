@@ -1,0 +1,20 @@
+name: Game or feature idea
+description: Suggest a new game or an improvement
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What's the idea?
+      description: For a game, say what's on the TV, what's on the phone, and how someone wins.
+    validations: { required: true }
+  - type: input
+    id: players
+    attributes:
+      label: How many players?
+  - type: checkboxes
+    id: build
+    attributes:
+      label: Building it
+      options:
+        - label: I'd like to build this myself

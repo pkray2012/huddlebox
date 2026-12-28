@@ -8,7 +8,7 @@ import { MAPS } from '/games/jetpack/map.js';
 import { U, X, Y, MOVER } from '/games/jetpack/arenas.js';
 import { CAMERA } from '/games/jetpack/world.js';
 import { clouds } from '../clouds.js';
-import { THREE, tint, merge, collector, lathe, tower, picture } from '../parts.js';
+import { THREE, tint, merge, collector, tower, picture } from '../parts.js';
 
 const DEPTH = 2.8;   // how deep platforms are, front to back
 const PINK = '#ff4fb8', CYAN = '#3fe8ff';
@@ -134,7 +134,7 @@ function spray(seed, n, len, wide, flat = 0.62) {
   return merge(out.map((g) => tint(g, '#ffffff')));
 }
 function jungleScene(add) {
-  const r = rng(17), leaves = [[], [], []], tufts = [], fern = [];
+  const r = rng(17), leaves = [[], [], []], fern = [];
   for (let i = 0; i < 24; i++) {
     const z = -9 - (i % 4) * 14 - r() * 6, x = ((i - 11.5) * 4.4 + r() * 4) * (1 - z / 70), rad = 0.9 + r() * 1.3, n = makeNoise(Math.floor(r() * 999), 32);
     const pts = Array.from({ length: 7 }, (_, k) => new THREE.Vector3(x + Math.sin(k * 0.9 + x) * 0.9, k * 7 - 6, z)), t = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 140, rad, 64), p = t.attributes.position;

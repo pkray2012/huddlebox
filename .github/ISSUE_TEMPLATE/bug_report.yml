@@ -1,0 +1,26 @@
+name: Bug report
+description: Something doesn't work or look right
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: Name the game, or say if it was the menu or joining. A photo of the TV helps.
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we make it happen?
+    validations: { required: true }
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where were you running it?
+      options: [Android TV app, Computer with npm start]
+    validations: { required: true }
+  - type: input
+    id: devices
+    attributes:
+      label: TV and phones
+      placeholder: "For example: Mi TV 5A 43 inch, iPhone 15 with Safari, Pixel 8 with Chrome"

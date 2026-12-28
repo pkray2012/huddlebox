@@ -1,6 +1,7 @@
 // node tools/scenery/export.cjs <game> <out folder>      (<game>/<arena> for a game with several)
 //      [width of painted skies, smaller for a quick try]
 // Builds a game's scenery (tools/scenery/<game>/scene.js) in a browser and saves it for Blender.
+/* global save -- added to the page with exposeFunction below */
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
 const [, , name, out, sky] = process.argv, [game, variant] = name.split('/'), root = path.join(__dirname, '../..');
 const TYPES = { '.js': 'text/javascript', '.woff2': 'font/woff2', '.css': 'text/css' };

@@ -1,4 +1,4 @@
-// Rules tests for the hub games. Run with `npm test` (Node 18+, no dependencies).
+// Rules tests for the hub games. Run with `npm test` (Node 18+).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
