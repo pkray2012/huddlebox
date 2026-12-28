@@ -32,7 +32,7 @@ Open the TV address in a desktop browser, and join from a phone on the same Wi-F
 ## Rules for games
 
 - **Keep rules apart from drawing.** Rules go in plain files that Node can test. `world.js` only draws.
-- **The TV decides.** Phones send inputs. They never decide a dice roll, a score or a win.
+- **The TV decides.** Phones send inputs. They never decide a dice roll, a move or a winner. The exception is split-second timing, which can be measured on the phone so lag doesn't spoil it (see Drag Duel).
 - **It must run on a cheap TV.** See "Staying smooth" and "Every TV" in [docs/GAMES.md](docs/GAMES.md).
 - **It must work offline.** No CDNs, analytics or outside requests.
 - **Only add art, sounds, fonts and names you have the right to share.** Most art here is made in code. List anything third-party in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Don't copy another game's name, characters or look.
