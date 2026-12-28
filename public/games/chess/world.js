@@ -8,7 +8,6 @@ import { Casts } from '../kit/board.js';
 export const CAMERA = { from: [1.55, 12.1, 11.9], to: [1.55, -0.35, 0.42], fov: 32 };
 export const SUN = [-6, 11, 4.5];
 
-const S = 1;                                  // one square = 1 metre
 const px = (s) => ({ x: (s & 7) - 3.5, z: (s >> 3) - 3.5 });
 const HEIGHT = { p: 0.95, r: 1.05, n: 1.2, b: 1.35, q: 1.5, k: 1.6 };
 const isWhite = (p) => p === p.toUpperCase();
@@ -27,7 +26,6 @@ function turned(pts, seg = 40) {
 }
 
 const FOOT = [[0, 0], [0.36, 0], [0.38, 0.05], [0.38, 0.1, 0.012], [0.31, 0.15], [0.33, 0.19, 0.015], [0.26, 0.24]];
-const gold = [];   // filled with the metal band of each type
 
 function pieceGeo(type) {
   const band = (r, y) => { const t = new THREE.TorusGeometry(r, 0.022, 8, 36); t.rotateX(Math.PI / 2); t.translate(0, y, 0); return t; };

@@ -1,60 +1,50 @@
 # Party Hub
 
-A games app for the living-room TV. Up to 8 players share one screen and use their phones as controllers: scan the QR code on the TV, type a name, and pick a game. No app on the phones, no gamepads, no computer. The TV app runs everything.
+Party games for the living-room TV. Up to 8 players share one screen and use their phones as controllers: scan the QR code on the TV, type a name and pick a game. Nothing to install on the phones, no gamepads, and no internet needed once it's installed.
 
-Games plug in as folders (see [docs/GAMES.md](docs/GAMES.md)). There are 12 so far: **Jetstorm** (3D jetpack shooter) plus [eleven more](#more-games): Sixer Smash, Bumper Brawl, Snakes & Ladders, Ludo, Chess, Highway Rush, Drag Duel, Holo Range, Sketch Clash, Doodle Board and Teen Patti.
+It runs as an Android TV app, or on a computer connected to a TV. There are 12 games, and [adding one](docs/GAMES.md) means adding a folder.
 
 ![Games menu](docs/menu.jpg)
 
+## Try it on a computer
+
+You need [Node.js](https://nodejs.org) 18.18 or newer, with the computer and phones on the same Wi-Fi.
+
+```bash
+npm install
+npm start
+```
+
+1. Open the **TV screen** address it prints, on a laptop connected over HDMI or in the TV's own browser.
+2. Scan the QR code with your phones.
+3. The first player to join is the host and picks a game on their phone.
+
+If phones can't connect, check that the computer's firewall allows port 8080, and that the Wi-Fi isn't a guest network that keeps devices apart.
+
+| Setting | What it does |
+| --- | --- |
+| `PORT=9000 npm start` | Uses another port. `HTTPS_PORT` (8443) is the second one, for games that read phone motion. |
+| `MAX_PLAYERS=4 npm start` | Limits the room. The default and maximum is 8. |
+| `PUBLIC_HOST=my-pc.local npm start` | Puts a different address in the QR code if the detected one is wrong. |
+
 ## Install on an Android TV
 
-1. Download the APK: on GitHub open **Actions → Android TV app**, the latest green run, then **party-hub-tv-apk** under Artifacts (unzip it).
-2. Get it onto the TV, either:
-   - **USB stick:** copy the APK to a USB stick, plug it into the TV and open it with a file manager app (for example *File Commander* or *X-plore* from the Play Store), or
-   - **adb over Wi-Fi:** turn on Developer options and Network/USB debugging on the TV, then `adb connect <tv-ip>` and `adb install party-hub-debug.apk`.
-3. Allow "install unknown apps" for the file manager when the TV asks.
-4. Open **Party Hub** from the TV's apps row. Phones on the same Wi-Fi scan the QR code.
+1. Get the APK. Either [build it](#build-the-tv-app), or sign in to GitHub and open **Actions → Android TV app**, the latest green run on `main`, then **party-hub-tv-apk** under Artifacts (unzip it).
+2. Get it onto the TV:
+   - **USB stick:** copy the APK to it, plug it into the TV and open it with a file manager app, or
+   - **adb over Wi-Fi:** turn on Developer options and network debugging on the TV, then `adb connect <tv-ip>` and `adb install party-hub-debug.apk`.
+3. Allow "install unknown apps" when the TV asks.
+4. Open **Party Hub** from the TV's apps row and scan the QR code.
 
-Remote: arrows choose a game, OK starts it, Back twice returns to the games menu, Back in the menu closes the app.
+These are test builds, each signed with its own key. If an update won't install, uninstall the old version first.
 
-## Jetstorm
+On the remote, arrows choose a game, OK starts it, Back twice returns to the menu, and Back in the menu closes the app.
 
-![Gameplay](docs/games/jetpack.jpg)
-
-### How to play
-
-- **Join:** Scan the QR code on the TV with your phone (same Wi-Fi), enter a name, turn the phone sideways. Up to 8 players.
-- **iPhone:** Safari can't hide its bars on a web page, so for full screen tap Share, then Add to Home Screen, and open Jetstorm from there.
-- **Left thumb:** Run left and right. Push up to fire the jetpack. Fuel refills when you land. Hold down to drop through a platform.
-- **Right thumb:** Aim. Push it far to shoot.
-- **Grenade / Swap buttons:** Throw a grenade where you aim, or switch between your blaster and a picked-up gun.
-- **Weapon pickups:** shotgun, railgun, extra grenades.
-- **Power-ups:** health, shield (soaks 50 damage for up to 10 seconds), speed boost, double damage and endless jetpack fuel (8 seconds each). Nothing lasts forever: pickups vanish after 12 seconds if nobody grabs them (their ring empties and they blink near the end), and everyone always has the default blaster: a picked-up gun lasts 15 seconds or until its ammo runs out, then you're back to the blaster.
-- **Leaving:** tap ✕ on the phone. Everyone on the TV sees who joined, left or dropped out. A player whose phone disconnects has 30 seconds to come back with their score. Anyone who doesn't touch the controls for a minute is removed and can rejoin with one tap.
-- **Winning:** First to 10 kills, or the most kills after 3 minutes. The match also ends early if everyone else leaves. The winner screen ranks every player, including those who left. If nobody is left, the TV goes back to the QR lobby. Your phone buzzes when you're hit.
-
-### Arenas
-
-The arena changes every match. Each has its own look and a twist. Don't like the next one? Press **Skip arena** on any phone (in the lobby or on the results screen), or → on the TV remote, to move to the following arena:
-
-| Arena | Twist |
-| --- | --- |
-| Neon City | Classic layout with cover walls |
-| Lava Core | Sliding platforms |
-| Frost Station | Rising and falling lifts |
-| Toxic Jungle | Drifting islands |
-| Orbit Station | Low gravity |
-
-![Arenas](docs/arenas.jpg)
-
-![Phone controllers](docs/phones.jpg)
-
-## More games
-
-Each game has its own 3D setting and matching phone controller. Classic board games keep their public-domain names; the others are original.
+## Games
 
 | Game | Players | Phone | How it plays |
 | --- | --- | --- | --- |
+| **Jetstorm** | 1-8 | Two thumb sticks | Jetpack battles across five arenas with guns, grenades and power-ups. First to 10 takeouts wins. [How to play](docs/JETSTORM.md). |
 | **Sixer Smash** | 2 at a time (solo plays the computer, others queue) | Aim, ball type + Release / swipe to bat | Cricket in two overs and three wickets each. The bowler picks a ball and its landing spot in secret, then stops a needle in the green; past the line is a no-ball and a free hit. The batter swipes toward a gap as the ball arrives, along the ground or lofted, and can risk one more run. Most runs wins; winner stays on. |
 | **Bumper Brawl** | 2-8 | Thumb stick + Boost | Bumper pods on a shrinking sky arena. Ram everyone off; last pod standing takes the round, first to 3 rounds wins. Boosting pods hit 3x harder. |
 | **Snakes & Ladders** | 1-6 | Dice (tap or shake) | The classic race to 100. A 6 rolls again, three 6s end your turn, overshooting 100 bounces back. |
@@ -74,45 +64,11 @@ Each game has its own 3D setting and matching phone controller. Classic board ga
 | ![Highway Rush](docs/games/highway.jpg) | ![Drag Duel](docs/games/drag.jpg) |
 | ![Holo Range](docs/games/range.jpg) | ![Sketch Clash](docs/games/sketch.jpg) |
 | ![Doodle Board](docs/games/doodle.jpg) | ![Teen Patti](docs/games/teenpatti.jpg) |
-| ![Sixer Smash](docs/games/cricket.jpg) | |
+| ![Sixer Smash](docs/games/cricket.jpg) | ![Jetstorm](docs/games/jetpack.jpg) |
 
 Every game has the same flow: a lobby card on the TV, **Start** on any phone (or OK on the remote), a results screen with **Play again**, and **‹ Games** for the host to go back to the menu. Rules that matter for board games (dice, moves, guesses) are decided on the TV, so phones can't cheat. Players who join mid-game watch or wait for the next round; players who leave are handled without stalling the game (board games auto-play a turn after 20 seconds).
 
-Rules tests (chess move generator, Ludo, Snakes & Ladders, Sketch Clash guesses, Highway Rush traffic, Drag Duel engine, bumper physics and Sixer Smash scoring): `npm test`.
-
-Handy options (add to the game's TV URL when testing on a computer): Chess takes `?clock=300` for 5-minute clocks.
-
-## Run it on a computer (development)
-
-The TV app is the normal way to play. For working on games, the same hub runs from a computer. You need [Node.js](https://nodejs.org) 18 or newer, and the computer and phones on the same Wi-Fi.
-
-```bash
-npm install
-npm start
-```
-
-The terminal prints two addresses:
-
-```
-TV screen:   http://192.168.1.20:8080/
-Phones join: http://192.168.1.20:8080/play
-```
-
-1. Open the **TV screen** address on the big screen: a laptop connected over HDMI, or the TV's own browser.
-2. Scan the QR code with up to 8 phones.
-3. The first player to join is the host and picks a game on their phone (or press Enter on the TV).
-
-The lobby shows each phone's round-trip lag in milliseconds. Green (under 60 ms) feels instant.
-
-Options:
-
-- Every 3D game lowers its own quality until the frame rate holds, and remembers the level on that TV.
-- `PORT=9000 npm start` uses another port.
-- `MAX_PLAYERS=4 npm start` limits the room (default and maximum is 8).
-- `http://…:8080/?arena=lava-core` starts on a specific arena (ids are in `map.js`).
-- `http://…:8080/?idle=120` changes how long a player can stand still before being removed (seconds).
-- `PUBLIC_HOST=my-pc.local npm start` puts a different address in the QR code if the detected one is wrong.
-- On a laptop the controller page also works with the keyboard: WASD to move and fly, arrow keys to aim and fire, Q to swap, E for a grenade.
+![Phone controllers](docs/phones.jpg)
 
 ## How it works
 
@@ -128,51 +84,53 @@ Options:
 
 - **The TV is the referee.** All game logic runs in the TV page. Phones only send inputs, so nobody can cheat and phones stay simple.
 - **The hub owns the room.** Joining, names, colors, host, reconnects and lag live in the hub pages, and players stay joined between games. Each game runs in its own iframe on the TV and on phones and talks through a small SDK (`public/sdk/`).
-- **The server is tiny.** It serves the pages, makes the QR code, gives each phone a slot (and the same slot back if it reconnects) and forwards messages. In the TV app it's a dependency-free Kotlin server (`android/server`); `npm start` runs the same relay in Node (`server/index.js`).
+- **The server is tiny.** It serves the pages, makes the QR code, gives each phone a slot (and the same slot back if it reconnects) and forwards messages. In the TV app it's a small Kotlin server (`android/server`); `npm start` runs the same relay in Node (`server/hub.js`).
 - **Smooth on cheap TVs.** three.js (WebGL) with quality that adapts to the TV, repeated models and particles drawn in single calls, no heavy full-screen effects, synthesized sounds, input messages sent straight away (no Nagle delay), and the TV keeps Wi-Fi in high-performance mode while the app is open.
 
 ### Project layout
 
 ```
-public/tv/                   TV hub: games menu, players, runs a game in an iframe
-public/controller/           Phone hub: join, games menu, runs a game's controller
-public/sdk/tv.js, phone.js   What games use to talk to players
-public/games/index.json      Games in menu order
-public/games/jetpack/        Jetstorm (game.json, tv.html, phone.html, game code)
-public/games/kit/            Shared helpers for the other games (3D stage, effects, HUD, sounds, lobby/results, phone shell, dice)
-public/games/<id>/           bumper, ladders, ludo, chess, highway, drag, range, sketch, doodle, teenpatti
-public/vendor/, public/fonts/ three.js (MIT) and two open fonts (SIL OFL), served locally
-server/index.js              Node server for development
-android/server/              Kotlin server used by the TV app (also runs on a computer)
-android/app/                 Android TV app: WebView + server, remote handling, banner
-docs/GAMES.md                How to add a game
-test/                        Rules tests for the games (npm test)
+public/tv/, public/controller/   The hub's pages: TV menu and phone menu
+public/sdk/                      What games use to talk to players
+public/games/<id>/               One folder per game; index.json is the menu order
+public/games/kit/                Shared helpers: 3D stage, effects, sounds, lobby, results
+server/                          Node server for development
+android/server/                  Kotlin server used by the TV app
+android/app/                     Android TV app: WebView and server
+tools/scenery/                   Scripts that draw the games' backgrounds in Blender
+test/                            Tests for rules, the server and game folders
+docs/GAMES.md                    How to add a game
 ```
 
-### Build the TV app yourself
+### Build the TV app
 
-GitHub Actions builds it on every push (`.github/workflows/android-tv.yml`). Locally, with the Android SDK installed: `cd android && ./gradlew :app:assembleDebug`. The Kotlin server alone runs with `./gradlew :server:run` (serves `public/` on port 8080).
+You need JDK 17 and the Android SDK.
 
-### Tuning Jetstorm
+```bash
+cd android
+./gradlew :app:assembleDebug    # app/build/outputs/apk/debug/app-debug.apk
+./gradlew :server:run           # only the Kotlin server, on port 8080
+```
 
-Weapon stats, jetpack strength, fuel and match length are constants at the top of `public/games/jetpack/game.js`. Arenas live in `public/games/jetpack/map.js`: each is a list of rectangles plus spawn points and pickup spots. Its 3D look is built in `arenas.js`.
+If you publish your own version, change `applicationId` in `android/app/build.gradle.kts` and the name in `public/config.js` and `strings.xml`.
 
-## Roadmap
+## Status
 
-- [x] Lag test: phones join by QR, live lag shown per player
-- [x] Playable core: jetpack, 3 guns, grenades, pickups, respawn, scoring, rematch
-- [x] Up to 8 players, power-ups, exit button, idle and disconnect handling
-- [x] 5 themed arenas that rotate each match, moving platforms, low gravity
-- [ ] Play-test with real phones and tune the feel
-- [x] Original 3D look for every game, the menu and the phones
-- [x] Games hub: menu on TV and phones, host picks, games plug in as folders
-- [x] Android TV app (WebView with the server built in, no laptop needed)
-- [x] More games: Bumper Brawl, Snakes & Ladders, Ludo, Chess, Highway Rush, Drag Duel, Holo Range, Sketch Clash
-- [ ] Play-test the new games on real phones (tilt and gyro aim directions especially)
-- [ ] Final app name and Play Store package id
-- [ ] Google Play release
-- [ ] Samsung and LG TVs (needs a small cloud relay)
+The games are playable and tested by automated checks, but have only been tried on a few real devices. Help is welcome with:
+
+- Trying the games on more TVs and phones, especially cheap TVs, and reporting what you find
+- Motion aiming in Holo Range on different phones
+- Samsung and LG TVs, which need another way to run the server
+- New games
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). You don't need the Android tools to work on games.
+
+## Security
+
+The server is made for a home network. Don't expose it to the internet. See [SECURITY.md](SECURITY.md).
 
 ## License
 
-All rights reserved for now.
+[MIT](LICENSE). three.js and the fonts keep their own licenses, listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

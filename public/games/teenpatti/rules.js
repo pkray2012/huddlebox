@@ -14,13 +14,10 @@
 // - Rankings: trail > pure sequence > sequence > color > pair > high card.
 //   A-K-Q is the top sequence and A-2-3 the second. Suits never break ties.
 
-export const SUITS = ['s', 'h', 'd', 'c'];
-export const SUIT_NAMES = ['spades', 'hearts', 'diamonds', 'clubs'];
 const LABEL = { 10: '10', 11: 'J', 12: 'Q', 13: 'K', 14: 'A' };
 const NAME = { 2: 'Two', 3: 'Three', 4: 'Four', 5: 'Five', 6: 'Six', 7: 'Seven', 8: 'Eight', 9: 'Nine', 10: 'Ten', 11: 'Jack', 12: 'Queen', 13: 'King', 14: 'Ace' };
 const PLURAL = { 6: 'Sixes' };
 export const rankLabel = (r) => LABEL[r] || String(r);
-export const rankName = (r) => NAME[r];
 const plural = (r) => PLURAL[r] || `${NAME[r]}s`;
 
 export function newDeck() {
@@ -39,9 +36,11 @@ export function shuffle(deck, rand = Math.random) {
 
 // ---- Hand ranking ------------------------------------------------------------------
 
-export const CATEGORY = ['High card', 'Pair', 'Color', 'Sequence', 'Pure sequence', 'Trail'];
 
-/** { cat: 0..5, key: [...] } where a bigger cat, then a bigger key, wins. */
+/**
+ * { cat, key: [...] } where a bigger cat, then a bigger key, wins.
+ * cat: 0 high card, 1 pair, 2 color, 3 sequence, 4 pure sequence, 5 trail.
+ */
 export function evaluate(cards) {
   const r = cards.map((c) => c.r).sort((a, b) => b - a);
   const flush = cards[0].s === cards[1].s && cards[1].s === cards[2].s;

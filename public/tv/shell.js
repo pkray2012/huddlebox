@@ -189,7 +189,7 @@ function launch(id) {
     if (current !== g) return;
     $('menu').classList.add('hidden');
     const frame = $('game');
-    frame.src = `/games/${g.id}/${g.tv}`;
+    frame.src = `/games/${g.id}/${g.tv}${location.search}`;
     frame.classList.remove('hidden');
   }, 230));
 }
@@ -336,7 +336,7 @@ addEventListener('keydown', (e) => {
   if (e.key === 'Escape' || e.key === 'GoBack' || e.key === 'BrowserBack') { e.preventDefault(); back(); return; }
   if (current || !games.length) return;
   const n = games.length;
-  let next = selected;
+  let next;
   if (e.key === 'ArrowRight') next = Math.min(n - 1, selected + 1);
   else if (e.key === 'ArrowLeft') next = Math.max(0, selected - 1);
   else if (e.key === 'ArrowDown') next = Math.min(n - 1, selected + COLUMNS);

@@ -3,10 +3,10 @@
 
 import { Hub } from '/sdk/tv.js';
 import {
-  NEON, loop, sfx, tone, noise, mountTvChrome, renderLobby, showResults, hideResults, toast, isOk,
+  NEON, loop, countDown, sfx, tone, noise, mountTvChrome, renderLobby, showResults, hideResults, toast, isOk,
 } from '../kit/tv.js';
 import { Chips, Big, countWord, hudEl, put } from '../kit/hud.js';
-import { HighwaySim, RULES } from './sim.js';
+import { HighwaySim } from './sim.js';
 import { World } from './world.js';
 import { artReady } from '../kit/scenery.js';
 
@@ -132,10 +132,8 @@ setInterval(() => {
 
 loop((dt, now) => {
   if (phase === 'countdown') {
-    const before = Math.ceil(timer);
-    timer -= dt;
-    if (Math.ceil(timer) !== before && timer > 0) sfx.tick();
-    if (timer <= 0) { sfx.go(); setPhase('race'); }
+    timer = countDown(timer, dt);
+    if (timer <= 0) setPhase('race');
   }
   const steps = Math.ceil(dt / (1 / 120));
   for (let i = 0; i < steps; i++) sim.update(dt / steps);

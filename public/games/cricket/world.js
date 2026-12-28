@@ -5,7 +5,7 @@
 
 import { THREE, Stage3D, Fx, Crowd, tint, merge } from '../kit/gfx.js';
 import { VIEWS, SUN } from './view.js';
-import { People, POSE, FLATTEN, shadowMaterial, batting, bowling, throwing, blend, shotPose, SWING, BOWL_STRIDE } from './people.js';
+import { People, POSE, FLATTEN, shadowMaterial, batting, bowling, throwing, blend, shotPose, BOWL_STRIDE } from './people.js';
 import { PITCH, RELEASE, CONTACT_Z, FIELD, fieldersOf, pathAt, RUN_START, RUN_TIME } from './engine.js';
 
 const SKINS = ['#e6b48a', '#c08a5e', '#9a643f', '#d9a273', '#7c4a2a', '#b27a50'];

@@ -1,6 +1,6 @@
 // The scenery of Chess: a marble and walnut board on a study table, with a book, a cup of tea and a pen.
 
-import { slab, paintMarble, rng } from '/games/kit/gfx.js';
+import { slab, rng } from '/games/kit/gfx.js';
 import { THREE, tint, merge, collector, box, lathe, matrix, picture } from '../parts.js';
 
 export function build() {

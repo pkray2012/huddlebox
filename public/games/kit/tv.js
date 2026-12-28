@@ -86,6 +86,14 @@ export const sfx = {
   step: () => tone(520, { dur: 0.06, vol: 0.06, type: 'triangle' }),
 };
 
+/** Moves a start countdown on by dt, with a tick each second and the start sound at zero. Returns the time left. */
+export function countDown(timer, dt) {
+  const left = timer - dt;
+  if (left <= 0) sfx.go();
+  else if (Math.ceil(left) !== Math.ceil(timer)) sfx.tick();
+  return left;
+}
+
 // ---- DOM helpers -------------------------------------------------------------------
 
 export const $ = (id) => document.getElementById(id);

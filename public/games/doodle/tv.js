@@ -5,7 +5,7 @@ import { Hub } from '/sdk/tv.js';
 import { NEON, loop, mountTvChrome, renderLobby, toast, escapeHtml } from '../kit/tv.js';
 import { hudEl, put, avatar } from '../kit/hud.js';
 import { buildRoom } from './world.js';
-import { BW, BH, cleanStroke, paint, repaint, pointCount, snapshotParts, MAX_POINTS } from './board.js';
+import { BW, cleanStroke, paint, repaint, pointCount, snapshotParts, MAX_POINTS } from './board.js';
 
 const COLOR = NEON.yellow;
 mountTvChrome({ title: 'Doodle Board', color: COLOR });
@@ -53,9 +53,8 @@ hub.on('stroke', (slot, m) => {
   if (!piece || !players.has(slot)) return;
   piece.id = `${slot}.${piece.id}`;
   let s = strokes.find((x) => x.id === piece.id);
-  let from = 0;
   if (!s) { s = { ...piece, s: slot, p: [] }; strokes.push(s); }
-  from = s.p.length;
+  const from = s.p.length;
   s.p.push(...piece.p);
   paint(actx, s, from, K);
   const pl = players.get(slot);

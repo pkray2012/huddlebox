@@ -45,7 +45,7 @@ export class World {
     ground.rotation.x = -Math.PI / 2; ground.position.set(0, -0.08, -300); scene.add(ground);
 
     // Start line, finish line and distance numbers painted on the track.
-    const check = new THREE.Mesh(new THREE.PlaneGeometry(W, 4), new THREE.MeshStandardMaterial({ roughness: 0.4, map: paint(1024, 128, (g, w, h) => {
+    const check = new THREE.Mesh(new THREE.PlaneGeometry(W, 4), new THREE.MeshStandardMaterial({ roughness: 0.4, map: paint(1024, 128, (g) => {
       for (let y = 0; y < 4; y++) for (let x = 0; x < 32; x++) { g.fillStyle = (x + y) % 2 ? '#f6f6ff' : '#0d0c18'; g.fillRect(x * 32, y * 32, 32, 32); }
     }) }));
     check.rotation.x = -Math.PI / 2; check.position.set(0, 0.012, -L - 2); scene.add(check);

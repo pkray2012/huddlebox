@@ -5,7 +5,7 @@
 
 import { Hub } from '/sdk/tv.js';
 import {
-  W, H, NEON, loop, sfx, tone, noise, mountTvChrome, renderLobby, showResults, hideResults, toast, isOk, escapeHtml,
+  W, H, NEON, loop, countDown, sfx, tone, noise, mountTvChrome, renderLobby, showResults, hideResults, toast, isOk, escapeHtml,
 } from '../kit/tv.js';
 import { Chips, Big, countWord, hudEl, put, pop } from '../kit/hud.js';
 import { World } from './world.js';
@@ -175,10 +175,8 @@ setInterval(() => {
 
 loop((dt, now) => {
   if (phase === 'countdown') {
-    const before = Math.ceil(timer);
-    timer -= dt;
-    if (Math.ceil(timer) !== before && timer > 0) sfx.tick();
-    if (timer <= 0) { sfx.go(); setPhase('play'); }
+    timer = countDown(timer, dt);
+    if (timer <= 0) setPhase('play');
   } else if (phase === 'play') {
     timeLeft -= dt;
     const k = 1 - timeLeft / ROUND_SECONDS;

@@ -2,10 +2,14 @@ name: Android TV app
 
 on:
   push:
+    branches: [main]
     paths: ["android/**", "public/**", ".github/workflows/android-tv.yml"]
   pull_request:
     paths: ["android/**", "public/**", ".github/workflows/android-tv.yml"]
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build:

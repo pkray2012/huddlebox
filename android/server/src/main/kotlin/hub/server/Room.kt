@@ -2,7 +2,7 @@ package hub.server
 
 /**
  * The room: one TV and up to [maxPlayers] phones. A straight port of the relay
- * in server/index.js, so the TV app and `npm start` behave the same.
+ * in server/hub.js, so the TV app and `npm start` behave the same.
  *
  * The TV runs all game logic. The room only hands out player slots (and gives
  * a reconnecting phone its old slot back) and forwards messages.

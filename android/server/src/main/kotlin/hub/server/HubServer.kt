@@ -22,7 +22,7 @@ fun interface Files {
  *
  * Serves the TV and phone pages, makes the join QR code, and relays messages
  * between phones and the TV page over WebSocket. Same behavior as
- * server/index.js, with no dependencies beyond ZXing for the QR code.
+ * server/hub.js, with no dependencies beyond ZXing for the QR code.
  */
 class HubServer(
     private val files: Files,
