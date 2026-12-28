@@ -25,4 +25,3 @@
 #actions { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
 #actions button { padding: 11px 4px 9px; font-size: 15px; }
 #clear.armed { background: #ff4f6a; color: #fff; }
-#games { grid-column: span 2; }

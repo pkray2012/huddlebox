@@ -11,6 +11,8 @@ It runs as an Android TV app, or on a computer connected to a TV. There are 12 g
 You need [Node.js](https://nodejs.org) 18.18 or newer, with the computer and phones on the same Wi-Fi.
 
 ```bash
+git clone https://github.com/tayyab-tamboli/huddlebox.git
+cd huddlebox
 npm install
 npm start
 ```
@@ -55,7 +57,7 @@ On the remote, arrows choose a game, OK starts it, Back twice returns to the men
 | **Holo Range** | 1-8 | Point the phone + Fire | A 75-second shooting gallery over a city at dusk: holo discs, drones, jets and gold orbs, with combos up to x4. Shooting a red decoy costs points. Aim with the gyroscope like an air mouse, or drag on the pad. |
 | **Sketch Clash** | 2-8 | Drawing pad / guess box | One player draws a secret word on their phone, it appears live on the TV, everyone else types guesses. Hints reveal letters as time runs out; faster guesses score more and the artist scores for each right guess. |
 | **Doodle Board** | 1-8 | Drawing pad | A shared chalkboard. No score, just draw. |
-| **Teen Patti** | 2-8 | Private hand + bets | The three-card classic with virtual chips only. The host sets the boot, limits and timer. |
+| **Teen Patti** | 2-8 | Private hand + bets | The three-card classic with virtual chips only. The host sets the boot, limits and timer. The next hand starts when a player taps Deal. |
 
 | | |
 | --- | --- |
@@ -66,7 +68,7 @@ On the remote, arrows choose a game, OK starts it, Back twice returns to the men
 | ![Doodle Board](docs/games/doodle.jpg) | ![Teen Patti](docs/games/teenpatti.jpg) |
 | ![Sixer Smash](docs/games/cricket.jpg) | ![Jetstorm](docs/games/jetpack.jpg) |
 
-Every game has the same flow: a lobby card on the TV, **Start** on any phone (or OK on the remote), a results screen with **Play again**, and **‹ Games** for the host to go back to the menu. Rules that matter for board games (dice, moves, guesses) are decided on the TV, so phones can't cheat. Players who join mid-game watch or wait for the next round; players who leave are handled without stalling the game (board games auto-play a turn after 20 seconds).
+Most games have the same flow: a lobby card on the TV, **Start** on any phone (or OK on the remote), a results screen with **Play again**, and **‹ Games** for the host to go back to the menu. Doodle Board opens straight away, and in Teen Patti the host deals the first hand. Dice, moves, cards and guesses are decided on the TV, not on the phones. Players who join mid-game watch or wait for the next round; players who leave are handled without stalling the game (board games auto-play a turn after 20 seconds).
 
 ![Phone controllers](docs/phones.jpg)
 
@@ -82,7 +84,7 @@ Every game has the same flow: a lobby card on the TV, **Start** on any phone (or
    up to 8                 └───────────────────┘
 ```
 
-- **The TV is the referee.** All game logic runs in the TV page. Phones only send inputs, so nobody can cheat and phones stay simple.
+- **The TV is the referee.** It rolls the dice, checks the moves and keeps the score, and phones send inputs. Two timing jobs run on the phone so Wi-Fi lag can't spoil them: driving your own car in Drag Duel, and the bowling needle in Sixer Smash.
 - **The hub owns the room.** Joining, names, colors, host, reconnects and lag live in the hub pages, and players stay joined between games. Each game runs in its own iframe on the TV and on phones and talks through a small SDK (`public/sdk/`).
 - **The server is tiny.** It serves the pages, makes the QR code, gives each phone a slot (and the same slot back if it reconnects) and forwards messages. In the TV app it's a small Kotlin server (`android/server`); `npm start` runs the same relay in Node (`server/hub.js`).
 - **Smooth on cheap TVs.** three.js (WebGL) with quality that adapts to the TV, repeated models and particles drawn in single calls, no heavy full-screen effects, synthesized sounds, input messages sent straight away (no Nagle delay), and the TV keeps Wi-Fi in high-performance mode while the app is open.
