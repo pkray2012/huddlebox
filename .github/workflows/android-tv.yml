@@ -35,12 +35,12 @@ jobs:
         run: ./gradlew :app:assembleDebug
 
       - name: Name the APK
-        run: cp app/build/outputs/apk/debug/app-debug.apk party-hub-debug.apk
+        run: cp app/build/outputs/apk/debug/app-debug.apk huddlebox-debug.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: party-hub-tv-apk
-          path: android/party-hub-debug.apk
+          name: huddlebox-tv-apk
+          path: android/huddlebox-debug.apk
           retention-days: 30
 
   # Runs the APK on an Android TV emulator with three simulated phones.
@@ -52,7 +52,7 @@ jobs:
 
       - uses: actions/download-artifact@v4
         with:
-          name: party-hub-tv-apk
+          name: huddlebox-tv-apk
           path: android
 
       - uses: actions/setup-node@v4
@@ -83,7 +83,7 @@ jobs:
           disk-size: 3000M
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -no-metrics
-          script: android/scripts/emulator-test.sh android/party-hub-debug.apk
+          script: android/scripts/emulator-test.sh android/huddlebox-debug.apk
 
       - uses: actions/upload-artifact@v4
         if: always()

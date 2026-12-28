@@ -83,7 +83,7 @@ export class World {
     const edge = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.35, L * 0.94), new THREE.MeshBasicMaterial({ color: '#ff5fb0', toneMapped: false }));
     edge.position.set(-W / 2 - 8, 15.5, -L / 2); scene.add(edge);
     // Sponsor boards (made-up brands).
-    const names = [['TURBO COLA', '#ff3b5c'], ['NITRO+', '#1fb6ff'], ['BOLT TYRES', '#ffb400'], ['PARTY HUB', '#8a4dff'], ['REDLINE OIL', '#00b884']];
+    const names = [['TURBO COLA', '#ff3b5c'], ['NITRO+', '#1fb6ff'], ['BOLT TYRES', '#ffb400'], ['HUDDLEBOX', '#8a4dff'], ['REDLINE OIL', '#00b884']];
     const ads = paint(4096, 256, (g, w, h) => names.forEach(([t, c], i) => {
       const x = (i * w) / 5; g.fillStyle = c; g.fillRect(x, 0, w / 5 - 10, h); const sh = g.createLinearGradient(0, 0, 0, h); sh.addColorStop(0, 'rgba(255,255,255,.28)'); sh.addColorStop(0.5, 'rgba(255,255,255,0)'); sh.addColorStop(1, 'rgba(0,0,0,.3)'); g.fillStyle = sh; g.fillRect(x, 0, w / 5 - 10, h);
       g.fillStyle = '#fff'; g.font = '800 156px "Baloo 2"'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, x + w / 10 - 3, h / 2 + 12, w / 5 - 80);

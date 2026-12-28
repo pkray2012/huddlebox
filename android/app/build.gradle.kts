@@ -9,7 +9,7 @@ android {
 
     defaultConfig {
         // Placeholder id: pick the final one before the first Play Store upload (it can't change after).
-        applicationId = "com.tayyabtamboli.partyhub"
+        applicationId = "com.tayyabtamboli.huddlebox"
         minSdk = 26
         targetSdk = 36
         versionCode = 1

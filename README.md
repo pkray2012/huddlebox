@@ -1,4 +1,4 @@
-# Party Hub
+# Huddlebox
 
 Party games for the living-room TV. Up to 8 players share one screen and use their phones as controllers: scan the QR code on the TV, type a name and pick a game. Nothing to install on the phones, no gamepads, and no internet needed once it's installed.
 
@@ -29,12 +29,12 @@ If phones can't connect, check that the computer's firewall allows port 8080, an
 
 ## Install on an Android TV
 
-1. Get the APK. Either [build it](#build-the-tv-app), or sign in to GitHub and open **Actions → Android TV app**, the latest green run on `main`, then **party-hub-tv-apk** under Artifacts (unzip it).
+1. Get the APK. Either [build it](#build-the-tv-app), or sign in to GitHub and open **Actions → Android TV app**, the latest green run on `main`, then **huddlebox-tv-apk** under Artifacts (unzip it).
 2. Get it onto the TV:
    - **USB stick:** copy the APK to it, plug it into the TV and open it with a file manager app, or
-   - **adb over Wi-Fi:** turn on Developer options and network debugging on the TV, then `adb connect <tv-ip>` and `adb install party-hub-debug.apk`.
+   - **adb over Wi-Fi:** turn on Developer options and network debugging on the TV, then `adb connect <tv-ip>` and `adb install huddlebox-debug.apk`.
 3. Allow "install unknown apps" when the TV asks.
-4. Open **Party Hub** from the TV's apps row and scan the QR code.
+4. Open **Huddlebox** from the TV's apps row and scan the QR code.
 
 These are test builds, each signed with its own key. If an update won't install, uninstall the old version first.
 

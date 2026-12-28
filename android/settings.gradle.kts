@@ -31,7 +31,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "party-hub"
+rootProject.name = "huddlebox"
 
 // The local server: plain Kotlin, also runs on a computer for testing.
 include(":server")

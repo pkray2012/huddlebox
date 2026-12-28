@@ -16,7 +16,7 @@ fun main(args: Array<String>) {
         preferredPort = port,
         publicHost = System.getenv("PUBLIC_HOST"),
         log = ::println,
-        tls = Tls.context(File(System.getProperty("java.io.tmpdir"), "party-hub-tls.p12")),
+        tls = Tls.context(File(System.getProperty("java.io.tmpdir"), "huddlebox-tls.p12")),
     )
     server.start()
     Thread.currentThread().join()

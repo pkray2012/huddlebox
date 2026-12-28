@@ -28,7 +28,7 @@ const secureUrl = `https://${host}:${HTTPS_PORT}/play`;
 const { server, secureServer } = createHub({ joinUrl, secureUrl, tls: loadOrCreate(CERT_DIR), maxPlayers: MAX_PLAYERS });
 
 server.listen(PORT, () => {
-  console.log('\n  Party Hub server running\n');
+  console.log('\n  Huddlebox server running\n');
   console.log(`  TV screen:   http://${host}:${PORT}/`);
   console.log(`  Phones join: ${joinUrl}\n`);
   console.log('  Open the TV screen on the big display, then scan the QR code with phones.\n');

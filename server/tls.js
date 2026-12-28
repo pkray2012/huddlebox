@@ -22,7 +22,7 @@ function utcTime(d) {
 }
 
 /** Minimal X.509 v3 certificate (DER) for an EC P-256 key pair, signed by itself. */
-export function selfSigned({ publicKey, privateKey }, name = 'Party Hub', now = new Date()) {
+export function selfSigned({ publicKey, privateKey }, name = 'Huddlebox', now = new Date()) {
   const ecdsaSha256 = seq(tlv(0x06, Buffer.from([0x2a, 0x86, 0x48, 0xce, 0x3d, 0x04, 0x03, 0x02])));
   const cn = seq(tlv(0x31, seq(tlv(0x06, Buffer.from([0x55, 0x04, 0x03])), tlv(0x0c, Buffer.from(name)))));
   const serial = crypto.randomBytes(16);

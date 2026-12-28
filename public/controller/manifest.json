@@ -1,6 +1,6 @@
 {
-  "name": "Party Hub",
-  "short_name": "Party Hub",
+  "name": "Huddlebox",
+  "short_name": "Huddlebox",
   "start_url": "/play",
   "display": "fullscreen",
   "orientation": "landscape",
